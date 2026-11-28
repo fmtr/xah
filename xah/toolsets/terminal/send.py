@@ -1,0 +1,85 @@
+from pydantic import Field
+
+from corio import strings
+from corio.function import ccp, cp
+from corio.hash import get_hash_readable
+from xah.class_collections import classes
+from xah.toolsets.base.input import Input as InputBase
+from xah.toolsets.base.tool import ValidationAbort
+from xah.toolsets.terminal.base import ExistingTerminal, TerminalManagementTool, TerminalOutput
+from xah.toolsets.terminal.terminal import TerminalInput, TerminalStatus
+
+
+class SendOutput(TerminalOutput):
+    input_id: str = Field(description="Identifier for the input sent to the terminal.")
+
+    @property
+    def agent(self) -> str:
+        sent_input = f"Sent input with ID {self.input_id} to terminal {self.terminal.id}."
+        return strings.trim(sent_input, self.message)
+
+
+class Input(InputBase):
+    terminal_id: str = Field(description="Identifier of the running terminal.")
+    text: str = Field(description="Text to send to the terminal's standard input.")
+    newline: bool = Field(
+        default=True,
+        description=strings.trim("""
+            Append a line feed when true to submit the command. When false, send the text
+            without a line ending so it remains pending for more input.
+        """),
+    )
+
+    @property
+    def title(self) -> str:
+        preview = self.preview(self.text, limit=20)
+        return f"Sending input `{preview}` to terminal `{self.terminal_id}`"
+
+    @property
+    def content(self):
+        text = self.text
+        if self.newline and not text.endswith("\n"):
+            text += "\n"
+        return [self.content_block(self.code_block(text, language="text"))]
+
+
+class Send(Input, TerminalManagementTool):
+    """Send text to a running managed terminal's standard input."""
+
+    @classes
+    def Validators(cls):
+        return [RunningTerminal]
+
+    @ccp
+    def Output(cls) -> type[SendOutput]:
+        return SendOutput
+
+    @cp
+    def input_id(self) -> str:
+        return get_hash_readable(self.call_id, length=4)
+
+    @cp
+    def output(self) -> SendOutput:
+        return self.Output(
+            terminal=self.terminal,
+            cwd_default=self.ctx.deps.cwd_default,
+            input_id=self.input_id,
+        )
+
+    async def run(self) -> SendOutput:
+        package_name = self.ctx.deps.settings.paths.name.upper()
+        log = f"\n[{package_name} INPUT {self.input_id}] {self.text}\n"
+        terminal_input = TerminalInput(
+            raw=self.text,
+            log=log,
+            newline=self.newline,
+        )
+        await self.terminal.send(terminal_input)
+        return self.output
+
+
+class RunningTerminal(ExistingTerminal):
+    async def validate(self):
+        await super().validate()
+        if self.terminal.status != TerminalStatus.RUNNING:
+            raise ValidationAbort("Input can only be sent to a running terminal.")

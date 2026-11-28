@@ -26,8 +26,14 @@ class TerminalStatus(StrEnum):
     FAILED = auto()
 
 
+class TerminalInput(dm.Base):
+    raw: str
+    log: str
+    newline: bool
+
+
 class Terminal(dm.Base):
-    """A background process whose output is written to a file."""
+    """A background process with captured output and sent input in its log."""
 
     READ_CHUNK_SIZE: ClassVar[int] = 4096
     TAIL_LENGTH: ClassVar[int] = 256
@@ -35,11 +41,14 @@ class Terminal(dm.Base):
     expression: InstanceOf[Expression] = Field(description="DSL expression being run.", exclude=True)
     timeout: int | None = Field(default=None, description="Maximum execution time in seconds; None means no timeout.")
     cwd: str = Field(description="Working directory used by the command.")
-    output_path: Path = Field(description="File receiving combined stdout and stderr output.")
+    output_path: Path = Field(description="File receiving captured stdout, stderr, and logged input.")
     env: dict[str, str] = Field(default_factory=os.environ.copy, exclude=True, repr=False)
     on_status: SkipJsonSchema[Callable[[], str] | None] = Field(default=None, exclude=True)
     status: TerminalStatus = TerminalStatus.CREATED
-    output_size: int = 0
+    output_size: int = Field(
+        default=0,
+        description="Byte size of the terminal log, including captured output and sent input.",
+    )
     was_background: bool = False
     exit_code: int | None = None
 
@@ -68,7 +77,7 @@ class Terminal(dm.Base):
     def read_output(self, max_chars: int) -> str:
         """
 
-        Read up to a character limit from the captured terminal output.
+        Read up to a character limit from the terminal log.
 
         """
         with self.output_path.open(
@@ -99,6 +108,19 @@ class Terminal(dm.Base):
         self.process
         return self.status
 
+    async def send(self, terminal_input: TerminalInput) -> None:
+        raw = terminal_input.raw
+        if terminal_input.newline and not raw.endswith("\n"):
+            raw += "\n"
+
+        with self.output_path.open("a", encoding="utf-8", newline="") as log_file:
+            log_file.write(terminal_input.log)
+            log_file.flush()
+        self.output_size += len(terminal_input.log.encode("utf-8"))
+
+        self._process_handle.stdin.write(raw.encode("utf-8"))
+        await self._process_handle.stdin.drain()
+
     async def _read(self, stream: asyncio.StreamReader, output_file) -> None:
         while chunk := await stream.read(self.READ_CHUNK_SIZE):
             output_file.write(chunk)
@@ -116,6 +138,7 @@ class Terminal(dm.Base):
                 *self.expression.tokens(args_only=True),
                 cwd=self.cwd,
                 env=self.env,
+                stdin=asyncio.subprocess.PIPE,
                 stdout=asyncio.subprocess.PIPE,
                 stderr=asyncio.subprocess.PIPE,
                 start_new_session=True,
@@ -156,6 +179,8 @@ class Terminal(dm.Base):
             output_file.flush()
             self.output_size += len(error_text)
         finally:
+            if self._process_handle is not None:
+                self._process_handle.stdin.close()
             output_file.close()
             self._finished_at = time.monotonic()
             self._process_handle = None

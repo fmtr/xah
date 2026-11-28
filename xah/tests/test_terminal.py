@@ -9,14 +9,16 @@ from corio.shell import ex
 
 from xah.harness.deps import HarnessAgentDeps
 from xah.toolsets.base.projection.output import ProjectionRequestOutput
-from xah.toolsets.base.tool import Tool
+from xah.toolsets.base.tool import Tool, ValidationAbort
 from xah.toolsets.python.test import Test as PythonTest
 from xah.toolsets.shell.run import Run
 from xah.toolsets.terminal.base import TerminalOutput, TerminalStatuses, TerminalTool
+from xah.toolsets.terminal.send import RunningTerminal, Send as SendTool
 from xah.toolsets.terminal.status import Status as StatusTool
 from xah.toolsets.terminal.terminal import (
     TERMINAL_INLINE_OUTPUT_MAX_CHARS,
     Terminal,
+    TerminalInput,
     TerminalStatus,
 )
 from xah.toolsets.terminal.toolset import Terminals
@@ -122,6 +124,24 @@ def test_terminal_output_path_treats_absolute_executable_as_a_filename(tmp_path)
 
 
 @pytest.mark.asyncio
+async def test_terminal_finishes_when_child_exits_with_stdin_still_open(tmp_path):
+    terminal = Terminal(
+        id="synthetic-terminal",
+        expression=ex.echo("finished"),
+        timeout=1,
+        cwd=str(tmp_path),
+        output_path=Path(str(tmp_path / "terminal.log")),
+    )
+
+    await terminal.start()
+    await asyncio.wait_for(asyncio.shield(terminal.process), timeout=2)
+
+    assert terminal.status == TerminalStatus.COMPLETED
+    assert terminal.exit_code == 0
+    assert terminal.output_path.read_text() == "finished\n"
+
+
+@pytest.mark.asyncio
 async def test_terminal_writes_output_to_file(tmp_path):
     tool = RecordingTool.model_construct()
     terminal = Terminal(
@@ -142,6 +162,146 @@ async def test_terminal_writes_output_to_file(tmp_path):
     assert terminal.output_size == len("firstsecond")
     assert terminal.output_path.read_text() == "firstsecond"
     assert terminal.tail(length=terminal.output_size) == "firstsecond"
+
+
+def test_terminal_send_tool_exposes_text_and_newline_options():
+    schema = SendTool.model_json_schema()
+    text = "synthetic-command-sequence-" * 8
+    input_model = SendTool.input.model_validate(
+        {"terminal_id": "synthetic-terminal", "text": text}
+    )
+
+    assert SendTool in Terminals.Tools
+    assert RunningTerminal in SendTool.Validators
+    assert "text" in schema["properties"]
+    assert schema["properties"]["newline"]["default"] is True
+    assert input_model.text == text
+    assert input_model.newline
+    assert text[:10] in input_model.title
+    assert text not in input_model.title
+    assert text in input_model.content[0].content.text
+
+
+@pytest.mark.asyncio
+async def test_terminal_send_validation_rejects_completed_terminals(tmp_path):
+    terminal = Terminal(
+        id="synthetic-terminal",
+        expression=ex.sleep("0.1"),
+        cwd=str(tmp_path),
+        output_path=Path(str(tmp_path / "terminal.log")),
+        status=TerminalStatus.COMPLETED,
+    )
+
+    class TerminalStore:
+        id = {terminal.id: terminal}
+
+    class ValidatorWithTerminalStore(RunningTerminal):
+        @property
+        def terminals(self):
+            return TerminalStore()
+
+    validator = ValidatorWithTerminalStore.model_construct(terminal_id=terminal.id)
+
+    with pytest.raises(ValidationAbort):
+        await validator.validate()
+
+    assert not terminal.output_path.exists()
+
+
+@pytest.mark.asyncio
+async def test_terminal_send_tool_writes_input_to_stdin_and_log(tmp_path):
+    script = (
+        "while IFS= read -r received; do "
+        "printf 'received:%s\\n' \"$received\"; "
+        "[ \"$received\" = finish-session ] && break; "
+        "done"
+    )
+    terminal = Terminal(
+        id="synthetic-terminal",
+        expression=ex.sh("-c", script),
+        timeout=2,
+        cwd=str(tmp_path),
+        output_path=Path(str(tmp_path / "terminal.log")),
+    )
+
+    class TerminalStore:
+        id = {terminal.id: terminal}
+
+    class SendWithTerminalStore(SendTool):
+        @property
+        def terminals(self):
+            return TerminalStore()
+
+    deps = SimpleNamespace(
+        cwd_default=Path(tmp_path),
+        settings=SimpleNamespace(paths=SimpleNamespace(name="sample")),
+    )
+    tool = SendWithTerminalStore.model_construct(
+        ctx=SimpleNamespace(deps=deps, tool_call_id="synthetic-call-first"),
+        terminal_id=terminal.id,
+        text="synthetic command",
+        newline=True,
+    )
+    input_id = tool.input_id
+
+    await terminal.start()
+    await asyncio.sleep(0.05)
+    output = await tool.run()
+    final_tool = SendWithTerminalStore.model_construct(
+        ctx=SimpleNamespace(deps=deps, tool_call_id="synthetic-call-final"),
+        terminal_id=terminal.id,
+        text="finish-session",
+        newline=True,
+    )
+    final_input_id = final_tool.input_id
+    final_output = await final_tool.run()
+    await terminal.process
+
+    log = terminal.output_path.read_text()
+    input_log = f"[SAMPLE INPUT {input_id}] synthetic command"
+    final_log = f"[SAMPLE INPUT {final_input_id}] finish-session"
+
+    assert terminal.status == TerminalStatus.COMPLETED
+    assert input_log in log
+    assert final_log in log
+    assert "received:synthetic command" in log
+    assert "received:finish-session" in log
+    assert log.index(input_log) < log.index(final_log)
+    assert "[agent input]" not in log
+    assert terminal.output_size == len(log.encode())
+    assert f"Sent input with ID {input_id} to terminal {terminal.id}" in output.agent
+    assert f"Sent input with ID {final_input_id} to terminal {terminal.id}" in final_output.agent
+
+
+@pytest.mark.asyncio
+async def test_terminal_send_can_write_without_appending_a_newline(tmp_path):
+    terminal = Terminal(
+        id="synthetic-terminal",
+        expression=ex.sh(
+            "-c",
+            "IFS= read -r -N 4 received; printf 'received:%s\\n' \"$received\"",
+        ),
+        timeout=2,
+        cwd=str(tmp_path),
+        output_path=Path(str(tmp_path / "terminal.log")),
+    )
+
+    await terminal.start()
+    await asyncio.sleep(0.05)
+    await terminal.send(
+        TerminalInput(
+            raw="ping",
+            log="\n[ORBIT INPUT 7a3c] ping\n",
+            newline=False,
+        )
+    )
+    await terminal.process
+
+    log = terminal.output_path.read_text()
+
+    assert terminal.status == TerminalStatus.COMPLETED
+    assert "[ORBIT INPUT 7a3c] ping" in log
+    assert "received:ping" in log
 
 
 @pytest.mark.asyncio

@@ -79,9 +79,9 @@ class TerminalOutput(Output):
     @property
     def output_heading(self) -> str:
         if self.show_full_output:
-            return "Full output"
+            return "Full terminal log"
 
-        return "Recent output"
+        return "Recent terminal log"
 
     @property
     def output_note(self) -> str:

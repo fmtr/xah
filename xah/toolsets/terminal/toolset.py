@@ -32,6 +32,7 @@ class Terminals(Toolset):
         from xah.toolsets.terminal.terminal import TERMINAL_INLINE_OUTPUT_MAX_CHARS
         from xah.toolsets.fs.toolset import Files
         from xah.toolsets.terminal.status import Status
+        from xah.toolsets.terminal.send import Send
         from xah.toolsets.utils.toolset import Utils
 
         text = strings.trim(f"""
@@ -43,8 +44,9 @@ class Terminals(Toolset):
             Larger output and background terminal runs use a log file and show a short tail.
             Use the relevant tools to inspect output or manage a running process.
 
-            - `{self.name}` tools manage the processes themselves, including stopping them early.
+
             - `{Files.name}` tools monitor output tails, search output, and inspect log files.
+            - `{self.get_name(Send)}` to interact with a running terminal.
             - `{Utils.name}` tools to wait for output. Do not spam the `{Status.suffix}` tool repeatedly.
         """)
         return [InstructionPart(content=text, dynamic=True)]
@@ -57,4 +59,5 @@ class Terminals(Toolset):
     def Tools(cls):
         from xah.toolsets.terminal.status import Status
         from xah.toolsets.terminal.kill import Kill
-        return [Status, Kill]
+        from xah.toolsets.terminal.send import Send
+        return [Status, Kill, Send]
