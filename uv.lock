@@ -727,7 +727,7 @@ wheels = [
 
 [[package]]
 name = "corio"
-version = "2.21.1"
+version = "2.21.2"
 source = { editable = "../corio" }
 dependencies = [
     { name = "cached-classproperty" },
@@ -1167,9 +1167,9 @@ requires-dist = [
     { name = "tabulate", marker = "extra == 'metrics'" },
     { name = "tabulate", marker = "extra == 'semantic'" },
     { name = "tabulate", marker = "extra == 'tabular'" },
-    { name = "tappack", marker = "extra == 'all'", specifier = ">=1.0.0" },
-    { name = "tappack", marker = "extra == 'dev'", specifier = ">=1.0.0" },
-    { name = "tappack", marker = "extra == 'infra'", specifier = ">=1.0.0" },
+    { name = "tappack", marker = "extra == 'all'", specifier = ">=1.0.1" },
+    { name = "tappack", marker = "extra == 'dev'", specifier = ">=1.0.1" },
+    { name = "tappack", marker = "extra == 'infra'", specifier = ">=1.0.1" },
     { name = "tinynetrc", marker = "extra == 'all'" },
     { name = "tinynetrc", marker = "extra == 'netrc'" },
     { name = "tinynetrc", marker = "extra == 'spaces'" },
@@ -1252,7 +1252,7 @@ dev = [
     { name = "qdrant-client" },
     { name = "ripgrep-rs" },
     { name = "setuptools" },
-    { name = "tappack", specifier = ">=1.0.0" },
+    { name = "tappack", specifier = ">=1.0.1" },
     { name = "tomlkit" },
     { name = "twine" },
     { name = "uvicorn", extras = ["standard"] },
@@ -5287,14 +5287,14 @@ wheels = [
 
 [[package]]
 name = "tappack"
-version = "1.0.0"
+version = "1.0.1"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "corio", extra = ["http", "sets"] },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/2a/cd/e0a86d22b33c7c8331a164d163acc70646391e350c2dcb59a8cbbdcc748b/tappack-1.0.0.tar.gz", hash = "sha256:c6120622c3a854426d9d3929c54f1ea2e4a86f13184f41c0e21f56c92e80ba2a", size = 13281, upload-time = "2026-11-26T12:27:47.422Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/60/74/d4b63f41cd756fb5ddc85e2d3c5ca8d6f289eb7c4fa0dc8cac7dda70e813/tappack-1.0.1.tar.gz", hash = "sha256:64ef5c6862ea01f6de3f8329e988f4528686378ef0697fef055df7aaf5046da6", size = 12044, upload-time = "2026-11-26T19:01:45.819Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/37/c8/ce83170044f3b766b5bb173fd71a9f4125d7a59133fa7604d0c447a6fdbf/tappack-1.0.0-py3-none-any.whl", hash = "sha256:927b480a94dc656b7bc33265a42df9afb87b79e9b496dac19d4498afbc5dd2ec", size = 21350, upload-time = "2026-11-26T12:27:46.311Z" },
+    { url = "https://files.pythonhosted.org/packages/1c/cc/bd7478a58ca7b9fbb9cff573823c88ba0305bbdc4f1bef16303e2bd9044d/tappack-1.0.1-py3-none-any.whl", hash = "sha256:0403fce35db5d8982a6d12028e71b460eb5f657d4437b2a354f7c20619cca1bf", size = 19686, upload-time = "2026-11-26T19:01:44.545Z" },
 ]
 
 [[package]]
@@ -5796,7 +5796,7 @@ wheels = [
 
 [[package]]
 name = "xah"
-version = "0.1.0a19"
+version = "0.1.0a24"
 source = { editable = "." }
 dependencies = [
     { name = "acpremote" },
