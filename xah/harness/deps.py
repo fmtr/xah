@@ -103,7 +103,7 @@ class HarnessDeps(HarnessAgentDeps):
         return len(set(names))
 
     @property
-    def thinking_option(self):
+    def thinking(self):
         if not self.models.current:
             return None
         provider_name, _, name = self.models.current.model_id.partition(':')
@@ -114,7 +114,7 @@ class HarnessDeps(HarnessAgentDeps):
     @property
     def options(self):
         options = ilist(super().options)
-        if option := self.thinking_option:
+        if option := self.thinking:
             options.append(option)
         return options
 

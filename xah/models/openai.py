@@ -61,6 +61,22 @@ class OpenAI(Provider):
 class Strata(OpenAI):
     Command = StrataCommand
     name = 'strata'
+    # Strata's /v1/models does not advertise reasoning levels. Deployments
+    # can declare them for known models without probing the on-demand server.
+    reasoning_levels = {}
+
+    @cached_property
+    def thinking_options(self):
+        from acp.schema import SessionConfigSelectOption
+        from xah.options.thinking import ThinkingEffort
+
+        return {
+            name: ThinkingEffort.from_choices([SessionConfigSelectOption(value=v, name=v) for v in levels])
+            for name, levels in self.reasoning_levels.items()
+        }
+
+    def thinking_option(self, name):
+        return self.thinking_options.get(name)
     seeds = ()
     model_type = OpenAIChatModel
     model_settings = ModelSettings()

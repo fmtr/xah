@@ -326,7 +326,7 @@ class AgentAcp(PydanticAcpAgent):
         from xah.harness.deps import HarnessDeps
 
         deps = kwargs['deps']
-        if isinstance(deps, HarnessDeps) and (option := deps.thinking_option):
+        if isinstance(deps, HarnessDeps) and (option := deps.thinking):
             settings = dict(run_kwargs.get('model_settings', {}))
             settings.update(option.model_settings)
             run_kwargs['model_settings'] = settings

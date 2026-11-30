@@ -526,7 +526,7 @@ def test_harness_creates_fresh_agents():
     assert first is not second
 
 
-def test_harness_subclass_adds_capabilities_after_thinking():
+def test_harness_subclass_adds_capabilities_without_global_thinking():
     class CustomCapability(AbstractCapability):
         pass
 
@@ -543,7 +543,10 @@ def test_harness_subclass_adds_capabilities_after_thinking():
     )
 
     assert selected.capabilities == [capability]
-    assert selected.agent_capabilities[:2] == [selected.thinking, capability]
+    from pydantic_ai.capabilities import Thinking
+
+    assert capability in selected.agent_capabilities
+    assert not any(isinstance(item, Thinking) for item in selected.agent_capabilities)
     assert selected.model_traffic_logger in selected.agent_capabilities
     assert selected.context_manager in selected.agent_capabilities
 

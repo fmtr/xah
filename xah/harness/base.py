@@ -12,7 +12,6 @@ from corio import PackagePaths, Path
 from corio.function import ccp
 from corio.iterator import ilist, strip_none
 from pydantic_ai import Agent
-from pydantic_ai.capabilities import Thinking
 from pydantic_acp import (
     AdapterConfig,
     AgentBridgeBuilder,
@@ -224,7 +223,6 @@ class HarnessBase(Generic[AgentDepsT]):
 class Harness(HarnessBase[AgentDepsT], Generic[AgentDepsT]):
     """A directly usable agent with Xah's default configuration."""
 
-    thinking_effort = "low"
 
     @ccp
     def TOOLSETS(cls):
@@ -304,10 +302,6 @@ class Harness(HarnessBase[AgentDepsT], Generic[AgentDepsT]):
         return ilist(declared)
 
     @cached_property
-    def thinking(self):
-        return Thinking(effort=self.thinking_effort)
-
-    @cached_property
     def stuck_loop_detection(self):
         from xah.toolsets.fs.edit import Edit
         from xah.toolsets.fs.toolset import Files
@@ -325,7 +319,6 @@ class Harness(HarnessBase[AgentDepsT], Generic[AgentDepsT]):
     @cached_property
     def agent_capabilities(self):
         return strip_none(
-            self.thinking,
             *self.capabilities,
             # self.stuck_loop_detection,
             self.model_traffic_logger,

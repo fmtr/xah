@@ -15,16 +15,18 @@ class ThinkingEffort(Select):
             SessionConfigSelectOption(value=level['effort'], name=level['effort'], description=level.get('description'))
             for level in levels
         ]
-        current = entry.get('default_reasoning_level')
+        option = cls.from_choices(choices, entry.get('default_reasoning_level'))
+        if previous and option.supports(previous.value):
+            option.set_value(previous.value)
+        return option
+
+    @classmethod
+    def from_choices(cls, choices, current=None):
         if current not in {choice.value for choice in choices}:
             current = 'default'
             choices.insert(0, SessionConfigSelectOption(value=current, name='Provider default'))
         name = cls.get_name()
-        option = cls(id=name, name=name, category='model',
-                     type='select', options=choices, current_value=current)
-        if previous and option.supports(previous.value):
-            option.set_value(previous.value)
-        return option
+        return cls(id=name, name=name, category='model', type='select', options=choices, current_value=current)
 
     def supports(self, value):
         return any(choice.value == value for choice in self.options)
