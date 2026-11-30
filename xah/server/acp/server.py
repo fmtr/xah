@@ -203,7 +203,9 @@ class SessionAgentSource(ilist[HarnessAcp[DepsT]], Generic[DepsT]):
         return runtime
 
     async def get_agent(self, session: AcpSessionContext) -> Agent[DepsT, str]:
-        return self.get_runtime(session).agent
+        runtime = self.get_runtime(session)
+        runtime.provider_startup  # Schedule discovery once, without delaying the session.
+        return runtime.agent
 
     async def get_deps(
         self,

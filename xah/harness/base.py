@@ -28,7 +28,9 @@ from xah.caps.traffic import ModelTrafficLogger
 from xah.instructions.registry import Instructions as InstructionRegistry
 from xah.class_collections import classes
 from xah.harness.deps import HarnessAgentDeps, HarnessDeps
-from xah.models import AdapterModel, Luna
+from xah.models import CatalogueModel, OpenAI
+from pydantic_acp import AdapterModel
+from pydantic_acp.runtime.session_surface import build_model_config_option
 from xah.obs import logger
 from xah.options.provider import ConfigOptionsProvider
 from xah.server.acp.thinking import AgentAcp
@@ -70,6 +72,11 @@ class HarnessModelsProvider:
             available_models=list(models),
             current_model_id=models.current.model_id,
         )
+
+    def get_prompt_model_override(self, session, agent, prompt, model_override):
+        # ACP's startup catalogue does not include models discovered in this session.
+        runtime = self.source.get_runtime(session)
+        return runtime.deps.models.current.override
 
     def set_model(self, session, agent, model_id):
         runtime = self.source.get_runtime(session)
@@ -270,15 +277,31 @@ class Harness(HarnessBase[AgentDepsT], Generic[AgentDepsT]):
         from xah.commands.policy import Policy
         from xah.commands.test import Test
 
-        return [Policy, Test]
+        from xah.commands.demo import Demo
+
+        commands = [Policy, Test, Demo]
+        for component in [*cls.Providers, *cls.Toolsets]:
+            if component.Command is not None:
+                commands.append(component.Command)
+        return commands
 
     @classes
-    def Models(cls) -> list[type[AdapterModel]]:
-        return [Luna]
+    def Providers(cls):
+        return [OpenAI]
+
+    @cached_property
+    def providers(self):
+        return ilist(provider(settings=self.settings) for provider in self.Providers)
+
+    @property
+    def stock_models(self):
+        return ()
 
     @cached_property
     def models(self) -> ilist[AdapterModel]:
-        return ilist(model_type(settings=self.settings) for model_type in self.Models)
+        declared = [p.build(name) for p in self.providers for name in p.seeds]
+        declared.extend(CatalogueModel.from_model(model) for model in self.stock_models)
+        return ilist(declared)
 
     @cached_property
     def thinking(self):
@@ -384,6 +407,7 @@ class HarnessAcp(Harness[DepsT], Generic[DepsT]):
             cwd_default=self.cwd_default,
             toolsets_classes=self.Toolsets,
             models=self.models,
+            providers=self.providers,
             model=self.models.current.override,
             context_manager=self.context_manager,
             _config_update=self.update_config,
@@ -391,6 +415,8 @@ class HarnessAcp(Harness[DepsT], Generic[DepsT]):
 
     async def update_config(self):
         options = [option for option in self.deps.options if option.VISIBLE]
+        state = ModelSelectionState(available_models=list(self.models), current_model_id=self.models.current.model_id)
+        options.insert(0, build_model_config_option(state))
         update = ConfigOptionUpdate(
             session_update="config_option_update",
             config_options=options,
@@ -428,6 +454,10 @@ class HarnessAcp(Harness[DepsT], Generic[DepsT]):
         InstructionRegistry.register(agent, type(self))
         agent.description = self.description
         return agent
+
+    @cached_property
+    def provider_startup(self):
+        return asyncio.gather(*(provider.startup(self.deps) for provider in self.providers))
 
     def restore_session(self):
         for config_id, value in self.session.config_values.items():
@@ -471,6 +501,7 @@ class HarnessAcp(Harness[DepsT], Generic[DepsT]):
     def adapter_config(self):
         from xah.commands.base import CommandsProvider
 
+        selection = HarnessModelsProvider(self.agent_source, self.models)
         return AdapterConfig(
             agent_name=self.name,
             agent_title=self.title,
@@ -482,7 +513,8 @@ class HarnessAcp(Harness[DepsT], Generic[DepsT]):
             capability_bridges=self.bridges,
             config_options_provider=self.config_options_provider,
             available_models=self.models,
-            models_provider=HarnessModelsProvider(self.agent_source, self.models),
+            models_provider=selection,
+            prompt_model_override_provider=selection,
             session_store=self.session_store,
             projection_maps=self.maps,
             tool_classifier=HarnessProjectionAwareToolClassifier(

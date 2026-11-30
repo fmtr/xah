@@ -46,8 +46,12 @@ class HarnessAgentDeps(DeepAgentDeps):
         for toolset in self.toolsets.all:
             toolset.after_compress()
 
-    @cached_property
+    @property
     def options(self):
+        return self.base_options
+
+    @cached_property
+    def base_options(self):
         from xah.options.path import PathCwd, PathRead, PathWrite
 
         options = [
@@ -76,7 +80,7 @@ class HarnessAgentDeps(DeepAgentDeps):
         return ilist(options)
 
     def set_config_value(self, config_id, value):
-        self.options.name[config_id].current_value = value
+        self.options.id[config_id].set_value(value)
 
     @staticmethod
     def get_toolset(ctx):
@@ -86,38 +90,33 @@ class HarnessAgentDeps(DeepAgentDeps):
 @dataclass
 class HarnessDeps(HarnessAgentDeps):
     models: ilist[AdapterModel] = field(default_factory=ilist)
+    providers: ilist = field(default_factory=ilist)
 
-    @cached_property
+    async def refresh_models(self, provider):
+        names = await provider.discover()
+        current = self.models.current
+        other = [m for m in self.models if not m.model_id.startswith(f'{provider.name}:') or m is current]
+        fresh = [provider.build(name) for name in dict.fromkeys(names)
+                 if f'{provider.name}:{name}' != current.model_id]
+        self.models[:] = other + fresh
+        await self.update_config()
+        return len(set(names))
+
+    @property
+    def thinking_option(self):
+        if not self.models.current:
+            return None
+        provider_name, _, name = self.models.current.model_id.partition(':')
+        providers = self.providers.name
+        if provider_name in providers:
+            return providers[provider_name].thinking_option(name)
+
+    @property
     def options(self):
-        from xah.options.path import PathCwd, PathRead, PathWrite
-
-        options = [
-            PathCwd.from_cwd(
-                cwd=self.cwd_default,
-                description="Working directory.",
-            ),
-            PathRead.from_cwd(
-                cwd=self.cwd_default,
-                description="Directory available to read and execute from.",
-            ),
-            PathWrite.from_cwd(
-                cwd=self.cwd_default,
-                description="Directory available for file changes.",
-            ),
-        ]
-        toolset_options = ilist(
-            option
-            for toolset in self.toolsets.all
-            for option in toolset.options
-        )
-        options.extend(
-            toolset_options.name[name]
-            for name in sorted(toolset_options.name)
-        )
-        return ilist(options)
-
-    def set_config_value(self, config_id, value):
-        self.options.name[config_id].current_value = value
+        options = ilist(super().options)
+        if option := self.thinking_option:
+            options.append(option)
+        return options
 
     @cached_property
     def toolsets(self) -> ToolsetsManager:

@@ -323,6 +323,13 @@ class AgentAcp(PydanticAcpAgent):
 
     def _build_run_kwargs(self, **kwargs):
         run_kwargs = super()._build_run_kwargs(**kwargs)
+        from xah.harness.deps import HarnessDeps
+
+        deps = kwargs['deps']
+        if isinstance(deps, HarnessDeps) and (option := deps.thinking_option):
+            settings = dict(run_kwargs.get('model_settings', {}))
+            settings.update(option.model_settings)
+            run_kwargs['model_settings'] = settings
         run_kwargs["usage_limits"] = UsageLimits(request_limit=None)
         reporter = self.usage_reporters.for_session(kwargs["session"].session_id)
         reporter.begin(kwargs["model_override"])

@@ -4,6 +4,7 @@ import shlex
 from collections.abc import Sequence
 from contextlib import redirect_stderr, redirect_stdout
 from io import StringIO
+from typing import ClassVar
 
 from acp.schema import AvailableCommand
 from pydantic import PrivateAttr, ValidationError
@@ -13,6 +14,7 @@ from pydantic_settings import (
     CliSettingsSource,
     PydanticBaseSettingsSource,
     SettingsError,
+    get_subcommand,
 )
 
 from corio import sets, strings
@@ -63,7 +65,7 @@ class Command(sets.BaseCLI, cli_implicit_flags=True):
         return CliSettingsSource(
             settings_cls,
             cli_parse_args=settings_cls.model_config.get("cli_parse_args", False),
-            cli_prog_name=f"/{settings_cls.__name__.lower()}",
+            cli_prog_name=f"/{settings_cls.command_name}",
             cli_exit_on_error=False,
         )
 
@@ -75,9 +77,11 @@ class Command(sets.BaseCLI, cli_implicit_flags=True):
     def deps(self) -> HarnessDeps:
         return self._deps
 
+    NAME: ClassVar[str | None] = None
+
     @ccp
     def command_name(cls) -> str:
-        return cls.__name__.lower()
+        return cls.NAME or cls.__name__.lower()
 
     @ccp
     def description(cls) -> str | None:
@@ -94,6 +98,20 @@ class Command(sets.BaseCLI, cli_implicit_flags=True):
             name=cls.command_name,
             description=cls.description or cls.command_name,
         )
+
+    _component = PrivateAttr(default=None)
+
+    @property
+    def component(self):
+        return self._component
+
+    async def run_subs(self):
+        child = get_subcommand(self, is_required=False)
+        if child is not None:
+            child._deps = self.deps
+            child._request = self.request
+            child._component = self.component
+        return await super().run_subs()
 
     def exit(self, result):
         return result

@@ -64,6 +64,13 @@ def test_acp_session_emits_context_usage_update(tmp_path):
     async def run_prompt():
         await agent.initialize(protocol_version=1)
         session = await agent.new_session(cwd=str(tmp_path), mcp_servers=[])
+        from xah.models import CatalogueModel
+
+        runtime = harness.agent_source.get_runtime(session)
+        discovered = CatalogueModel(model_id='sample:discovered', name='discovered',
+                                    override=TestModel(custom_output_text='discovered response'))
+        runtime.deps.models.append(discovered)
+        await agent.set_config_option(config_id='model', value=discovered.model_id, session_id=session.session_id)
         return await agent.prompt(
             session.session_id,
             [TextContentBlock(type="text", text="hello")],
@@ -72,6 +79,8 @@ def test_acp_session_emits_context_usage_update(tmp_path):
     response = asyncio.run(run_prompt())
 
     assert response.stop_reason == "end_turn"
+    chunks = [item['update'].content.text for item in client.updates if item['update'].session_update == 'agent_message_chunk']
+    assert 'discovered response' in ''.join(chunks)
     usage_updates = [
         item["update"]
         for item in client.updates

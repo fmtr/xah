@@ -1,0 +1,41 @@
+from acp.exceptions import RequestError
+from acp.schema import SessionConfigSelectOption
+
+from xah.options.base import Select
+
+
+class ThinkingEffort(Select):
+    @classmethod
+    def from_catalogue(cls, entry, previous=None):
+        levels = entry.get('supported_reasoning_levels', [])
+        if not levels or not entry.get('supports_reasoning_effort_updates', True):
+            return None
+
+        choices = [
+            SessionConfigSelectOption(value=level['effort'], name=level['effort'], description=level.get('description'))
+            for level in levels
+        ]
+        current = entry.get('default_reasoning_level')
+        if current not in {choice.value for choice in choices}:
+            current = 'default'
+            choices.insert(0, SessionConfigSelectOption(value=current, name='Provider default'))
+        name = cls.get_name()
+        option = cls(id=name, name=name, category='model',
+                     type='select', options=choices, current_value=current)
+        if previous and option.supports(previous.value):
+            option.set_value(previous.value)
+        return option
+
+    def supports(self, value):
+        return any(choice.value == value for choice in self.options)
+
+    def set_value(self, value):
+        if not self.supports(value):
+            raise RequestError.invalid_params({'configId': self.id, 'value': value})
+        super().set_value(value)
+
+    @property
+    def model_settings(self):
+        if self.value == 'default':
+            return {}
+        return {'openai_reasoning_effort': self.value}

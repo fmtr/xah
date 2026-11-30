@@ -25,9 +25,6 @@ class Policy(Command):
     value: options.Policies | None = None
 
     async def run(self) -> SlashCommandResult:
-        if self.reset:
-            self.reset._deps = self.deps
-
         result = await self.run_subs()
         if result.ran:
             return result.result

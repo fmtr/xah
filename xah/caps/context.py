@@ -1,5 +1,5 @@
 from dataclasses import dataclass, field, replace
-from typing import Any
+from typing import Any, ClassVar
 
 from pydantic_ai import RunContext
 from pydantic_ai.messages import (
@@ -20,8 +20,9 @@ from xah.toolsets.context.toolset import Context
 
 @dataclass
 class AgentSummaryContextManager(ContextManagerCapability):
+    DEFAULT_CONTEXT_WINDOW: ClassVar[int] = 200_000
+
     _requested_summary: str | None = field(default=None, init=False, repr=False)
-    _resolved_model_id: str | None = field(default=None, init=False, repr=False)
     _compacted_at_threshold: bool = field(default=False, init=False, repr=False)
 
     def request_compact_with_summary(self, summary: str) -> None:
@@ -29,12 +30,9 @@ class AgentSummaryContextManager(ContextManagerCapability):
         self.request_compact()
 
     async def for_run(self, ctx: RunContext) -> "AgentSummaryContextManager":
-        model_id = ctx.model.model_id
-        if self.max_tokens is None and model_id != self._resolved_model_id:
-            self._resolved_max_tokens = 200_000
-            self._resolved_model_id = model_id
-
-        await super().for_run(ctx)
+        budget = self.max_tokens or ctx.model.context_window or self.DEFAULT_CONTEXT_WINDOW
+        self._resolved_max_tokens = budget
+        self._summarization_processor.max_input_tokens = budget
         return self
 
     async def before_model_request(self, ctx: RunContext, request_context: Any) -> Any:

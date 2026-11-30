@@ -483,7 +483,10 @@ def test_deps_update_config_sends_current_visible_options():
     update = client.updates[0]
     assert update["session_id"] == runtime.session.session_id
     assert update["update"].session_update == "config_option_update"
-    assert update["update"].config_options == [
+    model, *options = update["update"].config_options
+    assert model.id == 'model'
+    assert model.current_value == runtime.models.current.model_id
+    assert options == [
         option for option in runtime.deps.options if option.VISIBLE
     ]
 

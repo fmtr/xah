@@ -33,6 +33,7 @@ class ToolsetInfo:
 class ToolsetBase:
     """Shared manager-facing contract for regular and MCP toolsets."""
 
+    Command: ClassVar = None
     ID: ClassVar[str | None] = None
     DESCRIPTION: ClassVar[str | None] = None
     activated: bool = False

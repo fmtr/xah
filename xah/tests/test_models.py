@@ -1,39 +1,81 @@
-import sys
+import asyncio
+from types import SimpleNamespace
 
-from xah import models
+import pytest
 
+from xah.auth import AuthTarget
+from xah.caps.context import AgentSummaryContextManager
 
-def test_adapter_context_compaction_threshold_defaults_by_model_family():
-    assert models.AdapterModel.CONTEXT_COMPACTION_THRESHOLD == 0.8
-    assert models.AdapterModelOpenAI.CONTEXT_COMPACTION_THRESHOLD == 2 / 3
+from corio.iterator import ilist
+from pydantic_ai.models.test import TestModel
 
-
-def test_model_adapters_accept_model_id_without_a_model_class():
-    adapter = models.AdapterModelOpenAI(id="gpt-test")
-
-    assert adapter.model_id == "openai:gpt-test"
-    assert adapter.name == "gpt-test"
-    assert adapter.override.model_name == "gpt-test"
+from xah.harness.deps import HarnessDeps
+from xah.models import CatalogueModel, OpenAI
 
 
-def test_luna_model_has_medium_reasoning_and_detailed_summary():
-    luna = models.Luna()
-    assert luna.override._settings.get("openai_reasoning_effort") == "medium"
-    assert luna.override._settings.get("openai_reasoning_summary") == "detailed"
+def test_refresh_preserves_active_model_and_stock_model(monkeypatch):
+    monkeypatch.setenv('OPENAI_API_KEY', 'synthetic')
+
+    class LocalCatalogue(OpenAI):
+        async def discover(self):
+            return ['second', 'second']
+
+    provider = LocalCatalogue(settings=None)
+    active = provider.build('first')
+    stock = TestModel()
+    wrapped = CatalogueModel.from_model(stock)
+    models = ilist([active, provider.build('obsolete'), wrapped])
+    deps = HarnessDeps(models=models)
+    asyncio.run(deps.refresh_models(provider))
+    assert models.current is active
+    assert wrapped.override is stock
+    assert [entry.model_id for entry in models] == [active.model_id, stock.model_id, 'openai:second']
 
 
-def test_available_models_are_declared_on_harness(monkeypatch):
-    monkeypatch.setattr(sys, "argv", [sys.argv[0]])
-    from types import SimpleNamespace
+@pytest.mark.asyncio
+async def test_auth_link_precedes_completion_and_duplicate_login_shares_task():
+    release = asyncio.Event()
+    refreshed = asyncio.Event()
 
-    from xah.harness.base import HarnessAcp
-    from xah.server.acp.usage import UsageReporterRegistry
+    class Target(AuthTarget):
+        calls = 0
 
-    harness = HarnessAcp(
-        session=SimpleNamespace(cwd=".", session_id="test-session"),
-        usage_reporters=UsageReporterRegistry(),
-    )
-    assert harness.Models[0] is models.Luna
-    assert len(harness.models) == 1
-    assert harness.models[0].model_id == "openai:gpt-6-luna"
-    assert harness.models[0].settings is harness.settings
+        async def login(self, show_url):
+            self.calls += 1
+            show_url('https://service.invalid/consent')
+            await release.wait()
+
+        async def connected(self):
+            return release.is_set()
+
+    target = Target()
+    from unittest.mock import AsyncMock
+    from xah.auth import AuthCard
+
+    sent = asyncio.Event()
+    client = SimpleNamespace(session_update=AsyncMock(side_effect=lambda **_: sent.set()))
+    session = SimpleNamespace(client=client, session_id='sample', emit_update=AsyncMock())
+    card = AuthCard(session, 'Sample')
+    target.on_connected = AsyncMock(side_effect=lambda deps: refreshed.set() or 'Connected.')
+    await target.auth_flow.start(card, None)
+    await asyncio.wait_for(sent.wait(), 1)
+    link = client.session_update.await_args.kwargs['update']
+    assert 'https://service.invalid/consent' in link.content[0].content.text
+    assert await target.auth_flow.start(card, None)
+    assert not refreshed.is_set()
+    release.set()
+    await target.auth_flow.task
+    assert refreshed.is_set()
+    opening, ending = [call.args[0] for call in session.emit_update.await_args_list]
+    assert opening.tool_call_id == link.tool_call_id == ending.tool_call_id
+    assert ending.status == 'completed'
+    assert target.calls == 1
+
+
+@pytest.mark.asyncio
+async def test_context_switch_updates_reporter_and_compactor_budgets():
+    manager = AgentSummaryContextManager()
+    for window, expected in [(1000000, 1000000), (None, 200000), (8192, 8192)]:
+        await manager.for_run(SimpleNamespace(model=SimpleNamespace(context_window=window)))
+        assert manager._resolved_max_tokens == expected
+        assert manager._summarization_processor.max_input_tokens == expected

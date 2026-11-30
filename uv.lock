@@ -668,6 +668,20 @@ wheels = [
 ]
 
 [[package]]
+name = "chatgpt-auth"
+version = "0.1.0"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "click" },
+    { name = "httpx" },
+    { name = "pyjwt", extra = ["crypto"] },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/3d/3e/e5286739ced3bd31a9cebd6dd7ce7e9bb0408976d453a8fb874dca63efe6/chatgpt_auth-0.1.0.tar.gz", hash = "sha256:d095e22c35db974f17a74ce56a0708103bc3c0d68b83507411b20364a3ca8927", size = 46169, upload-time = "2026-10-14T13:54:29.112Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/bc/7a/51f4e2cfec7833d2de61d0beb1e5d4490100f60196d943c6e170d97d34f9/chatgpt_auth-0.1.0-py3-none-any.whl", hash = "sha256:18a8b836cb2e50c91200042f8a41608db871f9bc564abeaa81674b7a1f477cef", size = 32413, upload-time = "2026-10-14T13:54:26.889Z" },
+]
+
+[[package]]
 name = "click"
 version = "8.5.0"
 source = { registry = "https://pypi.org/simple" }
@@ -727,7 +741,7 @@ wheels = [
 
 [[package]]
 name = "corio"
-version = "2.21.2"
+version = "2.21.3"
 source = { editable = "../corio" }
 dependencies = [
     { name = "cached-classproperty" },
@@ -5796,11 +5810,12 @@ wheels = [
 
 [[package]]
 name = "xah"
-version = "0.1.0a24"
+version = "0.1.0a25"
 source = { editable = "." }
 dependencies = [
     { name = "acpremote" },
     { name = "agent-client-protocol" },
+    { name = "chatgpt-auth" },
     { name = "corio", extra = ["db-search", "dev", "dm", "path-search", "sets"] },
     { name = "debugpy" },
     { name = "fastmcp" },
@@ -5830,6 +5845,7 @@ tool-web = [
 requires-dist = [
     { name = "acpremote", specifier = ">=1.12.0,<2.0.0" },
     { name = "agent-client-protocol" },
+    { name = "chatgpt-auth", specifier = ">=0.1.0" },
     { name = "corio", extras = ["db-search"], marker = "extra == 'test'", editable = "../corio" },
     { name = "corio", extras = ["db-search"], marker = "extra == 'tool-kb'", editable = "../corio" },
     { name = "corio", extras = ["db-search", "dev", "dm", "path-search", "sets"], editable = "../corio" },

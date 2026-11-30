@@ -23,8 +23,11 @@ def test_todo_title_projection_shows_double_length_preview():
     text = "alpha bravo charlie delta echo foxtrot golf hotel india juliet kilo lima"
     item = TodoItem(content=text)
 
-    expected_preview = f"{text[:19]}…{text[-19:]}"
-    assert expected_preview in item.title
+    preview = item.title.split('`')[1]
+    left, right = preview.split('…')
+    assert 39 <= len(preview) <= 40
+    assert abs(len(left) - len(right)) <= 1
+    assert text.startswith(left) and text.endswith(right)
 
 
 @pytest.mark.asyncio

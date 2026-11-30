@@ -24,6 +24,9 @@ class Select(SessionConfigOptionSelect):
     def value(self) -> str:
         return self.current_value
 
+    def set_value(self, value):
+        self.current_value = value
+
     @property
     def enabled(self) -> bool:
         return self.value != Policies.DISABLED
