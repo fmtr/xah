@@ -334,7 +334,7 @@ def test_python_test_adds_coverage_options_to_terminal_environment():
     tool = PythonTest.model_construct(coverage=True)
 
     assert tool.env == os.environ | {
-        "PYTEST_ADDOPTS": "--cov xah --cov-report term-missing:skip-covered",
+        "PYTEST_ADDOPTS": "--cov . --cov-report term-missing:skip-covered",
     }
 
 

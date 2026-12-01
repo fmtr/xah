@@ -1,14 +1,13 @@
 from math import inf
 from typing import ClassVar
 
-from cached_classproperty import cached_classproperty
 from xah.class_collections import classes
 from pydantic import Field
-from corio.function import ccp
-from xah.toolsets.base.input import Input as InputBase
-from xah.toolsets.base.tool import ValidationAbort
 
+from corio.function import ccp
+from xah.toolsets.base.tool import ValidationAbort
 from xah.toolsets.python.code import PythonCode
+from xah.toolsets.python.project import ProjectInput
 from xah.toolsets.terminal.base import TerminalOutput
 
 
@@ -20,7 +19,7 @@ class RunCodeOutput(TerminalOutput):
         return self.request.input.code
 
 
-class Input(InputBase):
+class Input(ProjectInput):
     code: str = Field(description="Short Python source fragment to execute directly.")
 
     @property

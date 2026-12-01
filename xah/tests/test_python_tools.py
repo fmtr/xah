@@ -9,7 +9,7 @@ from pydantic_ai.usage import RunUsage
 
 from corio import Path
 from corio.iterator import ilist
-from xah.options.path import PathCwd
+from xah.options.path import PathCwd, PathRead
 from xah.toolsets.base.tool import Messages, Validation
 from xah.toolsets.python.pip import Pip
 from xah.toolsets.python import inspect_script
@@ -30,7 +30,10 @@ def context(tmp_path):
     deps = SimpleNamespace(
         toolsets=ilist([toolset]),
         approval_bridge=None,
-        options=ilist([PathCwd.from_cwd(cwd=cwd, description="Working directory.")]),
+        options=ilist([
+            PathCwd.from_cwd(cwd=cwd, description="Working directory."),
+            PathRead.from_cwd(cwd=cwd, description="Readable paths."),
+        ]),
     )
     return RunContext(deps=deps, model=None, usage=RunUsage())
 
@@ -90,6 +93,31 @@ def test_basic_python_tool_expressions(tmp_path):
         "print(1)",
     ]
     assert make(PythonTest, ctx).expression.tokens(args_only=False) == ["python", "-m", "pytest"]
+
+
+def test_python_tools_run_from_selected_project(tmp_path):
+    project = Path(tmp_path / "workspace")
+    project.mkdir()
+    ctx = context(tmp_path)
+    tools = [
+        make(Run, ctx, args=["script.py"], project="workspace"),
+        make(RunCode, ctx, code="pass", project="workspace"),
+        make(Inspect, ctx, import_path="sample_package.module", project="workspace"),
+        make(PythonTest, ctx, tests=["tests/test_example.py"], project="workspace"),
+    ]
+
+    assert all(tool.project == project for tool in tools)
+    assert all(tool.cwd == project for tool in tools)
+    schemas = [type(tool).model_json_schema() for tool in tools]
+    assert all("project" in schema["properties"] for schema in schemas)
+    assert tools[-1].expression.tokens()[-1] == "tests/test_example.py"
+
+
+def test_python_tool_projects_are_limited_to_readable_paths(tmp_path):
+    ctx = context(tmp_path)
+
+    with pytest.raises(ValueError, match="PathRead"):
+        make(PythonTest, ctx, project="..")
 
 
 def test_inspect_runs_bundled_script_with_import_path_argument(tmp_path):

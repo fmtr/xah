@@ -4,18 +4,17 @@ from typing import Literal
 from pydantic import Field
 from corio import strings
 from corio.function import ccp
-from xah.toolsets.base.input import Input as InputBase
-
 from corio.shell import arg, ex
 from corio.shell.dsl.expression import Expression
-from xah.toolsets.terminal.base import TerminalOutput, TerminalTool
+from xah.toolsets.python.project import ProjectInput, PythonProjectTool
+from xah.toolsets.terminal.base import TerminalOutput
 
 
 class TestOutput(TerminalOutput):
     pass
 
 
-class Input(InputBase):
+class Input(ProjectInput):
     tests: list[str] = Field(default_factory=list, description="Test paths or pytest node IDs. Leave empty to run the complete suite.")
     verbosity: Literal["normal", "verbose", "quiet"] = Field(default="normal", description="Test output level.")
     coverage: bool = Field(default=False, description="Collect coverage and show missing lines.")
@@ -33,8 +32,8 @@ class Input(InputBase):
         return [self.content_block(self.code_block(command, language="bash"))]
 
 
-class Test(TerminalTool, Input):
-    """Run the current repository's test suite."""
+class Test(PythonProjectTool, Input):
+    """Run pytest in the selected Python project."""
 
     @property
     def env(self) -> dict[str, str]:
@@ -43,7 +42,7 @@ class Test(TerminalTool, Input):
             return environment
 
         coverage_options = [
-            --arg.cov + "xah",
+            --arg.cov + ".",
             --arg.cov_report + "term-missing:skip-covered",
         ]
         coverage_settings = " ".join(str(option) for option in coverage_options)

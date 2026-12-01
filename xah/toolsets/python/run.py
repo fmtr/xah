@@ -1,21 +1,22 @@
 from functools import cached_property
 
 from cached_classproperty import cached_classproperty
-from xah.class_collections import classes
 from pydantic import Field
+
 from corio import strings
 from corio.function import ccp
-from xah.toolsets.base.input import Input as InputBase
-from xah.toolsets.base.tool import ValidationAbort
 from corio.shell import ex
-from xah.toolsets.terminal.base import TerminalOutput, TerminalTool
+from xah.class_collections import classes
+from xah.toolsets.base.tool import ValidationAbort
+from xah.toolsets.python.project import ProjectInput, PythonProjectTool
+from xah.toolsets.terminal.base import TerminalOutput
 
 
 class PythonRunOutput(TerminalOutput):
     pass
 
 
-class Input(InputBase):
+class Input(ProjectInput):
     args: list[str] = Field(description="Arguments to pass to Python as plain tokens.")
 
     @property
@@ -31,8 +32,8 @@ class Input(InputBase):
         return [self.content_block(self.code_block(command, language="bash"))]
 
 
-class Run(TerminalTool, Input):
-    """Run Python in the current project, with script paths relative to the working directory."""
+class Run(PythonProjectTool, Input):
+    """Run Python in the selected project, with script paths relative to its root."""
 
     @ccp
     def Output(cls) -> type[PythonRunOutput]:

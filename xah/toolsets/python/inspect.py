@@ -4,13 +4,13 @@ from pydantic import Field
 from acp.schema import FileEditToolCallContent
 
 from corio import Path, function
-from xah.toolsets.python.code import PythonCode
-from xah.toolsets.base.input import Input as InputBase
 from xah.toolsets.base.projection.base import ProjectionContent
+from xah.toolsets.python.code import PythonCode
+from xah.toolsets.python.project import ProjectInput
 from xah.toolsets.terminal.base import TerminalOutput
 
 
-class Input(InputBase):
+class Input(ProjectInput):
     import_path: Annotated[
         str,
         Field(description="Fully qualified Python import path to a module, class, or function."),
