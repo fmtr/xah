@@ -22,6 +22,7 @@ from pydantic_acp.runtime._prompt_execution import _PromptExecution
 from pydantic_acp.runtime.prompts import (
     PromptBlock,
     PromptRunOutcome,
+    build_cancelled_history,
     dump_message_history,
 )
 from pydantic_acp.session.state import AcpSessionContext
@@ -272,12 +273,22 @@ class _CancellationSnapshotPromptHandler(_AdapterPromptHandler):
             if cancelled_run is not None:
                 messages = self._normalize_cancelled_history(cancelled_run)
                 session.message_history_json = dump_message_history(messages)
-                prompt_text = ""
-            return await self._handle_cancelled_prompt(
-                session=session,
-                prompt_text=prompt_text,
-                preexisting_open_tool_calls=preexisting_open_tool_calls,
-            )
+            else:
+                session.message_history_json = build_cancelled_history(
+                    session.message_history_json,
+                    prompt_text=prompt_text,
+                    details_text="User requested cancellation.",
+                )
+            self._owner._config.session_store.save(session)
+            prompt_text = ""
+            try:
+                return await self._handle_cancelled_prompt(
+                    session=session,
+                    prompt_text=prompt_text,
+                    preexisting_open_tool_calls=preexisting_open_tool_calls,
+                )
+            except ConnectionError:
+                raise cancellation
         except Exception as error:
             await self._handle_prompt_error(
                 session=session,

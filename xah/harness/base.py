@@ -32,6 +32,7 @@ from pydantic_acp import AdapterModel
 from pydantic_acp.runtime.session_surface import build_model_config_option
 from xah.obs import logger
 from xah.options.provider import ConfigOptionsProvider
+from xah.server.acp.shutdown import serve_until_sigterm
 from xah.server.acp.thinking import AgentAcp
 from xah.server.acp.usage import UsageReporterRegistry
 
@@ -551,8 +552,7 @@ class HarnessAcp(Harness[DepsT], Generic[DepsT]):
             options=TransportOptions(ping_timeout=600.0),
         )
         logger.info(f"{self.launch_message} at {self.url}")
-        async with server:
-            await server.serve_forever()
+        await serve_until_sigterm(server)
 
     @classmethod
     async def launch_async(cls):
