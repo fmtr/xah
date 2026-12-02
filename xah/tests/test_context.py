@@ -46,7 +46,7 @@ def test_compact_requests_context_manager_compaction():
     assert [block.content.text for block in result.content] == [summary]
 
 
-def test_compaction_keeps_history_ending_with_model_request(monkeypatch):
+def test_compaction_keeps_history_ending_with_model_request(monkeypatch, tmp_path):
     context_manager = AgentSummaryContextManager(
         max_tokens=1000,
         compress_threshold=0.5,
@@ -88,9 +88,16 @@ def test_compaction_keeps_history_ending_with_model_request(monkeypatch):
     )
     request_context = SimpleNamespace(messages=history)
     deps = SimpleNamespace(
+        cwd_default=tmp_path,
+        settings=SimpleNamespace(path=SimpleNamespace(home=tmp_path / ".agent-profile")),
         models=SimpleNamespace(current=SimpleNamespace(CONTEXT_COMPACTION_THRESHOLD=0.75)),
     )
-    ctx = RunContext(deps=deps, model=None, usage=RunUsage())
+    ctx = RunContext(
+        deps=deps,
+        model=None,
+        usage=RunUsage(),
+        conversation_id="session-synthetic-1",
+    )
     context_manager.request_compact_with_summary(summary)
 
     asyncio.run(context_manager.before_model_request(ctx, request_context))
@@ -98,13 +105,20 @@ def test_compaction_keeps_history_ending_with_model_request(monkeypatch):
     assert isinstance(request_context.messages[-1], ModelRequest)
 
 
-def test_compaction_removes_its_context_tool_exchange():
+def test_compaction_removes_its_context_tool_exchange(tmp_path):
     context_manager = AgentSummaryContextManager(max_tokens=1000, compress_threshold=0.5)
     deps = SimpleNamespace(
         context_manager=context_manager,
+        cwd_default=tmp_path,
+        settings=SimpleNamespace(path=SimpleNamespace(home=tmp_path / ".agent-profile")),
         models=SimpleNamespace(current=SimpleNamespace(CONTEXT_COMPACTION_THRESHOLD=0.75)),
     )
-    ctx = RunContext(deps=deps, model=None, usage=RunUsage())
+    ctx = RunContext(
+        deps=deps,
+        model=None,
+        usage=RunUsage(),
+        conversation_id="session-synthetic-2",
+    )
     toolset = Context()
     summary = "Synthetic continuation summary for the next step."
     tool_name = Context.get_name(Compact)
@@ -170,9 +184,11 @@ class ContextManagerDeps:
     context_manager: AgentSummaryContextManager
     models: Any
     toolsets: Any
+    cwd_default: Any
+    settings: Any
 
 
-def test_compaction_history_is_replaced_before_the_next_tool_round():
+def test_compaction_history_is_replaced_before_the_next_tool_round(tmp_path):
     history = []
     for turn in range(12):
         task = f"Synthetic task update {turn}: inspect a module, preserve behavior, and continue. "
@@ -190,6 +206,8 @@ def test_compaction_history_is_replaced_before_the_next_tool_round():
         context_manager=context_manager,
         models=SimpleNamespace(current=SimpleNamespace(CONTEXT_COMPACTION_THRESHOLD=0.75)),
         toolsets=SimpleNamespace(all=SimpleNamespace(cls={Context: toolset})),
+        cwd_default=tmp_path,
+        settings=SimpleNamespace(path=SimpleNamespace(home=tmp_path / ".agent-profile")),
     )
     summary = "Synthetic continuation summary preserving completed work and next verification. " * 60
     compact_tool_name = Context.get_name(Compact)
@@ -271,7 +289,7 @@ def test_context_compaction_warning_interpolates_usage_and_tool_names():
     assert Compact.model_fields["summary"].description
 
 
-def test_agent_summary_context_manager_replaces_history_without_summarizer(monkeypatch):
+def test_agent_summary_context_manager_replaces_history_without_summarizer(monkeypatch, tmp_path):
     changes = []
     context_manager = AgentSummaryContextManager(
         max_tokens=1000,
@@ -301,20 +319,29 @@ def test_agent_summary_context_manager_replaces_history_without_summarizer(monke
     )
     context_manager.request_compact_with_summary(summary)
     deps = SimpleNamespace(
+        cwd_default=tmp_path,
+        settings=SimpleNamespace(path=SimpleNamespace(home=tmp_path / ".agent-profile")),
         models=SimpleNamespace(
             current=SimpleNamespace(CONTEXT_COMPACTION_THRESHOLD=0.75),
         ),
     )
-    ctx = RunContext(deps=deps, model=None, usage=RunUsage())
+    ctx = RunContext(
+        deps=deps,
+        model=None,
+        usage=RunUsage(),
+        conversation_id="session-synthetic-3",
+    )
 
     asyncio.run(context_manager.before_model_request(ctx, request_context))
 
     compacted = request_context.messages
     assert len(compacted) == 2
     assert compacted[0].parts[0] == system
-    assert compacted[0].parts[1].content.endswith(summary)
+    assert summary in compacted[0].parts[1].content
     assert compacted[1] == messages[2]
-    assert changes == [("before", 2), ("after", True, summary)]
+    assert changes[0] == ("before", 2)
+    assert changes[1][:2] == ("after", True)
+    assert summary in changes[1][2]
     assert context_manager.compression_count == 1
 
 

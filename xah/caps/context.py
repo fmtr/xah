@@ -1,6 +1,8 @@
 from dataclasses import dataclass, field, replace
+from datetime import UTC, datetime
 from typing import Any, ClassVar
 
+from corio import Path, strings
 from pydantic_ai import RunContext
 from pydantic_ai.messages import (
     ModelMessage,
@@ -11,6 +13,7 @@ from pydantic_ai.messages import (
     ToolReturnPart,
     UserPromptPart,
 )
+from pydantic_acp.runtime.prompts import dump_message_history
 from pydantic_ai_summarization import DEFAULT_CONTINUATION_PROMPT, async_count_tokens
 from pydantic_deep import ContextManagerCapability
 
@@ -59,10 +62,8 @@ class AgentSummaryContextManager(ContextManagerCapability):
                 context_toolset.feedback(ctx, message)
 
         force = self._compact_requested
-        self._compact_requested = False
         focus = self._compact_focus
-        self._compact_focus = None
-        messages = await self._run_compression(messages, focus, force=force)
+        messages = await self._run_compression(ctx, messages, focus, force=force)
 
         if messages is not request_context.messages:
             new_total = await async_count_tokens(self.token_counter, messages)
@@ -73,6 +74,9 @@ class AgentSummaryContextManager(ContextManagerCapability):
                 self.on_usage_update(new_usage, new_total, max_tokens)
 
         request_context.messages = messages
+        self._requested_summary = None
+        self._compact_requested = False
+        self._compact_focus = None
         return request_context
 
     @property
@@ -126,8 +130,25 @@ class AgentSummaryContextManager(ContextManagerCapability):
 
         return compacted
 
+    def _archive_history(
+        self,
+        ctx: RunContext,
+        messages: list[ModelMessage],
+    ) -> Path:
+        archive_directory = (
+            ctx.deps.cwd_default
+            / ctx.deps.settings.path.home.name
+            / "compaction"
+        )
+        archive_directory.mkdir(parents=True, exist_ok=True)
+        timestamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%S.%fZ")
+        archive_path = archive_directory / f"{ctx.conversation_id}-{timestamp}.json"
+        archive_path.write_text(dump_message_history(messages), encoding="utf-8")
+        return archive_path.resolve()
+
     async def _run_compression(
         self,
+        ctx: RunContext,
         messages: list[ModelMessage],
         focus: str | None,
         *,
@@ -137,15 +158,22 @@ class AgentSummaryContextManager(ContextManagerCapability):
         if summary is None:
             return messages
 
-        self._requested_summary = None
         assert self._summarization_processor is not None
         plan = await self._summarization_processor.plan_compression(messages, force=force)
         if plan is None:
             return messages
 
+        archive_path = self._archive_history(ctx, messages)
+        archive_note = strings.trim(f"""
+            ## Full pre-compaction history
+            The complete model-message history before this compaction is at `{archive_path}`.
+            Search or read this JSON file if earlier conversation details are needed.
+        """)
+
         if self.on_before_compress is not None:
             self.on_before_compress(messages, plan.cutoff_index)
 
+        summary = f"{summary}\n\n{archive_note}"
         summary_part = UserPromptPart(content=f"{DEFAULT_CONTINUATION_PROMPT}{summary}")
         continuation_part = UserPromptPart(
             content="The summary above is the current state. Continue the original task from here.",

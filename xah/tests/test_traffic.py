@@ -177,9 +177,13 @@ def test_model_traffic_logger_records_feedback_added_before_the_model_call(monke
     )
 
 
-def test_model_traffic_logger_logs_compacted_history(monkeypatch):
+def test_model_traffic_logger_logs_compacted_history(monkeypatch, tmp_path):
     capability, captured = captured_logger(monkeypatch)
     harness = HarnessAcp.__new__(HarnessAcp)
+    harness.__dict__["session"] = SimpleNamespace(session_id="session-4b81", cwd=tmp_path)
+    harness.__dict__["settings"] = SimpleNamespace(
+        path=SimpleNamespace(home=tmp_path / ".agent-profile"),
+    )
     harness.__dict__["model_traffic_logger"] = capability
     harness.__dict__["session_usage_reporter"] = SimpleNamespace(report=lambda *_: None)
     compressed = []
@@ -200,8 +204,11 @@ def test_model_traffic_logger_logs_compacted_history(monkeypatch):
     )
 
     ctx = SimpleNamespace(
+        conversation_id="session-4b81",
         messages=request_context.messages,
         deps=SimpleNamespace(
+            cwd_default=tmp_path,
+            settings=SimpleNamespace(path=SimpleNamespace(home=tmp_path / ".agent-profile")),
             models=SimpleNamespace(
                 current=SimpleNamespace(CONTEXT_COMPACTION_THRESHOLD=0.8),
             ),
@@ -216,13 +223,13 @@ def test_model_traffic_logger_logs_compacted_history(monkeypatch):
     entries = [yml.from_yaml(item) for item in captured]
     compactions = [entry for entry in entries if entry["event"] == "context-compaction"]
     assert len(compactions) == 1
-    assert compactions[0]["summary"] == summary
+    assert summary in compactions[0]["summary"]
     assert compressed == [True]
     messages = compactions[0]["messages"]
     assert len(messages) == 2
     assert messages[0]["kind"] == "request"
     assert messages[0]["parts"][0]["part_kind"] == "user-prompt"
-    assert messages[0]["parts"][0]["content"].endswith(summary)
+    assert summary in messages[0]["parts"][0]["content"]
     assert messages[1]["kind"] == "request"
     assert messages[1]["parts"][0]["part_kind"] == "user-prompt"
     assert messages[1]["parts"][0]["content"] == "Continue synthetic task."

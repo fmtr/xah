@@ -33,6 +33,16 @@ class Input(InputBase):
             - Decisions and the reasons for them; completed work and the current state; remaining
               tasks, blockers, assumptions, and next steps.
 
+            ## Avoid recency bias
+            - Start with a short **Original goal and scope** section. State the user's overarching
+              objective and retain every material dimension and constraint from the original request,
+              especially when it contains multiple asks.
+            - Do not let the latest subtask, action, or completed result define the overall task.
+              Describe recent work as one step within the original scope, and retain earlier context
+              needed to continue the broader work.
+            - Drop or narrow an original requirement only when a later user message explicitly
+              changes it; state that scope change in the summary.
+
             ## Preserve exact references
             - Include references that may be hard to rediscover: URLs; repository and file paths;
               branch and commit IDs; terminal and session IDs; research IDs; search IDs; document

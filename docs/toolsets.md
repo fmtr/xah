@@ -7,8 +7,11 @@ custom harness can enable the toolsets it needs through its `Toolsets` definitio
 
 - **Context** — Manage the conversation context. When usage reaches the
   configured threshold, the agent is prompted to write a continuation summary.
-  Compaction replaces older history with that summary, preserves system
-  instructions, and continues later tool rounds from the compacted conversation.
+  Before replacing older history, Xah writes the full model-message history to
+  `<working-directory>/<agent-home-name>/compaction/<session-id>-<timestamp>.json`
+  and includes the archive path in the continuation context. Successful
+  compaction preserves system instructions and continues later tool rounds from
+  the compacted conversation.
 - **Files** — Read file and directory metadata; read, write, edit, move, search,
   create, and remove files and directories.
 - **Knowledgebase** — Search and retrieve web pages and fixed collections.
