@@ -6,11 +6,31 @@ import pytest
 from xah.auth import AuthTarget
 from xah.caps.context import AgentSummaryContextManager
 
+from corio import Path
 from corio.iterator import ilist
 from pydantic_ai.models.test import TestModel
 
 from xah.harness.deps import HarnessDeps
 from xah.models import CatalogueModel, OpenAI
+from xah.models.chatgpt import ChatGPT as ChatGPTProvider
+from xah.settings import ChatGPT, PathAgent, Settings
+
+
+def test_chatgpt_provider_uses_configured_auth_settings(tmp_path):
+    home = Path(tmp_path) / ".workspace"
+    settings = Settings(
+        _cli_parse_args=False,
+        path=PathAgent(home=home),
+        chatgpt=ChatGPT(
+            callback_port=4123,
+            callback_timeout=67,
+            credentials_path=Path("private/session.data"),
+        ),
+    )
+    provider = ChatGPTProvider(settings=settings)
+
+    assert provider.credentials_path == home / "private" / "session.data"
+    assert provider.login_options == {"port": 4123, "timeout": 67}
 
 
 def test_refresh_preserves_active_model_and_stock_model(monkeypatch):

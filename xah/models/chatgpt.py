@@ -55,7 +55,13 @@ class ChatGPT(OpenAI):
     name = 'chatgpt'
     seeds = ()
     model_settings = ModelSettings(openai_store=False, openai_reasoning_summary='detailed')
-    login_options = {}
+
+    @cached_property
+    def login_options(self):
+        return {
+            'port': self.settings.chatgpt.callback_port or 0,
+            'timeout': self.settings.chatgpt.callback_timeout,
+        }
 
     @cached_property
     def Auth(self):
@@ -63,7 +69,7 @@ class ChatGPT(OpenAI):
 
     @cached_property
     def credentials_path(self):
-        return self.settings.path.home / 'chatgpt' / 'credentials.json'
+        return self.settings.path.home / self.settings.chatgpt.credentials_path
 
     async def access_token(self):
         credentials = await asyncio.to_thread(chatgpt_auth.Credentials.load, path=self.credentials_path)

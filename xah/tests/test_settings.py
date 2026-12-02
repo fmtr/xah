@@ -7,7 +7,7 @@ from corio import Path, sets
 
 import xah.settings as settings_module
 from xah.paths import paths
-from xah.settings import Acp, Ai, PathAgent, Settings
+from xah.settings import Acp, Ai, ChatGPT, PathAgent, Settings
 
 
 def test_path_defaults_and_directories(tmp_path):
@@ -43,6 +43,23 @@ def test_path_home_default_uses_subclass_package_name(monkeypatch, tmp_path):
     path = WorkspacePathAgent()
 
     assert path.home == tmp_path / ".workspace"
+
+
+def test_chatgpt_settings_are_configurable(tmp_path):
+    home = Path(tmp_path) / ".workspace"
+    credentials_path = Path("private/session.data")
+    settings = Settings(
+        _cli_parse_args=False,
+        path=PathAgent(home=home),
+        chatgpt=ChatGPT(
+            callback_port=4123,
+            callback_timeout=67,
+            credentials_path=credentials_path,
+        ),
+    )
+    assert settings.chatgpt.callback_port == 4123
+    assert settings.chatgpt.callback_timeout == 67
+    assert settings.chatgpt.credentials_path == credentials_path
 
 
 def test_acp_implements_corio_subcommand_contract():

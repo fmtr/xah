@@ -59,10 +59,19 @@ class Ai(sets.SubCommand):
     token: SecretStr | None = None
 
 
+class ChatGPT(sets.Base):
+    """ChatGPT authentication settings; relative credential paths use the agent home."""
+
+    callback_port: int | None = None
+    callback_timeout: int = 300
+    credentials_path: Path = Path("chatgpt/credentials.json")
+
+
 class Settings(sets.Base, cli_parse_args=True):
     paths = paths
     acp: CliSubCommand[Acp]
     ai: Ai = Ai()
+    chatgpt: ChatGPT = ChatGPT()
     path: PathAgent = PathAgent()
     port: int|None = None
     host: str='localhost'
