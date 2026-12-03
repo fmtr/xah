@@ -33,6 +33,18 @@ def test_chatgpt_provider_uses_configured_auth_settings(tmp_path):
     assert provider.login_options == {"port": 4123, "timeout": 67}
 
 
+def test_catalogue_distinguishes_providers_without_changing_wire_name(monkeypatch):
+    monkeypatch.setenv('OPENAI_API_KEY', 'synthetic')
+
+    class Alternate(OpenAI):
+        name = 'alternate'
+
+    entries = [provider(settings=None).build('shared') for provider in (OpenAI, Alternate)]
+    assert [entry.name for entry in entries] == ['openai:shared', 'alternate:shared']
+    assert all(entry.name == entry.model_id == entry.override.model_id for entry in entries)
+    assert all(entry.override.model_name == 'shared' for entry in entries)
+
+
 def test_refresh_preserves_active_model_and_stock_model(monkeypatch):
     monkeypatch.setenv('OPENAI_API_KEY', 'synthetic')
 

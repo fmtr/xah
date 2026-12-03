@@ -15,7 +15,7 @@ class CatalogueModel(AdapterModel):
 
     @classmethod
     def from_model(cls, model: Model) -> CatalogueModel:
-        return cls(model_id=model.model_id, name=model.model_name, override=model)
+        return cls(model_id=model.model_id, name=model.model_id, override=model)
 
 
 @dataclass

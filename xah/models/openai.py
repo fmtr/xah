@@ -20,6 +20,16 @@ class StrataCommand(ProviderCommand):
     NAME = 'strata'
 
 
+class CatalogueBackend(OpenAIProvider):
+    def __init__(self, name: str, **options):
+        super().__init__(**options)
+        self.catalogue_name = name
+
+    @property
+    def name(self) -> str:
+        return self.catalogue_name
+
+
 class OpenAI(Provider):
     Command = OpenAICommand
     name = 'openai'
@@ -34,7 +44,7 @@ class OpenAI(Provider):
 
     @cached_property
     def backend(self):
-        return OpenAIProvider(**self.client_options)
+        return CatalogueBackend(self.name, **self.client_options)
 
     @cached_property
     def context_windows(self) -> dict[str, int]:
@@ -46,8 +56,8 @@ class OpenAI(Provider):
             profile['context_window'] = self.context_windows[name]
         model = self.model_type(name, provider=self.backend, settings=self.model_settings, profile=profile)
         return CatalogueModel(
-            model_id=f'{self.name}:{name}',
-            name=name,
+            model_id=model.model_id,
+            name=model.model_id,
             override=model,
             CONTEXT_COMPACTION_THRESHOLD=self.compaction_threshold,
         )

@@ -66,7 +66,7 @@ def test_model_traffic_logger_logs_every_message_once(monkeypatch):
     responses = iter([response, final_response])
     request_context = SimpleNamespace(
         messages=[request],
-        model=SimpleNamespace(model_name="test-model"),
+        model=SimpleNamespace(model_id="sample:test-model"),
         model_request_parameters=SimpleNamespace(instruction_parts=[], tool_defs={}),
     )
     ctx = SimpleNamespace(run_id="run-1")
@@ -111,13 +111,13 @@ def test_model_traffic_logger_logs_every_message_once(monkeypatch):
         {
             "agent": "root",
             "event": "model-request",
-            "model": "test-model",
+            "model": "sample:test-model",
             "messages": [{"kind": "user-prompt", "content": {"task": "synthetic"}}],
         },
         {
             "agent": "root",
             "event": "model-response",
-            "model": "test-model",
+            "model": "sample:test-model",
             "messages": [
                 {"kind": "thinking", "content": "Processing sample input."},
                 {
@@ -140,7 +140,7 @@ def test_model_traffic_logger_logs_every_message_once(monkeypatch):
         {
             "agent": "root",
             "event": "model-response",
-            "model": "test-model",
+            "model": "sample:test-model",
             "messages": [{"kind": "text", "content": "Done."}],
         },
     ]
@@ -151,7 +151,7 @@ def test_model_traffic_logger_records_feedback_added_before_the_model_call(monke
     warning = "Context usage is high; compact before continuing."
     request_context = SimpleNamespace(
         messages=[ModelRequest(parts=[UserPromptPart("Synthetic task alpha.")])],
-        model=SimpleNamespace(model_name="test-model"),
+        model=SimpleNamespace(model_id="sample:test-model"),
         model_request_parameters=SimpleNamespace(instruction_parts=[], tool_defs={}),
     )
     ctx = SimpleNamespace(run_id="run-1")
@@ -200,7 +200,7 @@ def test_model_traffic_logger_logs_compacted_history(monkeypatch, tmp_path):
     current_request = ModelRequest(parts=[UserPromptPart("Continue synthetic task.")])
     request_context = SimpleNamespace(
         messages=[old_request, old_response, current_request],
-        model=SimpleNamespace(model_name="test-model"),
+        model=SimpleNamespace(model_id="sample:test-model"),
     )
 
     ctx = SimpleNamespace(
@@ -250,7 +250,7 @@ def test_model_traffic_logger_suppresses_retried_request(monkeypatch):
     capability, captured = captured_logger(monkeypatch)
     request_context = SimpleNamespace(
         messages=[ModelRequest(parts=[UserPromptPart("same request")])],
-        model=SimpleNamespace(model_name="test-model"),
+        model=SimpleNamespace(model_id="sample:test-model"),
         model_request_parameters=SimpleNamespace(instruction_parts=[], tool_defs={}),
     )
 
@@ -271,7 +271,7 @@ def test_model_traffic_logger_keeps_tool_result_without_live_event(monkeypatch):
                 parts=[ToolReturnPart("read_file", '{"content": "hello"}', tool_call_id="resumed-call")]
             ),
         ],
-        model=SimpleNamespace(model_name="test-model"),
+        model=SimpleNamespace(model_id="sample:test-model"),
     )
 
     capability.log_request(request_context)
@@ -297,7 +297,7 @@ def test_model_traffic_logger_decodes_json_encoded_multiline_tool_result(monkeyp
                 parts=[ToolReturnPart("git", json.dumps(content), tool_call_id="git-call")]
             )
         ],
-        model=SimpleNamespace(model_name="test-model"),
+        model=SimpleNamespace(model_id="sample:test-model"),
     )
 
     capability.log_request(request_context)
@@ -344,7 +344,7 @@ def test_model_traffic_logger_summarizes_binary_content(monkeypatch):
     content = BinaryContent(data=b"large binary payload", media_type="application/octet-stream")
     request_context = SimpleNamespace(
         messages=[ModelRequest(parts=[UserPromptPart([content])])],
-        model=SimpleNamespace(model_name="test-model"),
+        model=SimpleNamespace(model_id="sample:test-model"),
     )
 
     capability.log_request(request_context)

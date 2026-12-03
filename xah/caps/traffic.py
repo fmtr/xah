@@ -330,7 +330,7 @@ class ModelTrafficLogger(AbstractCapability[DeepAgentDeps]):
             self.log_payload(
                 {
                     "event": "model-request",
-                    "model": request_context.model.model_name,
+                    "model": request_context.model.model_id,
                     "messages": parts,
                 }
             )
@@ -345,12 +345,12 @@ class ModelTrafficLogger(AbstractCapability[DeepAgentDeps]):
             parts.append(part)
         return parts
 
-    def log_response(self, response: ModelResponse) -> None:
+    def log_response(self, response: ModelResponse, model_id: str) -> None:
         message = ResponseDeserializer([response])
         self.log_payload(
             {
                 "event": "model-response",
-                "model": response.model_name,
+                "model": model_id,
                 "messages": message.response_parts,
             }
         )
@@ -382,7 +382,7 @@ class ModelTrafficLogger(AbstractCapability[DeepAgentDeps]):
         self.log_setup(request_context)
         response = await handler(request_context)
         self.log_request(request_context)
-        self.log_response(response)
+        self.log_response(response, request_context.model.model_id)
         self.request_signature = None
         return response
 
