@@ -9,7 +9,9 @@ from corio import strings
 from pydantic_acp import SlashCommandResult
 from pydantic_settings import CliSubCommand
 
+from xah import classes
 from xah.commands.base import Command
+from xah.examples.m04.e03_recall import RecallWorkshop
 
 
 class Messages(Command):
@@ -90,3 +92,13 @@ class Demo(Command):
             Rendering depends on your client. Terminal views need a live terminal; this demo does not start one, impersonate a user or change session metadata.
         ''')
         return SlashCommandResult(text=menu)
+
+
+class GalleryWorkshop(RecallWorkshop):
+    @classes
+    def Commands(cls):
+        return [*RecallWorkshop.Commands, Demo]
+
+
+if __name__ == '__main__':
+    GalleryWorkshop.launch()

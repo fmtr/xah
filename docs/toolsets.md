@@ -7,7 +7,7 @@ custom harness can enable the toolsets it needs through its `Toolsets` definitio
 
 - **Context** — Manage the conversation context. When usage reaches the
   configured threshold, the agent is prompted to write a continuation summary.
-  Before replacing older history, Xah writes the full model-message history to
+  Before replacing older history, `xah` writes the full model-message history to
   `<working-directory>/<agent-home-name>/compaction/<session-id>-<timestamp>.json`
   and includes the archive path in the continuation context. Successful
   compaction preserves system instructions and continues later tool rounds from
@@ -33,12 +33,12 @@ working directory. It reports the file or directory type, size, owner and group
 names and IDs, permission bits, and modification time without reading the
 contents.
 
-The default `xah` harness enables Context, Files, Terminals, Shell, Python,
-Skills, Todo, Utils, and Management. Knowledgebase, Subagent, and Web are also
-included in the built-in catalogue and can be enabled by a custom harness when
-they are needed. The available toolset catalogue does not change during a
-session. Activation is one-way for the session; activated toolsets stay active, so
-they do not need to be activated again on every turn.
+The default `xah` harness registers Context, Files, Terminals, Shell, Python,
+Skills, Todo, Utils, and Management. Management starts active and lets the
+model activate other toolsets as needed. Knowledgebase, Subagent, and Web are
+also in the built-in catalogue and can be registered by a custom harness. See
+[Toolset policy and activation](tutorials/tools/policy.md) for how activation
+and user approval affect which tools the model can call.
 
 ## Shell and background terminals
 

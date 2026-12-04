@@ -276,9 +276,7 @@ class Harness(HarnessBase[AgentDepsT], Generic[AgentDepsT]):
         from xah.commands.policy import Policy
         from xah.commands.test import Test
 
-        from xah.commands.demo import Demo
-
-        commands = [Policy, Test, Demo]
+        commands = [Policy, Test]
         for component in [*cls.Providers, *cls.Toolsets]:
             if component.Command is not None:
                 commands.append(component.Command)

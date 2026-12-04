@@ -1,3 +1,7 @@
+---
+weight: 50
+---
+
 # Add and remove tools
 
 This final exercise revisits the harness and toolset from the earlier examples, changing the capability the agent offers. It demonstrates how to evolve the available tools as an agent's purpose changes.

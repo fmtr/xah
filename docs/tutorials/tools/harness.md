@@ -1,3 +1,7 @@
+---
+weight: 30
+---
+
 # Make a toolset available to a harness
 
 This exercise connects the toolset from [Group tools in a toolset](toolset.md) to a harness, bringing the earlier examples together into an agent that can use the custom capability.

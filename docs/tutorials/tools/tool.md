@@ -1,3 +1,7 @@
+---
+weight: 10
+---
+
 # Define a tool
 
 This exercise introduces the basic shape of a custom tool through a small example that answers a question about a user. It demonstrates how to connect an agent-facing purpose to behavior that returns a result for the agent to use.

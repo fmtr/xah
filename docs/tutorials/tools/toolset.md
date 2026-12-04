@@ -1,4 +1,10 @@
+---
+weight: 20
+---
+
 # Group tools in a toolset
+
+This lesson groups tools written in `xah`. If the tools are already provided by another service, see [Connecting to MCP toolsets](mcp.md) instead.
 
 This exercise groups the tool from [Define a tool](tool.md) into a toolset, creating a reusable collection of related capabilities for an agent.
 

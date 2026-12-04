@@ -6,8 +6,8 @@ from xah.settings import Settings
 def main():
 
     Settings().launch()
-    from xah.harness.base import Harness
-    Harness.launch()
+    from xah.harness.base import HarnessAcp
+    HarnessAcp.launch_sync()
 
 
 

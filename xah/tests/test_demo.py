@@ -2,13 +2,14 @@ from types import SimpleNamespace
 
 import pytest
 
-from xah.commands.demo import Demo
+from xah.examples.m04.e04_gallery import Demo, GalleryWorkshop
 from xah.harness.base import Harness
 
 
 @pytest.mark.asyncio
 async def test_demo_menu_and_samples():
-    assert Demo in Harness.Commands
+    assert Demo not in Harness.Commands
+    assert Demo in GalleryWorkshop.Commands
     menu = await Demo(request=SimpleNamespace(argument='')).run()
     assert not menu.updates
     assert '/demo all' in menu.text

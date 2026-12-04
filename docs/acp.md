@@ -1,3 +1,7 @@
+---
+weight: -9
+---
+
 # Connect an ACP client
 
 `xah` separates the **agent server** from its **client**. The server runs the agent; an ACP client provides the interface where you start a session, send prompts, and read replies. Most clients are IDEs or code editors, but terminal and web interfaces are also available.

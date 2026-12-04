@@ -1,3 +1,7 @@
+---
+weight: 10
+---
+
 # Build a minimal harness
 
 Start with a minimal agent and give it a simple purpose. This exercise creates an agent that responds only with “Hello World.”

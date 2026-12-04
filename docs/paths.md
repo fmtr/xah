@@ -17,6 +17,8 @@ Project paths are based on the working directory supplied by the ACP client when
 
 You can customize these locations through the `path` settings. `home` changes where sessions and user-level files are stored and supplies the name for the project-local output directory (`.xah` by default); `agents_dir` and `skills_dir` choose the instruction and skills folders; `agents_name` changes the instruction filename. These settings are defined by `PathAgent` in [`xah/settings.py`](https://github.com/fmtr/xah/blob/main/xah/settings.py).
 
+For session-level limits on tool arguments, see [Give a tool separate read and write directories](tutorials/tools/path-permissions.md). These limits are separate from where `xah` stores its own files.
+
 ## Skills
 
 Skills use the [Agent Skills format](https://agentskills.io/specification): a folder containing `SKILL.md`, with YAML frontmatter for `name` and `description`, followed by Markdown instructions. For example, save this file as `.agents/skills/python/style/SKILL.md`:
