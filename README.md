@@ -1,76 +1,49 @@
 # `xah`
 
-## What does it stand for?
+`xah` is an extensible agent harness for people who want to change how an agent works in Python, not just change what its prompt says. Run it as an ACP server and use it from an editor or another ACP client. Start with the built-in tooling, or subclass the harness for your own workflow, whether or not it involves coding.
 
-**eXtensible Agent Harness**—or perhaps “Not Another Harness!”
+## What you can change
 
-## How is it pronounced?
+Prompts, configuration, and plugins have their place. `xah` also lets you change the code that handles a tool call, decide what happens before it runs, and control how its result is presented. Extend just the part you need without rebuilding the rest of the harness.
 
-The *a* is silent.
+- **Control what can run.** Give tools typed inputs and validate proposed calls in Python. A validator can warn the model, reject a call, or ask the user for permission in the client. Toolset policies and separate read and write directories let you set limits without relying on the prompt to enforce them.
+- **Compose tools and workflows.** Subclass existing tools, connect an MCP server, or let the model activate a toolset when it needs it. Tools can keep session state, and a tool can delegate a focused job to a child harness with its own instructions and tools.
+- **Give users direct controls.** Expose session options and typed slash commands with flags, subcommands, and help. A command can update state that a tool reads later, without asking the model to interpret the command.
+- **Give the model and the user different views.** A tool can return a concise result to the model while showing the user a formatted preview or diff in the ACP client. The server log shows prompts, tool calls, and replies as they happen, without repeating the full conversation on every turn.
 
-## Should I use `xah`?
+`xah` is built on [Pydantic AI](https://ai.pydantic.dev/) and [Pydantic Deep Agents](https://vstorm-co.github.io/pydantic-deepagents/). The [Agent Client Protocol (ACP)](https://agentclientprotocol.com/) connects the server to the interactive client, so you don't have to build a separate interface for each harness.
 
-`xah` is for people comfortable with Python development—directly or via agents—who want fine-grained control over how their agents behave.
+## Who might find it useful?
 
-### Who might find it useful?
+`xah` is for people comfortable working in Python, directly or with an agent, who want more control over how their agents behave. It may be a good fit if you want to:
 
-`xah` may be useful if you want to:
+- Work with locally hosted models and catch invalid or inappropriate tool calls in code rather than relying on the model to follow instructions every time.
+- Add a project-specific capability, such as running checks with the right Python interpreter, or extend an existing tool without starting from scratch.
+- Build an agent for work beyond coding while keeping the familiar interface of an editor or terminal client.
 
-- Work with locally hosted models, whose tool discipline may not always be reliable.
-- Add custom tools—for example, ensure the agent can only run the right version of Python.
-- Add validation that blocks misbehavior even when prompts asking the agent not to do something have failed.
-- Add tools that aren't typically available in existing harnesses.
-- Subclass or extend existing tools, validation workflows, or subagents.
-- Extend agents to non-coding workflows.
-
-### Who is `xah` not for?
-
-- If you use frontier models exclusively and they already behave roughly how you want, a mainstream off-the-shelf agent may be a better fit.
-- If you do not want to work in Python or maintain code-level customizations, `xah`'s main strength—extending the harness in Python—may not be useful to you.
+If an off-the-shelf agent already behaves the way you want, or you don’t want to maintain Python customizations, a ready-made harness may be a better fit.
 
 ## Why does `xah` exist?
 
-There are two main motivations for `xah`: extensibility, and adapting ACP for agents beyond coding.
+The first motivation is **extensibility**. Instructions such as `AGENTS.md` and skills give the agent context. Configuration selects from behavior the harness already supports. Plugins can go further, but may require a separate extension workflow. `xah` gives you a direct route: write and debug the behavior as ordinary Python, including rules the harness enforces even when the model doesn’t follow a prompt.
 
-### Extensibility
+The second is **making it easier to build ACP agents for work beyond coding**. An ACP client already gives users a place to ask questions, see tool activity, and approve proposed actions. With `xah`, you can reuse that interface and write the parts specific to your work in Python: which tools the agent can use, what it checks before acting, and what it shows the user.
 
-Existing harnesses can be limiting when a developer—or an agent working with them—needs to develop tools in a fine-grained, debuggable way. Common approaches tend to fall into a few groups:
+For example, a research assistant could search a reference collection and show source links alongside its findings. An editorial assistant could check a draft against a style guide, show suggested changes as a diff, and ask for approval before writing them. In both cases, you can start with one tool and try it in an existing ACP client, then add controls and checks as the workflow develops—without having to build a chat interface first.
 
-- **Instructions:** add more context in files such as `AGENTS.md` or skills, then hope the agent follows it.
-- **Configuration:** set coarse-grained options for behavior and permissions.
-- **Plugin systems:** gain more power, but learn a separate workflow; plugins can also be difficult to debug when they run through the agent.
+## About the name
 
-These approaches have their place, but they aren't a substitute for being able to change the harness directly. `xah` makes it straightforward to develop and debug custom tools and validation as Python code. A prompt can ask an agent not to misbehave; code can block it from doing so.
-
-`xah` is built on [Pydantic AI](https://ai.pydantic.dev/) and [Pydantic Deep Agents](https://vstorm-co.github.io/pydantic-deepagents/).
-
-### Adapting ACP for non-coding agents
-
-The [Agent Client Protocol (ACP)](https://agentclientprotocol.com/) is designed to connect coding agents with clients such as editors and IDEs. It provides a standard communication interface, rather than a bespoke integration for every agent and client. ACP is not an agent-to-agent coordination protocol.
-
-`xah` begins with the familiar coding-agent use case—an IDE, terminal UI, or similar client—and explores using that client experience with agents for other kinds of work, too.
+**eXtensible Agent Harness**—or perhaps “Not Another Harness!” The *a* is silent.
 
 ## Get started
-
-Install `xah` from PyPI and start the server:
 
 ```bash
 pip install xah
 xah
 ```
 
-For an ephemeral run, use `uvx xah`. The server needs an ACP client for the interactive interface. See the [quick start](https://fmtr.github.io/xah/quick/) and [PyCharm](https://fmtr.github.io/xah/acp/#pycharm) or [Zed](https://fmtr.github.io/xah/acp/#zed) setup instructions, then work through the [tutorials](https://fmtr.github.io/xah/tutorials/) to extend `xah`.
-
-## Model adapters
-
-Declare adapter classes in a harness's `Models` method; xah constructs each adapter with the harness's complete settings object. Adapters can use that object for provider credentials while keeping Pydantic AI model settings separate. The `ai.token` setting is a `SecretStr`; standalone xah reads it from `XAH__AI__TOKEN`.
-
-## Built-in toolsets
-
-`xah` ships with built-in toolsets for common agent capabilities. See the
-[built-in toolsets reference](https://fmtr.github.io/xah/toolsets/) for the
-catalogue and short descriptions.
+To try it without installing it separately, run `uvx xah`. Follow the [quick start](https://fmtr.github.io/xah/quick/) to configure a model provider and connect an ACP client. Then explore the [built-in toolsets](https://fmtr.github.io/xah/toolsets/) or follow the [tutorials](https://fmtr.github.io/xah/tutorials/) to write your own harness, tools, and commands.
 
 ## Documentation
 
-Visit the [`xah` documentation](https://fmtr.link/xah/doc) for setup, ACP client configuration, tutorials, and agent data and skills.
+Visit the [`xah` documentation](https://fmtr.link/xah/doc) for server settings, client setup, live logging, and runnable examples.
