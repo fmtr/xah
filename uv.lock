@@ -13,11 +13,6 @@ resolution-markers = [
     "python_full_version < '3.13' and sys_platform != 'emscripten' and sys_platform != 'win32'",
 ]
 
-[options]
-
-[options.prerelease-package]
-corio = "if-necessary"
-
 [[package]]
 name = "acpremote"
 version = "1.12.0"
@@ -741,7 +736,7 @@ wheels = [
 
 [[package]]
 name = "corio"
-version = "2.21.7"
+version = "2.21.8"
 source = { editable = "../corio" }
 dependencies = [
     { name = "cached-classproperty" },
@@ -5828,7 +5823,7 @@ wheels = [
 
 [[package]]
 name = "xah"
-version = "0.1.0a33"
+version = "0.1.0"
 source = { editable = "." }
 dependencies = [
     { name = "acpremote" },
@@ -5847,7 +5842,6 @@ dependencies = [
 test = [
     { name = "corio", extra = ["db-search", "test"] },
     { name = "crawl4ai" },
-    { name = "playwright" },
     { name = "tavily-python" },
 ]
 tool-kb = [
@@ -5855,7 +5849,6 @@ tool-kb = [
 ]
 tool-web = [
     { name = "crawl4ai" },
-    { name = "playwright" },
     { name = "tavily-python" },
 ]
 
@@ -5873,8 +5866,6 @@ requires-dist = [
     { name = "debugpy" },
     { name = "fastmcp", specifier = "==3.4.4" },
     { name = "humanize" },
-    { name = "playwright", marker = "extra == 'test'", specifier = "==1.64.1" },
-    { name = "playwright", marker = "extra == 'tool-web'", specifier = "==1.64.1" },
     { name = "pydantic-acp", specifier = ">=1.0.0,<2.0.0" },
     { name = "pydantic-ai-slim", extras = ["logfire", "mcp", "openai"] },
     { name = "pydantic-deep", extras = ["all"] },
