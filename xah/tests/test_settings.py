@@ -75,6 +75,22 @@ def test_settings_uses_xah_paths_and_environment_prefix():
     assert Settings.get_env_prefix() == "XAH__"
 
 
+def test_stacktrace_privacy_defaults_to_private(monkeypatch):
+    monkeypatch.delenv("XAH__IS_STACKTRACE_PRIVATE_DEFAULT", raising=False)
+
+    settings = Settings(_cli_parse_args=False)
+
+    assert settings.is_stacktrace_private_default is True
+
+
+def test_stacktrace_privacy_can_be_set_from_the_environment(monkeypatch):
+    monkeypatch.setenv("XAH__IS_STACKTRACE_PRIVATE_DEFAULT", "false")
+
+    settings = Settings(_cli_parse_args=False)
+
+    assert settings.is_stacktrace_private_default is False
+
+
 def test_ai_token_is_loaded_from_the_environment(monkeypatch):
     monkeypatch.setenv("XAH__AI__TOKEN", "test-token")
     settings = Settings(_cli_parse_args=False)

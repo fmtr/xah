@@ -80,7 +80,10 @@ class CombinedToolset(ApprovalToolset, SecondaryToolset):
 
 
 def context(toolset, approved=False, tool_call_id="call-1"):
-    settings = SimpleNamespace(path=SimpleNamespace(home=Path(".agent")))
+    settings = SimpleNamespace(
+        path=SimpleNamespace(home=Path(".agent")),
+        is_stacktrace_private_default=True,
+    )
     deps = SimpleNamespace(
         toolsets=ilist([toolset]),
         approval_bridge=None,

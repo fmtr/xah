@@ -198,6 +198,10 @@ class Tool(dm.Base):
         return self.policy.value == options.Policy.Policies.AUTO
 
     @property
+    def is_stacktrace_private(self) -> bool:
+        return self.ctx.deps.settings.is_stacktrace_private_default
+
+    @property
     def messages(self) -> MessageList:
         if self.is_auto:
             return self.validation.messages.errors

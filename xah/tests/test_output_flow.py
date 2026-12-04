@@ -81,7 +81,9 @@ class BrokenProjectionToolset(Toolset):
 
 @pytest.fixture
 def context():
-    deps = SimpleNamespace()
+    deps = SimpleNamespace(
+        settings=SimpleNamespace(is_stacktrace_private_default=True)
+    )
     return RunContext(
         deps=deps,
         model=TestModel(),
@@ -269,7 +271,10 @@ async def test_acp_write_start_and_progress_preserve_supplied_content(tmp_path):
     deps = SimpleNamespace(
         toolsets=ilist([toolset]),
         approval_bridge=None,
-        settings=SimpleNamespace(path=SimpleNamespace(secrets=["**/.env"])),
+        settings=SimpleNamespace(
+            path=SimpleNamespace(secrets=["**/.env"]),
+            is_stacktrace_private_default=True,
+        ),
         options=ilist([
             PathCwd.from_cwd(cwd=cwd, description="Working directory."),
             PathRead.from_cwd(cwd=cwd, description="Read path."),

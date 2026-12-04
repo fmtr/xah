@@ -89,7 +89,10 @@ def test_compaction_keeps_history_ending_with_model_request(monkeypatch, tmp_pat
     request_context = SimpleNamespace(messages=history)
     deps = SimpleNamespace(
         cwd_default=tmp_path,
-        settings=SimpleNamespace(path=SimpleNamespace(home=tmp_path / ".agent-profile")),
+        settings=SimpleNamespace(
+            path=SimpleNamespace(home=tmp_path / ".agent-profile"),
+            is_stacktrace_private_default=True,
+        ),
         models=SimpleNamespace(current=SimpleNamespace(CONTEXT_COMPACTION_THRESHOLD=0.75)),
     )
     ctx = RunContext(
@@ -110,7 +113,10 @@ def test_compaction_removes_its_context_tool_exchange(tmp_path):
     deps = SimpleNamespace(
         context_manager=context_manager,
         cwd_default=tmp_path,
-        settings=SimpleNamespace(path=SimpleNamespace(home=tmp_path / ".agent-profile")),
+        settings=SimpleNamespace(
+            path=SimpleNamespace(home=tmp_path / ".agent-profile"),
+            is_stacktrace_private_default=True,
+        ),
         models=SimpleNamespace(current=SimpleNamespace(CONTEXT_COMPACTION_THRESHOLD=0.75)),
     )
     ctx = RunContext(
@@ -207,7 +213,10 @@ def test_compaction_history_is_replaced_before_the_next_tool_round(tmp_path):
         models=SimpleNamespace(current=SimpleNamespace(CONTEXT_COMPACTION_THRESHOLD=0.75)),
         toolsets=SimpleNamespace(all=SimpleNamespace(cls={Context: toolset})),
         cwd_default=tmp_path,
-        settings=SimpleNamespace(path=SimpleNamespace(home=tmp_path / ".agent-profile")),
+        settings=SimpleNamespace(
+            path=SimpleNamespace(home=tmp_path / ".agent-profile"),
+            is_stacktrace_private_default=True,
+        ),
     )
     summary = "Synthetic continuation summary preserving completed work and next verification. " * 60
     compact_tool_name = Context.get_name(Compact)
@@ -320,7 +329,10 @@ def test_agent_summary_context_manager_replaces_history_without_summarizer(monke
     context_manager.request_compact_with_summary(summary)
     deps = SimpleNamespace(
         cwd_default=tmp_path,
-        settings=SimpleNamespace(path=SimpleNamespace(home=tmp_path / ".agent-profile")),
+        settings=SimpleNamespace(
+            path=SimpleNamespace(home=tmp_path / ".agent-profile"),
+            is_stacktrace_private_default=True,
+        ),
         models=SimpleNamespace(
             current=SimpleNamespace(CONTEXT_COMPACTION_THRESHOLD=0.75),
         ),

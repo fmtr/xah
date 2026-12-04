@@ -75,6 +75,7 @@ class Settings(sets.Base, cli_parse_args=True):
     path: PathAgent = PathAgent()
     port: int|None = None
     host: str='localhost'
+    is_stacktrace_private_default: bool = True
     shell: Path = Path(shutil.which("bash") or env.get("SHELL", "/bin/sh"))
     harness_type: ClassVar
 

@@ -213,14 +213,22 @@ class Toolset(ToolsetBase, FunctionToolset[AgentDepsT], Generic[AgentDepsT]):
                 f"Toolset feedback could not be enqueued: {message.content}"
             )
 
-    async def raise_errors(self, method, *args):
+    async def raise_errors(
+        self,
+        method,
+        *args,
+        is_stacktrace_private: bool = True,
+    ):
         try:
             return await method(*args)
         except (ModelRetry, ToolFailed):
             raise
         except Exception as exception:
             logger.error(str(exception), _exc_info=True)
-            raise ToolFailed("Internal error")
+            if is_stacktrace_private:
+                raise ToolFailed("Internal error")
+            stack_trace = "".join(traceback.format_exception(exception))
+            raise ToolFailed(stack_trace)
 
     def register(self, tool_class: type[Tool]) -> None:
         """Register the framework-facing constructor for a tool class."""
@@ -369,7 +377,10 @@ class Toolset(ToolsetBase, FunctionToolset[AgentDepsT], Generic[AgentDepsT]):
             if ctx.tool_call_approved:
                 await self.after_approval(instance)
 
-            run_result = await self.raise_errors(instance.on_run)
+            run_result = await self.raise_errors(
+                instance.on_run,
+                is_stacktrace_private=instance.is_stacktrace_private,
+            )
         finally:
             self.instances.remove(instance)
 
