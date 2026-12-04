@@ -100,7 +100,7 @@ def _start_server_process(session_root: str, ready, waiting) -> None:
     asyncio.run(serve())
 
 
-def test_sigterm_saves_active_acp_history_to_real_session_file(tmp_path):
+def test_sigterm_saves_active_acp_history_to_real_session_file(tmp_path, capfd):
     context = multiprocessing.get_context("spawn")
     ready = context.Queue()
     waiting = context.Queue()
@@ -165,6 +165,7 @@ def test_sigterm_saves_active_acp_history_to_real_session_file(tmp_path):
                 for message in messages
                 for part in message.parts
             )
+            return session.session_id
         finally:
             if remote is not None:
                 await asyncio.gather(remote.close(), return_exceptions=True)
@@ -172,7 +173,13 @@ def test_sigterm_saves_active_acp_history_to_real_session_file(tmp_path):
                 await asyncio.gather(active_prompt, return_exceptions=True)
 
     try:
-        asyncio.run(exercise())
+        session_id = asyncio.run(exercise())
+        captured = capfd.readouterr()
+        logs = captured.out + captured.err
+        assert "ACP shutdown: SIGTERM handler registered" in logs
+        assert "ACP shutdown: SIGTERM received" in logs
+        assert f"ACP prompt cancellation: persisted history for session {session_id}" in logs
+        assert "ACP shutdown: server closed after active requests finished" in logs
     finally:
         if process.is_alive():
             os.kill(process.pid, signal.SIGKILL)

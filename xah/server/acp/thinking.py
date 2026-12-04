@@ -273,22 +273,34 @@ class _CancellationSnapshotPromptHandler(_AdapterPromptHandler):
             if cancelled_run is not None:
                 messages = self._normalize_cancelled_history(cancelled_run)
                 session.message_history_json = dump_message_history(messages)
+                history_source = "run snapshot"
             else:
                 session.message_history_json = build_cancelled_history(
                     session.message_history_json,
                     prompt_text=prompt_text,
                     details_text="User requested cancellation.",
                 )
+                history_source = "cancellation fallback"
+            logger.info(
+                f"ACP prompt cancellation: persisting {history_source} for session {session.session_id}",
+            )
             self._owner._config.session_store.save(session)
+            logger.info(f"ACP prompt cancellation: persisted history for session {session.session_id}")
             prompt_text = ""
             try:
-                return await self._handle_cancelled_prompt(
+                response = await self._handle_cancelled_prompt(
                     session=session,
                     prompt_text=prompt_text,
                     preexisting_open_tool_calls=preexisting_open_tool_calls,
                 )
-            except ConnectionError:
+            except ConnectionError as error:
+                logger.warning(
+                    f"ACP prompt cancellation: client disconnected for session {session.session_id}; "
+                    f"history was persisted, but cancellation updates were not delivered: {error}",
+                )
                 raise cancellation
+            logger.info(f"ACP prompt cancellation: completed for session {session.session_id}")
+            return response
         except Exception as error:
             await self._handle_prompt_error(
                 session=session,
