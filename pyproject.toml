@@ -3,7 +3,7 @@ requires = ["setuptools>=82", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [tool.corio.metadata]
-version = "0.1.0"
+version = "0.1.1-alpha.0"
 port = 10
 base = "python"
 description = "An extensible AI agent harness"
@@ -31,12 +31,18 @@ namespaces = false
 [tool.setuptools.package-data]
 xah = ["pyproject.package.toml", "**/assets/**"]
 
+[tool.uv]
+prerelease = "if-necessary"
+
 [tool.uv.config-settings-package.corio]
 editable_mode = "compat"
 
 [tool.uv.sources.corio]
 path = "../corio"
 editable = true
+
+[tool.uv.prerelease-package]
+corio = "if-necessary"
 
 [tool.coverage.run]
 omit = ["xah/examples/*"]
@@ -65,7 +71,7 @@ pass_env = ["PLAYWRIGHT_BROWSERS_PATH", "PYTEST_ADDOPTS"]
 
 [project]
 name = "xah"
-version = "0.1.0"
+version = "0.1.1-alpha.0"
 description = "An extensible AI agent harness"
 readme = "README.md"
 license = "Apache-2.0"
