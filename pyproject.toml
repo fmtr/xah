@@ -83,7 +83,7 @@ dependencies = ["acpremote>=1.12.0,<2.0.0", "agent-client-protocol", "chatgpt-au
 [project.optional-dependencies]
 test = ["corio[test]~=2.21.8", "corio[db.search]~=2.21.8", "crawl4ai", "tavily-python>=0.8.0"]
 "tool.kb" = ["corio[db.search]~=2.21.8"]
-"tool.web" = ["crawl4ai", "tavily-python>=0.8.0"]
+"tool.web" = ["corio[browsers]~=2.21.8", "crawl4ai", "tavily-python>=0.8.0"]
 
 [[project.authors]]
 name = "Frontmatter AI"

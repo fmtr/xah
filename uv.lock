@@ -13,6 +13,11 @@ resolution-markers = [
     "python_full_version < '3.13' and sys_platform != 'emscripten' and sys_platform != 'win32'",
 ]
 
+[options]
+
+[options.prerelease-package]
+corio = "if-necessary"
+
 [[package]]
 name = "acpremote"
 version = "1.12.0"
@@ -748,6 +753,9 @@ dependencies = [
 ]
 
 [package.optional-dependencies]
+browsers = [
+    { name = "playwright" },
+]
 db-search = [
     { name = "httpx" },
     { name = "httpx-retries" },
@@ -5823,7 +5831,7 @@ wheels = [
 
 [[package]]
 name = "xah"
-version = "0.1.0"
+version = "0.1.1a0"
 source = { editable = "." }
 dependencies = [
     { name = "acpremote" },
@@ -5848,6 +5856,7 @@ tool-kb = [
     { name = "corio", extra = ["db-search"] },
 ]
 tool-web = [
+    { name = "corio", extra = ["browsers"] },
     { name = "crawl4ai" },
     { name = "tavily-python" },
 ]
@@ -5857,6 +5866,7 @@ requires-dist = [
     { name = "acpremote", specifier = ">=1.12.0,<2.0.0" },
     { name = "agent-client-protocol" },
     { name = "chatgpt-auth", specifier = ">=0.1.0" },
+    { name = "corio", extras = ["browsers"], marker = "extra == 'tool-web'", editable = "../corio" },
     { name = "corio", extras = ["db-search"], marker = "extra == 'test'", editable = "../corio" },
     { name = "corio", extras = ["db-search"], marker = "extra == 'tool-kb'", editable = "../corio" },
     { name = "corio", extras = ["db-search", "dev", "dm", "path-search", "sets"], editable = "../corio" },
