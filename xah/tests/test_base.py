@@ -473,22 +473,23 @@ def test_deps_update_config_sends_current_visible_options():
         async def session_update(self, **kwargs):
             self.updates.append(kwargs)
 
-    runtime = harness()
+    root = harness()
     client = Client()
-    runtime.session.client = client
+    adapter = root.acp_agent
+    adapter.on_connect(client)
 
-    asyncio.run(runtime.deps.update_config())
+    async def exercise():
+        await adapter.initialize(protocol_version=1)
+        session = await adapter.new_session(cwd=str(root.cwd_default), mcp_servers=[])
+        runtime = root.agent_source.get_runtime(session)
+        client.updates.clear()
+        await runtime.deps.update_config()
+        update, = client.updates
+        assert update['session_id'] == session.session_id
+        assert update['update'].session_update == 'config_option_update'
+        assert update['update'].config_options == session.config_options
 
-    assert len(client.updates) == 1
-    update = client.updates[0]
-    assert update["session_id"] == runtime.session.session_id
-    assert update["update"].session_update == "config_option_update"
-    model, *options = update["update"].config_options
-    assert model.id == 'model'
-    assert model.current_value == runtime.models.current.model_id
-    assert options == [
-        option for option in runtime.deps.options if option.VISIBLE
-    ]
+    asyncio.run(exercise())
 
 
 def test_acp_provider_updates_dependency_option_state(tmp_path):

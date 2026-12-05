@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from functools import partial
 from json import dumps
 from dataclasses import dataclass
 from typing import Any, Generic, TypeVar
@@ -179,6 +180,7 @@ class SessionAgentSource(ilist[HarnessAcp[DepsT]], Generic[DepsT]):
         self.projection_maps = projection_maps
         self.usage_reporters = usage_reporters
         self.client_info = None
+        self.publish_config = None
 
     def get_runtime(self, session: AcpSessionContext) -> HarnessAcp[DepsT]:
         runtime = self.session_id.get(session.session_id)
@@ -204,6 +206,8 @@ class SessionAgentSource(ilist[HarnessAcp[DepsT]], Generic[DepsT]):
 
     async def get_agent(self, session: AcpSessionContext) -> Agent[DepsT, str]:
         runtime = self.get_runtime(session)
+        if self.publish_config is not None:
+            runtime.deps._config_update = partial(self.publish_config, session, runtime.agent)
         runtime.provider_startup  # Schedule discovery once, without delaying the session.
         return runtime.agent
 

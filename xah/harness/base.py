@@ -4,7 +4,6 @@ import asyncio
 import json
 from functools import cached_property
 from typing import Any, Generic, Self, Sequence, TypeVar, cast
-from acp.schema import ConfigOptionUpdate
 from acpremote import TransportOptions, serve_acp
 from cached_classproperty import cached_classproperty
 import corio
@@ -29,7 +28,6 @@ from xah.class_collections import classes
 from xah.harness.deps import HarnessAgentDeps, HarnessDeps
 from xah.models import CatalogueModel, OpenAI
 from pydantic_acp import AdapterModel
-from pydantic_acp.runtime.session_surface import build_model_config_option
 from xah.obs import logger
 from xah.options.provider import ConfigOptionsProvider
 from xah.server.acp.shutdown import serve_until_sigterm
@@ -85,6 +83,7 @@ class HarnessModelsProvider:
         models.current = model
         runtime.deps.model = model.override
         agent.model = model.override
+        runtime.deps.on_model_selected(model)
         return ModelSelectionState(
             available_models=list(models),
             current_model_id=model.model_id,
@@ -402,20 +401,6 @@ class HarnessAcp(Harness[DepsT], Generic[DepsT]):
             providers=self.providers,
             model=self.models.current.override,
             context_manager=self.context_manager,
-            _config_update=self.update_config,
-        )
-
-    async def update_config(self):
-        options = [option for option in self.deps.options if option.VISIBLE]
-        state = ModelSelectionState(available_models=list(self.models), current_model_id=self.models.current.model_id)
-        options.insert(0, build_model_config_option(state))
-        update = ConfigOptionUpdate(
-            session_update="config_option_update",
-            config_options=options,
-        )
-        await self.session.client.session_update(
-            session_id=self.session.session_id,
-            update=update,
         )
 
     @cached_property

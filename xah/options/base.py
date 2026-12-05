@@ -24,6 +24,12 @@ class Select(SessionConfigOptionSelect):
     def value(self) -> str:
         return self.current_value
 
+    def on_models_changed(self, models):
+        pass
+
+    def on_model_selected(self, model):
+        pass
+
     def set_value(self, value):
         self.current_value = value
 

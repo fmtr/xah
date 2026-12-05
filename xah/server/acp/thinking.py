@@ -317,8 +317,16 @@ class AgentAcp(PydanticAcpAgent):
     def __init__(self, *args, usage_reporters: UsageReporterRegistry, **kwargs):
         super().__init__(*args, **kwargs)
         self.usage_reporters = usage_reporters
+        self._agent_source.publish_config = self.publish_config
         self._prompt_runtime._execution = ThinkingPromptExecution(self._prompt_runtime)
         self._adapter_prompt = _CancellationSnapshotPromptHandler(self)
+
+    async def publish_config(self, session, agent):
+        surface = await self._build_session_surface(session, agent)
+        await self._emit_session_state_updates(
+            session, surface, emit_config_options=True, emit_available_commands=False,
+            emit_current_mode=False, emit_plan=False, emit_session_info=False,
+        )
 
     def __call__(self, conn):
         del conn

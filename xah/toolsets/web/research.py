@@ -24,6 +24,7 @@ from xah.toolsets.base.input import Input as InputBase
 from xah.toolsets.base.tool import Kinds
 from xah.toolsets.web.base import WebTool
 from xah.toolsets.web.search import Search
+from xah.toolsets.web.option import ResearchModel
 
 
 class ResearchOutput(Output):
@@ -209,6 +210,13 @@ class Research(WebTool, Input):
     @cached_property
     def harness(self):
         harness = self.Harness.from_parent(self.ctx.deps)
+        model_id = self.toolset.options.cls[ResearchModel].value
+        if model_id == ResearchModel.DEFAULT:
+            return harness
+
+        model = self.ctx.deps.models.model_id[model_id].override
+        harness.model = model
+        harness.deps.model = model
         return harness
 
     @cp

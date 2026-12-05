@@ -112,6 +112,14 @@ class ToolsetBase:
 
         return self.options.cls[options.Policy].value == options.Policies.REQUESTABLE
 
+    def on_models_changed(self, models):
+        for option in self.options:
+            option.on_models_changed(models)
+
+    def on_model_selected(self, model):
+        for option in self.options:
+            option.on_model_selected(model)
+
     def after_compress(self) -> None:
         pass
 

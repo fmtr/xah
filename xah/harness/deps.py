@@ -92,6 +92,19 @@ class HarnessDeps(HarnessAgentDeps):
     models: ilist[AdapterModel] = field(default_factory=ilist)
     providers: ilist = field(default_factory=ilist)
 
+    def __post_init__(self):
+        self.on_models_changed()
+        if self.models:
+            self.on_model_selected(self.models.current)
+
+    def on_models_changed(self):
+        for toolset in self.toolsets.all:
+            toolset.on_models_changed(self.models)
+
+    def on_model_selected(self, model):
+        for toolset in self.toolsets.all:
+            toolset.on_model_selected(model)
+
     async def refresh_models(self, provider):
         names = await provider.discover()
         current = self.models.current
@@ -99,6 +112,7 @@ class HarnessDeps(HarnessAgentDeps):
         fresh = [provider.build(name) for name in dict.fromkeys(names)
                  if f'{provider.name}:{name}' != current.model_id]
         self.models[:] = other + fresh
+        self.on_models_changed()
         await self.update_config()
         return len(set(names))
 
