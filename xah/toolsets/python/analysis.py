@@ -1,0 +1,308 @@
+from asyncio import to_thread
+from collections.abc import Iterable
+from enum import StrEnum, auto
+from functools import cached_property
+from importlib.metadata import distributions
+from itertools import islice
+from keyword import iskeyword
+from json import loads
+from threading import Lock
+from typing import ClassVar, Self
+from urllib.parse import unquote, urlsplit
+
+import jedi
+from acp.schema import ToolCallLocation
+from jedi.api.classes import Name
+from jedi.api.environment import Environment
+from pydantic import Field, field_validator
+
+from corio import Path, dm, strings
+from xah.options.path import PathRead
+from xah.toolsets.base.output import Output
+from xah.toolsets.base.tool import Kinds, Tool
+from xah.toolsets.python.project import ProjectInput
+
+
+class AnalysisInput(ProjectInput):
+    include_dependencies: bool = Field(
+        default=False,
+        description="Allow installed non-editable packages in resolution and qualified lookups. Workspace scans cover the project and its editable checkouts.",
+    )
+    action: ClassVar[str]
+
+    @property
+    def target(self) -> str:
+        raise NotImplementedError
+
+    @property
+    def title(self) -> str:
+        return f"{self.action} `{self.target}` in `{self.project or '.'}`"
+
+    @property
+    def content(self):
+        scope = "Project and editables"
+        if self.include_dependencies:
+            scope = f"{scope}, plus installed packages"
+        text = strings.trim(f"""
+            Project: {self.project or '.'}
+            Import scope: {scope}
+        """)
+        return [self.content_block(text)]
+
+    @property
+    def locations(self) -> list[ToolCallLocation] | None:
+        return [self.tool_location(self.project or '.')]
+
+
+class SymbolInput(AnalysisInput):
+    symbol: str = Field(
+        description="Python module or qualified symbol, such as package.module.Class.method.",
+    )
+
+    @field_validator("symbol")
+    @classmethod
+    def validate_symbol(cls, symbol: str) -> str:
+        parts = symbol.split(".")
+        if not all(part.isidentifier() and not iskeyword(part) for part in parts):
+            raise ValueError("Expected a Python name or dot-separated Python identifiers.")
+        return symbol
+
+    @property
+    def target(self) -> str:
+        return self.symbol
+
+
+class PythonObjectType(StrEnum):
+    MODULE = auto()
+    CLASS = auto()
+    FUNCTION = auto()
+    METHOD = auto()
+    STATEMENT = auto()
+    PARAM = auto()
+    PROPERTY = auto()
+    INSTANCE = auto()
+    OTHER = auto()
+
+    @classmethod
+    def from_name(cls, name: Name) -> Self:
+        if name.type != cls.FUNCTION:
+            return cls._value2member_map_.get(name.type, cls.OTHER)
+        parent = name.parent()
+        if parent and parent.type == cls.CLASS:
+            return cls.METHOD
+        return cls.FUNCTION
+
+
+class SymbolLocation(dm.Base):
+    name: str
+    qualified_name: str | None
+    kind: PythonObjectType
+    path: Path | None
+    line: int | None
+    column: int | None
+    is_stub: bool
+    excerpt: str = ""
+
+    @classmethod
+    def from_name(cls, name: Name, *, excerpt: bool = False) -> Self:
+        path = name.module_path
+        if path is not None:
+            path = Path(path)
+        source_line = ""
+        if excerpt:
+            source_line = name.get_line_code().strip()[:240]
+        return cls(
+            name=name.name,
+            qualified_name=name.full_name,
+            kind=PythonObjectType.from_name(name),
+            path=path,
+            line=name.line,
+            column=name.column,
+            is_stub=name.is_stub(),
+            excerpt=source_line,
+        )
+
+    @property
+    def summary(self) -> str:
+        label = self.qualified_name or self.name
+        text = f"{self.kind} `{label}`"
+        if self.path is None:
+            return text
+        location = str(self.path)
+        if self.line is not None:
+            location = f"{location}:{self.line}"
+        text = f"{text} — `{location}`"
+        if self.is_stub:
+            text = f"{text} (stub)"
+        return text
+
+
+class AnalysisOutput(Output):
+    project: Path
+    target: str
+    roots: list[Path]
+    include_dependencies: bool
+    matches: list[SymbolLocation]
+    truncated: bool = False
+    empty_message: str | None = Field(default=None, exclude_if=lambda message: message is None)
+    result_label: ClassVar[str]
+
+    @property
+    def title(self) -> str:
+        count = strings.suffix_plural(len(self.matches), self.result_label)
+        if self.truncated:
+            count = f"First {count}"
+        return f"{count.capitalize()} for `{self.target}`"
+
+    @property
+    def content(self):
+        scope = strings.join_natural(self.roots, mask="`{}`")
+        header = self.content_block(strings.trim(f"""
+            {self.title}
+            Workspace: {scope}
+        """))
+        if self.empty_message is not None:
+            return [header, self.content_block(self.empty_message)]
+        return [header, *(self.match_content(match) for match in self.matches)]
+
+    def match_content(self, match: SymbolLocation):
+        text = match.summary
+        if match.excerpt:
+            code = self.code_block(match.excerpt, language="python")
+            text = strings.trim(text, code)
+        return self.content_block(text)
+
+    @property
+    def locations(self) -> list[ToolCallLocation]:
+        points = dict.fromkeys((match.path, match.line) for match in self.matches if match.path)
+        return [self.tool_location(path, line=line) for path, line in points]
+
+
+class AnalysisEnvironment:
+    def __init__(self, venv: Path):
+        self.venv = venv
+        self.environment: Environment = jedi.create_environment(venv, safe=False)
+
+    @cached_property
+    def import_paths(self) -> tuple[str, ...]:
+        return tuple(path for path in self.environment.get_sys_path() if path)
+
+    @property
+    def editable_roots(self) -> tuple[Path, ...]:
+        installed = [path for path in self.import_paths if Path(path).name == "site-packages"]
+        roots = []
+        for distribution in distributions(path=installed):
+            text = distribution.read_text("direct_url.json")
+            if not text:
+                continue
+            source = loads(text)
+            url = urlsplit(source["url"])
+            if source.get("dir_info", {}).get("editable") and url.scheme == "file":
+                roots.append(Path(unquote(url.path)).resolve())
+        return tuple(dict.fromkeys(roots))
+
+
+class AnalysisProject(jedi.Project):
+    def __init__(self, root: Path, environment: Environment, paths: list[str]):
+        super().__init__(root, sys_path=paths, smart_sys_path=False)
+        self.environment = environment
+
+    def get_environment(self) -> Environment:
+        return self.environment
+
+
+# Jedi's default Parso cache can mutate parse trees shared by separate calls.
+ANALYSIS_LOCK = Lock()
+
+
+class AnalysisTool(Tool):
+    KIND = Kinds.SEARCH
+    MAX_MATCHES: ClassVar[int] = 30
+
+    @property
+    def cwd(self) -> Path:
+        return self.project
+
+    @cached_property
+    def environment(self) -> AnalysisEnvironment:
+        return self.toolset.analysis_environment(self.project)
+
+    @cached_property
+    def roots(self) -> list[Path]:
+        candidates = [self.project, *self.environment.editable_roots]
+        return [path for path in dict.fromkeys(candidates) if self.can_read(path)]
+
+    def can_read(self, path: Path) -> bool:
+        allowed = self.ctx.deps.options.cls[PathRead].value
+        return Path(path).resolve().is_relative_to(allowed)
+
+    @cached_property
+    def sys_path(self) -> list[str]:
+        local = [str(path) for root in self.roots for path in (root / "src", root) if path.is_dir()]
+        for value in self.environment.import_paths:
+            path = Path(value).resolve()
+            if self.include_dependencies or self.in_workspace(path):
+                local.append(value)
+        return list(dict.fromkeys(local))
+
+    def in_workspace(self, path: Path) -> bool:
+        if path.is_relative_to(self.environment.venv):
+            return False
+        return any(path.is_relative_to(root) for root in self.roots)
+
+    def jedi_project(self, root: Path) -> jedi.Project:
+        return AnalysisProject(root, self.environment.environment, self.sys_path)
+
+    def script(self, root: Path, **kwargs) -> jedi.Script:
+        return jedi.Script(project=self.jedi_project(root), **kwargs)
+
+    def visible(self, name: Name) -> bool:
+        if name.module_path is None:
+            return self.include_dependencies
+        path = Path(name.module_path).resolve()
+        if not self.can_read(path):
+            return False
+        if self.include_dependencies:
+            return True
+        return self.in_workspace(path)
+
+    def resolve_symbol(self, symbol: str) -> list[Name]:
+        parts = symbol.split(".")
+        for split in range(len(parts), 0, -1):
+            module = ".".join(parts[:split])
+            expression = ".".join(("_target", *parts[split:]))
+            query = strings.trim(f"""
+                import {module} as _target
+                {expression}
+            """)
+            script = self.script(self.project, code=query)
+            matches = script.goto(follow_imports=True, follow_builtin_imports=True)
+            matches = [name for name in matches if name.line is None or name.module_path is not None]
+            if matches:
+                return [name for name in matches if self.visible(name)]
+        return []
+
+    async def run(self) -> AnalysisOutput:
+        return await to_thread(self.analyze_serially)
+
+    def analyze_serially(self) -> AnalysisOutput:
+        with ANALYSIS_LOCK:
+            return self.analyze()
+
+    def analyze(self) -> AnalysisOutput:
+        raise NotImplementedError
+
+    def result(self, matches: Iterable[SymbolLocation], *, empty_message: str = "No matches found.") -> AnalysisOutput:
+        sample = list(islice(matches, self.MAX_MATCHES + 1))
+        message = None
+        if not sample:
+            message = empty_message
+        return self.Output(
+            project=self.project,
+            target=self.target,
+            roots=self.roots,
+            include_dependencies=self.include_dependencies,
+            matches=sample[:self.MAX_MATCHES],
+            truncated=len(sample) > self.MAX_MATCHES,
+            empty_message=message,
+        )

@@ -26,6 +26,27 @@ custom harness can enable the toolsets it needs through its `Toolsets` definitio
   duration.
 - **Web** — Search and research the web.
 
+## Python code navigation
+
+Select a `project` relative to the working directory, or omit it to use that
+directory. The tools use the project's existing `.venv`; Jedi is installed
+with `xah`, not in the target environment. Use these tools with trusted
+virtualenvs: Jedi starts the selected interpreter and Python runs its normal
+startup hooks.
+
+| Tool | Query | Result |
+| --- | --- | --- |
+| `Python-Inspect` | Qualified `symbol` | Definition locations, signatures, documentation, and public declarations |
+| `Python-Definition` | Project-relative `file`, one-based `line`, zero-based `column` | Declaration at a source location, following imports |
+| `Python-Symbols` | Exact `symbol` or dotted import path | Matching declarations |
+| `Python-References` | Dotted `symbol`, such as `garden.tools.Planter.fill` | Statically resolvable uses, with locations and excerpts |
+
+Workspace searches cover the project and readable editable checkouts registered
+in the virtualenv. Set `include_dependencies` to allow qualified lookups and
+resolution into installed dependencies; it does not scan all of site-packages
+for uses. References are best-effort: Jedi may miss dynamic dispatch and limits
+how many files it searches.
+
 ## File metadata
 
 The Files toolset's read-only `Metadata` tool accepts a path relative to the

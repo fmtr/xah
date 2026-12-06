@@ -1,61 +1,77 @@
-from typing import Annotated, ClassVar
+from typing import ClassVar, Self
 
-from pydantic import Field
-from acp.schema import FileEditToolCallContent
+from jedi.api.classes import Name
 
-from corio import Path, function
-from xah.toolsets.base.projection.base import ProjectionContent
-from xah.toolsets.python.code import PythonCode
-from xah.toolsets.python.project import ProjectInput
-from xah.toolsets.terminal.base import TerminalOutput
+from corio import strings
+from corio.function import ccp
+from xah.toolsets.base.tool import Kinds
+from xah.toolsets.python.analysis import AnalysisOutput, AnalysisTool, PythonObjectType, SymbolInput, SymbolLocation
 
 
-class Input(ProjectInput):
-    import_path: Annotated[
-        str,
-        Field(description="Fully qualified Python import path to a module, class, or function."),
-    ]
-
-    @property
-    def title(self):
-        return f"Inspecting Python import `{self.import_path}`"
+class Input(SymbolInput):
+    action: ClassVar[str] = "Inspecting"
 
 
-class InspectOutput(TerminalOutput):
-    @property
-    def content(self) -> list[ProjectionContent]:
-        content = [
-            self.content_block(self.summary),
-            FileEditToolCallContent(
-                type="diff",
-                path=str(self.terminal.output_path),
-                old_text="",
-                new_text=self.displayed_output,
-            ),
-        ]
-        if not self.show_full_output:
-            content.append(self.content_block("Tail only"))
+class Definition(SymbolLocation):
+    start_line: int | None
+    end_line: int | None
+    signatures: list[str]
+    documentation: str
+    members: list[str]
 
-        return content
+    @classmethod
+    def from_definition(cls, name: Name) -> Self:
+        location = SymbolLocation.from_name(name)
+        start_line = end_line = None
+        if start := name.get_definition_start_position():
+            start_line = start[0]
+        if end := name.get_definition_end_position():
+            end_line = end[0]
+        members = []
+        if location.kind in {PythonObjectType.CLASS, PythonObjectType.MODULE}:
+            members = sorted({member.name for member in name.defined_names() if not member.name.startswith("_")})
+        return cls(
+            **location.model_dump(),
+            start_line=start_line,
+            end_line=end_line,
+            signatures=[signature.to_string() for signature in name.get_signatures()],
+            documentation=name.docstring(raw=True),
+            members=members,
+        )
 
 
-class Inspect(PythonCode, Input):
+class InspectOutput(AnalysisOutput):
+    result_label = "definition"
+    matches: list[Definition]
+
+    def match_content(self, match: Definition):
+        sections = [match.summary]
+        if match.start_line is not None and match.end_line is not None:
+            sections.append(f"Lines: {match.start_line}–{match.end_line}")
+        if match.signatures:
+            signatures = strings.join(match.signatures, sep="\n")
+            sections.append(self.code_block(signatures, language="python"))
+        if match.documentation:
+            sections.append(match.documentation)
+        if match.members:
+            members = strings.join_natural(match.members, mask="`{}`")
+            sections.append(f"Public declarations: {members}")
+        return self.content_block(strings.trim(*sections))
+
+
+class Inspect(AnalysisTool, Input):
     """
-    Inspect an importable Python module, class, function, or object by its fully qualified path.
 
-    Returns its type, module and file location, available line range and signature, documentation, and public module members. Source code is not included.
+    Inspect a qualified Python symbol for its definition, signature, docs, and public declarations.
+
     """
 
-    SCRIPT: ClassVar[str] = Path.module().with_name("inspect_script.py").read_text()
+    KIND = Kinds.READ
 
-    @function.ccp
+    @ccp
     def Output(cls) -> type[InspectOutput]:
         return InspectOutput
 
-    @property
-    def code(self) -> str:
-        return self.SCRIPT
-
-    @property
-    def code_args(self) -> tuple[str, ...]:
-        return (self.import_path,)
+    def analyze(self) -> InspectOutput:
+        definitions = (Definition.from_definition(name) for name in self.resolve_symbol(self.symbol))
+        return self.result(definitions, empty_message="No definition found in this scope.")

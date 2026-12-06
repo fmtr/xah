@@ -1,0 +1,63 @@
+from collections.abc import Iterator
+from typing import ClassVar
+
+from jedi.api.classes import Name
+from pydantic import Field
+
+from corio import Path
+from corio.function import ccp
+from xah.toolsets.python.analysis import AnalysisOutput, AnalysisTool, SymbolInput, SymbolLocation
+
+
+class Input(SymbolInput):
+    action: ClassVar[str] = "Finding uses of"
+
+
+class ReferencesOutput(AnalysisOutput):
+    result_label = "reference"
+    definitions: list[SymbolLocation] = Field(default_factory=list)
+
+    @property
+    def content(self):
+        definitions = [self.content_block(f"Target: {match.summary}") for match in self.definitions]
+        return [*definitions, *super().content]
+
+
+class References(AnalysisTool, Input):
+    """
+
+    Find statically resolvable uses of a qualified Python symbol, excluding the target declaration.
+
+    """
+
+    @ccp
+    def Output(cls) -> type[ReferencesOutput]:
+        return ReferencesOutput
+
+    def analyze(self) -> ReferencesOutput:
+        definitions = self.resolve_symbol(self.symbol)
+        anchors = [name for name in definitions if name.module_path and name.line and name.column is not None]
+        empty_message = "No statically resolvable uses found."
+        if not anchors:
+            empty_message = "No source declaration found for this symbol in this scope."
+        result = self.result(self.find(anchors), empty_message=empty_message)
+        result.definitions = [SymbolLocation.from_name(name) for name in definitions]
+        return result
+
+    def find(self, anchors: list[Name]) -> Iterator[SymbolLocation]:
+        seen = {(name.module_path, name.line, name.column) for name in anchors}
+        for root in self.roots:
+            for name in self.references_in(root, anchors):
+                point = name.module_path, name.line, name.column
+                if point in seen:
+                    continue
+                seen.add(point)
+                yield SymbolLocation.from_name(name, excerpt=True)
+
+    def references_in(self, root: Path, anchors: list[Name]) -> Iterator[Name]:
+        for anchor in anchors:
+            script = self.script(root, path=anchor.module_path)
+            for name in script.get_references(anchor.line, anchor.column, include_builtins=False):
+                path = name.module_path
+                if path and path.is_relative_to(root) and self.visible(name):
+                    yield name

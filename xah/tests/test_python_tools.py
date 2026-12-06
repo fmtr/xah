@@ -1,6 +1,5 @@
 import asyncio
-import inspect
-import sys
+import re
 from types import SimpleNamespace
 
 import pytest
@@ -12,16 +11,13 @@ from corio.iterator import ilist
 from xah.options.path import PathCwd, PathRead
 from xah.toolsets.base.tool import Messages, Validation
 from xah.toolsets.python.pip import Pip
-from xah.toolsets.python import inspect_script
 from xah.toolsets.python.inspect import Inspect
+from xah.toolsets.python.references import References
+from xah.toolsets.python.symbols import Symbols
 from xah.toolsets.python.run import Run
 from xah.toolsets.python.run_code import RunCode
 from xah.toolsets.python.test import Test as PythonTest
 from xah.toolsets.python.toolset import Python
-
-
-def _sample_for_inspection():
-    return "indigo"
 
 
 def context(tmp_path):
@@ -60,6 +56,36 @@ def test_registered_tool_schema_excludes_context(tmp_path):
     tool_definition = toolset.tools[toolset.get_name(Run)].tool_def
 
     assert "ctx" not in tool_definition.parameters_json_schema["properties"]
+
+
+@pytest.mark.parametrize("tool_class", [Inspect, References, Symbols])
+def test_registered_symbol_schema_uses_a_portable_pattern(tool_class, tmp_path):
+    toolset = context(tmp_path).deps.toolsets.cls[Python]
+    name = toolset.get_name(tool_class)
+    schema = toolset.tools[name].tool_def.parameters_json_schema
+    pattern = schema["properties"]["symbol"].get("pattern")
+    if pattern is None:
+        return
+
+    # Pydantic accepts Rust regex syntax that the Responses API can reject.
+    # Compile with Python re to catch the reported escape locally, without an API call.
+    re.compile(pattern)
+
+
+@pytest.mark.parametrize("tool_class", [Inspect, References, Symbols])
+def test_registered_symbol_tool_validates_arguments_locally(tool_class, tmp_path):
+    ctx = context(tmp_path)
+    toolset = ctx.deps.toolsets.cls[Python]
+    name = toolset.get_name(tool_class)
+    definition = toolset.tools[name].tool_def
+
+    symbol = "orchard.Érable.récolter"
+    instance = toolset.init_tool(ctx, definition, {"symbol": symbol})
+    assert instance.symbol == symbol
+
+    for invalid in ("", "orchard..tree", "orchard.class", "orchard; import tree"):
+        with pytest.raises(ModelRetry):
+            toolset.init_tool(ctx, definition, {"symbol": invalid})
 
 
 def test_tool_argument_errors_hide_context_and_external_urls(tmp_path):
@@ -102,7 +128,7 @@ def test_python_tools_run_from_selected_project(tmp_path):
     tools = [
         make(Run, ctx, args=["script.py"], project="workspace"),
         make(RunCode, ctx, code="pass", project="workspace"),
-        make(Inspect, ctx, import_path="sample_package.module", project="workspace"),
+        make(Inspect, ctx, symbol="sample_package.module", project="workspace"),
         make(PythonTest, ctx, tests=["tests/test_example.py"], project="workspace"),
     ]
 
@@ -118,84 +144,6 @@ def test_python_tool_projects_are_limited_to_readable_paths(tmp_path):
 
     with pytest.raises(ValueError, match="PathRead"):
         make(PythonTest, ctx, project="..")
-
-
-def test_inspect_runs_bundled_script_with_import_path_argument(tmp_path):
-    ctx = context(tmp_path)
-    import_path = "sample_package.module with space"
-    tool = make(Inspect, ctx, import_path=import_path)
-    schema = Inspect.model_json_schema()
-
-    toolset = ctx.deps.toolsets.cls[Python]
-    assert toolset.get_name(Inspect) in toolset.tools
-    assert Inspect.SCRIPT == Path(inspect_script.__file__).read_text()
-    assert "import_path" in schema["properties"]
-    assert "code" not in schema["properties"]
-    assert tool.expression.tokens(args_only=False) == [
-        "python",
-        "-c",
-        Inspect.SCRIPT,
-        import_path,
-    ]
-
-
-def test_inspection_silences_output_from_imported_modules(monkeypatch, capsys):
-    target = object()
-
-    def locate(import_path):
-        print(f"Importing {import_path}")
-        print("Import warning", file=sys.stderr)
-        return target
-
-    monkeypatch.setattr(inspect_script.pydoc, "locate", locate)
-    inspection = inspect_script.Inspection("sample_package.module")
-
-    assert inspection.target is target
-    assert capsys.readouterr() == ("", "")
-
-
-def test_inspection_script_shows_plain_function_details_without_source():
-    import_path = f"{__name__}._sample_for_inspection"
-    source_lines, first_line = inspect.getsourcelines(_sample_for_inspection)
-    last_line = first_line + len(source_lines) - 1
-
-    rendered = inspect_script.Inspection(import_path).text
-
-    assert f"Import: {import_path}" in rendered
-    assert "Type: function" in rendered
-    assert f"Lines: {first_line}-{last_line}" in rendered
-    assert 'return "indigo"' not in rendered
-    assert "`" not in rendered
-
-
-def test_inspection_script_lists_module_members_as_plain_text():
-    source_lines, _ = inspect.getsourcelines(inspect_script)
-    rendered = inspect_script.Inspection(inspect_script.__name__).text
-    members = next(line for line in rendered.splitlines() if line.startswith("Members: "))
-
-    assert "Type: module" in rendered
-    assert f"Lines: 1-{len(source_lines)}" in rendered
-    assert "Inspection" in members.removeprefix("Members: ").split(", ")
-    assert "- " not in members
-    assert "```" not in rendered
-    assert "##" not in rendered
-    assert "class Inspection:" not in rendered
-
-
-def test_inspection_script_marks_unavailable_details():
-    rendered = inspect_script.Inspection("builtins.len").text
-
-    assert "Path: [unavailable]" in rendered
-    assert "Lines: [unavailable]" in rendered
-    assert "Signature: [unavailable]" in rendered
-    assert "Members: [unavailable]" in rendered
-    assert rendered.endswith(inspect.getdoc(len))
-    assert rendered.index("Members:") < rendered.index("Documentation:")
-
-
-def test_inspection_script_reports_unresolvable_import():
-    with pytest.raises(SystemExit):
-        inspect_script.Inspection("missing_sample_package.unavailable").text
 
 
 def test_python_run_rejects_missing_arguments(tmp_path):
