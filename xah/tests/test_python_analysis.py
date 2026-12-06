@@ -4,6 +4,7 @@ from venv import EnvBuilder
 
 import pytest
 from pydantic import ValidationError
+from pydantic_ai import ModelRetry
 
 from corio import Path, strings
 from xah.tests.test_python_tools import context, make
@@ -109,6 +110,29 @@ def test_definition_follows_import_at_project_relative_location(workspace):
     })
     assert start.locations[0].path == str(workspace.project / 'display.py')
     assert start.locations[0].line == 1
+
+
+@pytest.mark.parametrize(('line', 'column'), [(8, 0), (2, 50)])
+def test_definition_retries_out_of_range_positions(workspace, line, column):
+    with pytest.raises(ModelRetry):
+        analyze(workspace, Definition, file='display.py', line=line, column=column)
+
+
+def test_definition_accepts_blank_line(workspace):
+    result = analyze(workspace, Definition, file='display.py', line=3, column=0)
+    assert not result.matches
+
+
+def test_inspect_does_not_use_annotated_fields_default_as_signature(workspace):
+    settings = workspace.project / 'studio.py'
+    settings.write_text(strings.trim('''
+        class Studio:
+            kiln: str | None = None
+    '''))
+    result = analyze(workspace, Inspect, symbol='studio.Studio.kiln')
+    match, = result.matches
+    assert (match.path, match.line) == (settings, 2)
+    assert not match.signatures
 
 
 def test_references_finds_module_variable_reads(workspace):

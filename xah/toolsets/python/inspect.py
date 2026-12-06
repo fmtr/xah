@@ -30,11 +30,14 @@ class Definition(SymbolLocation):
         members = []
         if location.kind in {PythonObjectType.CLASS, PythonObjectType.MODULE}:
             members = sorted({member.name for member in name.defined_names() if not member.name.startswith("_")})
+        signatures = []
+        if location.kind in {PythonObjectType.CLASS, PythonObjectType.FUNCTION, PythonObjectType.METHOD}:
+            signatures = [signature.to_string() for signature in name.get_signatures()]
         return cls(
             **location.model_dump(),
             start_line=start_line,
             end_line=end_line,
-            signatures=[signature.to_string() for signature in name.get_signatures()],
+            signatures=signatures,
             documentation=name.docstring(raw=True),
             members=members,
         )

@@ -1,7 +1,10 @@
+from tokenize import open as open_python_source
 from typing import Annotated, ClassVar
 
 from acp.schema import ToolCallLocation
+from parso import split_lines
 from pydantic import Field
+from pydantic_ai import ModelRetry
 
 from corio import Path
 from corio.function import ccp
@@ -46,7 +49,16 @@ class Definition(AnalysisTool, Input):
         return DefinitionOutput
 
     def analyze(self) -> DefinitionOutput:
-        script = self.script(self.project, path=self.file)
+        with open_python_source(self.file) as source:
+            code = source.read()
+        lines = split_lines(code)
+        if self.line > len(lines):
+            raise ModelRetry(f'Line {self.line} is outside `{self.file.name}` (lines 1–{len(lines)}).')
+        last_column = len(lines[self.line - 1])
+        if self.column > last_column:
+            raise ModelRetry(f'Column {self.column} is outside line {self.line} of `{self.file.name}` (columns 0–{last_column}).')
+
+        script = self.script(self.project, path=self.file, code=code)
         names = script.goto(self.line, self.column, follow_imports=True, follow_builtin_imports=True)
         matches = (SymbolLocation.from_name(name, excerpt=True) for name in names if self.visible(name))
         return self.result(matches, empty_message="No definition found at this location in this scope.")
