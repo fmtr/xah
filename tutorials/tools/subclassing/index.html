@@ -2546,12 +2546,12 @@
 
 <span class="c1"># (1)!</span>
 <span class="k">class</span><span class="w"> </span><span class="nc">PetTool</span><span class="p">(</span><span class="n">AgeTool</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">"""Return a randomly chosen pet for a user."""</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Return a randomly chosen pet for a user.&quot;&quot;&quot;</span>
 
     <span class="c1"># (2)!</span>
     <span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">run</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
-        <span class="n">pet</span> <span class="o">=</span> <span class="n">choice</span><span class="p">([</span><span class="s2">"cat"</span><span class="p">,</span> <span class="s2">"otter"</span><span class="p">,</span> <span class="s2">"axolotl"</span><span class="p">])</span>
-        <span class="k">return</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">user</span><span class="si">}</span><span class="s2"> has a </span><span class="si">{</span><span class="n">pet</span><span class="si">}</span><span class="s2"> as a pet."</span>
+        <span class="n">pet</span> <span class="o">=</span> <span class="n">choice</span><span class="p">([</span><span class="s2">&quot;cat&quot;</span><span class="p">,</span> <span class="s2">&quot;otter&quot;</span><span class="p">,</span> <span class="s2">&quot;axolotl&quot;</span><span class="p">])</span>
+        <span class="k">return</span> <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">user</span><span class="si">}</span><span class="s2"> has a </span><span class="si">{</span><span class="n">pet</span><span class="si">}</span><span class="s2"> as a pet.&quot;</span>
 </code></pre></div>
 <ol>
 <li>Because <code>PetTool</code> uses the same user argument as <code>AgeTool</code>, subclassing reuses its definition.</li>

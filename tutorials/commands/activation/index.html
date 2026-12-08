@@ -2547,22 +2547,22 @@
 
 
 <span class="k">class</span><span class="w"> </span><span class="nc">OpenNotebook</span><span class="p">(</span><span class="n">Command</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">"""Make the notebook tools available in this session."""</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Make the notebook tools available in this session.&quot;&quot;&quot;</span>
 
     <span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">run</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
         <span class="k">for</span> <span class="n">group</span> <span class="ow">in</span> <span class="p">(</span><span class="n">ScopedNotes</span><span class="p">,</span> <span class="n">Samples</span><span class="p">):</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">deps</span><span class="o">.</span><span class="n">toolsets</span><span class="o">.</span><span class="n">all</span><span class="o">.</span><span class="n">cls</span><span class="p">[</span><span class="n">group</span><span class="p">]</span><span class="o">.</span><span class="n">activated</span> <span class="o">=</span> <span class="kc">True</span>  <span class="c1"># (1)!</span>
         <span class="k">await</span> <span class="bp">self</span><span class="o">.</span><span class="n">deps</span><span class="o">.</span><span class="n">update_config</span><span class="p">()</span>
-        <span class="k">return</span> <span class="n">SlashCommandResult</span><span class="p">(</span><span class="n">text</span><span class="o">=</span><span class="s1">'Notebook enabled.'</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">SlashCommandResult</span><span class="p">(</span><span class="n">text</span><span class="o">=</span><span class="s1">&#39;Notebook enabled.&#39;</span><span class="p">)</span>
 
 
 <span class="k">class</span><span class="w"> </span><span class="nc">RecordSample</span><span class="p">(</span><span class="n">Tool</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">"""Record that Ari collects postcards."""</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Record that Ari collects postcards.&quot;&quot;&quot;</span>
 
     <span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">run</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
         <span class="n">notebook</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">ctx</span><span class="o">.</span><span class="n">deps</span><span class="o">.</span><span class="n">toolsets</span><span class="o">.</span><span class="n">all</span><span class="o">.</span><span class="n">cls</span><span class="p">[</span><span class="n">ScopedNotes</span><span class="p">]</span>
-        <span class="n">notebook</span><span class="o">.</span><span class="n">state_for</span><span class="p">(</span><span class="n">ScopedRecall</span><span class="p">,</span> <span class="n">ScopedRecall</span><span class="p">)</span><span class="o">.</span><span class="n">facts</span><span class="p">[</span><span class="s1">'Ari'</span><span class="p">]</span> <span class="o">=</span> <span class="s1">'collects postcards'</span>  <span class="c1"># (2)!</span>
-        <span class="k">return</span> <span class="s1">'Sample saved.'</span>
+        <span class="n">notebook</span><span class="o">.</span><span class="n">state_for</span><span class="p">(</span><span class="n">ScopedRecall</span><span class="p">,</span> <span class="n">ScopedRecall</span><span class="p">)</span><span class="o">.</span><span class="n">facts</span><span class="p">[</span><span class="s1">&#39;Ari&#39;</span><span class="p">]</span> <span class="o">=</span> <span class="s1">&#39;collects postcards&#39;</span>  <span class="c1"># (2)!</span>
+        <span class="k">return</span> <span class="s1">&#39;Sample saved.&#39;</span>
 
 
 <span class="k">class</span><span class="w"> </span><span class="nc">Samples</span><span class="p">(</span><span class="n">Toolset</span><span class="p">):</span>
@@ -2581,7 +2581,7 @@
         <span class="k">return</span> <span class="p">[</span><span class="n">OpenNotebook</span><span class="p">]</span>
 
 
-<span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s1">'__main__'</span><span class="p">:</span>
+<span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s1">&#39;__main__&#39;</span><span class="p">:</span>
     <span class="n">ActivationWorkshop</span><span class="o">.</span><span class="n">launch</span><span class="p">()</span>
 </code></pre></div>
 <ol>

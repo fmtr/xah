@@ -2628,12 +2628,12 @@
 <span class="k">class</span><span class="w"> </span><span class="nc">ScopedRecall</span><span class="p">(</span><span class="n">Recall</span><span class="p">):</span>
     <span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">run</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
         <span class="n">scope</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">toolset</span><span class="o">.</span><span class="n">options</span><span class="o">.</span><span class="n">cls</span><span class="p">[</span><span class="n">Scope</span><span class="p">]</span>  <span class="c1"># (1)!</span>
-        <span class="k">if</span> <span class="n">scope</span><span class="o">.</span><span class="n">value</span> <span class="o">==</span> <span class="s1">'one'</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">scope</span><span class="o">.</span><span class="n">value</span> <span class="o">==</span> <span class="s1">&#39;one&#39;</span><span class="p">:</span>
             <span class="k">return</span> <span class="k">await</span> <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="n">run</span><span class="p">()</span>  <span class="c1"># (2)!</span>
 
         <span class="n">facts</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">state</span><span class="o">.</span><span class="n">facts</span>
-        <span class="n">lines</span> <span class="o">=</span> <span class="p">[</span><span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="n">person</span><span class="si">}</span><span class="s1">: </span><span class="si">{</span><span class="n">fact</span><span class="si">}</span><span class="s1">'</span> <span class="k">for</span> <span class="n">person</span><span class="p">,</span> <span class="n">fact</span> <span class="ow">in</span> <span class="n">facts</span><span class="o">.</span><span class="n">items</span><span class="p">()]</span>
-        <span class="k">return</span> <span class="s1">'</span><span class="se">\n</span><span class="s1">'</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">lines</span><span class="p">)</span>  <span class="c1"># (3)!</span>
+        <span class="n">lines</span> <span class="o">=</span> <span class="p">[</span><span class="sa">f</span><span class="s1">&#39;</span><span class="si">{</span><span class="n">person</span><span class="si">}</span><span class="s1">: </span><span class="si">{</span><span class="n">fact</span><span class="si">}</span><span class="s1">&#39;</span> <span class="k">for</span> <span class="n">person</span><span class="p">,</span> <span class="n">fact</span> <span class="ow">in</span> <span class="n">facts</span><span class="o">.</span><span class="n">items</span><span class="p">()]</span>
+        <span class="k">return</span> <span class="s1">&#39;</span><span class="se">\n</span><span class="s1">&#39;</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">lines</span><span class="p">)</span>  <span class="c1"># (3)!</span>
 
 
 <span class="k">class</span><span class="w"> </span><span class="nc">ScopedNotes</span><span class="p">(</span><span class="n">NotebookTools</span><span class="p">):</span>
@@ -2645,9 +2645,9 @@
     <span class="k">def</span><span class="w"> </span><span class="nf">options</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
         <span class="n">scope</span> <span class="o">=</span> <span class="n">Scope</span><span class="o">.</span><span class="n">from_values</span><span class="p">(</span>  <span class="c1"># (4)!</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">name</span><span class="p">,</span>
-            <span class="n">values</span><span class="o">=</span><span class="p">[</span><span class="s1">'one'</span><span class="p">,</span> <span class="s1">'everyone'</span><span class="p">],</span>
-            <span class="n">value</span><span class="o">=</span><span class="s1">'one'</span><span class="p">,</span>
-            <span class="n">description</span><span class="o">=</span><span class="s1">'Whose facts to show'</span><span class="p">,</span>
+            <span class="n">values</span><span class="o">=</span><span class="p">[</span><span class="s1">&#39;one&#39;</span><span class="p">,</span> <span class="s1">&#39;everyone&#39;</span><span class="p">],</span>
+            <span class="n">value</span><span class="o">=</span><span class="s1">&#39;one&#39;</span><span class="p">,</span>
+            <span class="n">description</span><span class="o">=</span><span class="s1">&#39;Whose facts to show&#39;</span><span class="p">,</span>
         <span class="p">)</span>
         <span class="n">options</span> <span class="o">=</span> <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="n">options</span>  <span class="c1"># (5)!</span>
         <span class="n">options</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">scope</span><span class="p">)</span>
@@ -2660,7 +2660,7 @@
 
 
 <span class="k">class</span><span class="w"> </span><span class="nc">ScopedPeople</span><span class="p">(</span><span class="n">People</span><span class="p">):</span>
-    <span class="n">NAME</span> <span class="o">=</span> <span class="s1">'people'</span>
+    <span class="n">NAME</span> <span class="o">=</span> <span class="s1">&#39;people&#39;</span>
     <span class="n">NOTEBOOK</span> <span class="o">=</span> <span class="n">ScopedNotes</span>
     <span class="n">LOOKUP</span> <span class="o">=</span> <span class="n">ScopedRecall</span>
 
@@ -2677,7 +2677,7 @@
         <span class="k">return</span> <span class="p">[</span><span class="n">ScopedNotes</span><span class="p">]</span>
 
 
-<span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s1">'__main__'</span><span class="p">:</span>
+<span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s1">&#39;__main__&#39;</span><span class="p">:</span>
     <span class="n">ScopeWorkshop</span><span class="o">.</span><span class="n">launch</span><span class="p">()</span>
 </code></pre></div>
 <ol>

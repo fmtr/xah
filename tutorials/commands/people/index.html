@@ -2628,18 +2628,18 @@
 
 
 <span class="k">class</span><span class="w"> </span><span class="nc">Add</span><span class="p">(</span><span class="n">NotebookCommand</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">"""Remember one fact, replacing any earlier fact for this person."""</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Remember one fact, replacing any earlier fact for this person.&quot;&quot;&quot;</span>
 
     <span class="n">name</span><span class="p">:</span> <span class="nb">str</span>
     <span class="n">fact</span><span class="p">:</span> <span class="nb">str</span>  <span class="c1"># (2)!</span>
 
     <span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">run</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">facts</span><span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">name</span><span class="p">]</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">fact</span>
-        <span class="k">return</span> <span class="n">SlashCommandResult</span><span class="p">(</span><span class="n">text</span><span class="o">=</span><span class="sa">f</span><span class="s1">'Saved a fact for </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s1">.'</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">SlashCommandResult</span><span class="p">(</span><span class="n">text</span><span class="o">=</span><span class="sa">f</span><span class="s1">&#39;Saved a fact for </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s1">.&#39;</span><span class="p">)</span>
 
 
 <span class="k">class</span><span class="w"> </span><span class="nc">People</span><span class="p">(</span><span class="n">NotebookCommand</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">"""Manage the session notebook."""</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Manage the session notebook.&quot;&quot;&quot;</span>
 
     <span class="n">add</span><span class="p">:</span> <span class="n">CliSubCommand</span><span class="p">[</span><span class="n">Add</span><span class="p">]</span>  <span class="c1"># (3)!</span>
 
@@ -2647,7 +2647,7 @@
         <span class="n">child</span> <span class="o">=</span> <span class="k">await</span> <span class="bp">self</span><span class="o">.</span><span class="n">run_subs</span><span class="p">()</span>
         <span class="k">if</span> <span class="n">child</span><span class="o">.</span><span class="n">ran</span><span class="p">:</span>
             <span class="k">return</span> <span class="n">child</span><span class="o">.</span><span class="n">result</span>
-        <span class="k">return</span> <span class="n">SlashCommandResult</span><span class="p">(</span><span class="n">text</span><span class="o">=</span><span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">facts</span><span class="p">)</span><span class="si">}</span><span class="s1"> people in the notebook.'</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">SlashCommandResult</span><span class="p">(</span><span class="n">text</span><span class="o">=</span><span class="sa">f</span><span class="s1">&#39;</span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">facts</span><span class="p">)</span><span class="si">}</span><span class="s1"> people in the notebook.&#39;</span><span class="p">)</span>
 
 
 <span class="k">class</span><span class="w"> </span><span class="nc">PeopleWorkshop</span><span class="p">(</span><span class="n">FactsWorkshop</span><span class="p">):</span>
@@ -2660,7 +2660,7 @@
         <span class="k">return</span> <span class="p">[</span><span class="o">*</span><span class="n">FactsWorkshop</span><span class="o">.</span><span class="n">Commands</span><span class="p">,</span> <span class="n">People</span><span class="p">]</span>
 
 
-<span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s1">'__main__'</span><span class="p">:</span>
+<span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s1">&#39;__main__&#39;</span><span class="p">:</span>
     <span class="n">PeopleWorkshop</span><span class="o">.</span><span class="n">launch</span><span class="p">()</span>
 </code></pre></div>
 <ol>
@@ -2679,13 +2679,13 @@ options:
   --name str  (required)
   --fact str  (required)
 
-You: /people add --name="Ari Lee"
+You: /people add --name=&quot;Ari Lee&quot;
 `xah`:
 Invalid arguments for /people: 1 validation error for People
 add.fact
   Field required
 
-You: /people add --name="Ari Lee" --fact="collects postcards"
+You: /people add --name=&quot;Ari Lee&quot; --fact=&quot;collects postcards&quot;
 `xah`: Saved a fact for Ari Lee.
 </code></pre></div>
 <p>Next: <a href="../recall/">let a tool read the same notebook</a>.</p>

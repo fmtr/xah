@@ -2547,19 +2547,19 @@
 
 
 <span class="k">class</span><span class="w"> </span><span class="nc">AgeTool</span><span class="p">(</span><span class="n">Tool</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">"""Use this tool to provide a randomly generated age for a named user."""</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Use this tool to provide a randomly generated age for a named user.&quot;&quot;&quot;</span>
     <span class="c1"># (1)!</span>
 
     <span class="c1"># (2)!</span>
     <span class="n">user</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="n">Field</span><span class="p">(</span>
         <span class="o">...</span><span class="p">,</span>
-        <span class="n">description</span><span class="o">=</span><span class="s2">"The name of the user whose age you want to know."</span><span class="p">,</span>  <span class="c1"># (3)!</span>
+        <span class="n">description</span><span class="o">=</span><span class="s2">&quot;The name of the user whose age you want to know.&quot;</span><span class="p">,</span>  <span class="c1"># (3)!</span>
     <span class="p">)</span>
 
     <span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">run</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
         <span class="c1"># (4)!</span>
         <span class="n">age</span> <span class="o">=</span> <span class="n">randint</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">100</span><span class="p">)</span>
-        <span class="k">return</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">user</span><span class="si">}</span><span class="s2"> is </span><span class="si">{</span><span class="n">age</span><span class="si">}</span><span class="s2"> years old."</span>
+        <span class="k">return</span> <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">user</span><span class="si">}</span><span class="s2"> is </span><span class="si">{</span><span class="n">age</span><span class="si">}</span><span class="s2"> years old.&quot;</span>
 </code></pre></div>
 <ol>
 <li>The tool docstring is exposed to the agent, so use it to explain when and why it should call the tool.</li>

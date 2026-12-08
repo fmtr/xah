@@ -461,6 +461,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#python-code-navigation" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Python code navigation
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#file-metadata" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2603,6 +2614,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#python-code-navigation" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Python code navigation
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#file-metadata" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2670,6 +2692,48 @@ custom harness can enable the toolsets it needs through its <code>Toolsets</code
   duration.</li>
 <li><strong>Web</strong> — Search and research the web.</li>
 </ul>
+<h2 id="python-code-navigation">Python code navigation</h2>
+<p>Select a <code>project</code> relative to the working directory, or omit it to use that
+directory. The tools use the project's existing <code>.venv</code>; Jedi is installed
+with <code>xah</code>, not in the target environment. Use these tools with trusted
+virtualenvs: Jedi starts the selected interpreter and Python runs its normal
+startup hooks.</p>
+<table>
+<thead>
+<tr>
+<th>Tool</th>
+<th>Query</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Python-Inspect</code></td>
+<td>Qualified <code>symbol</code></td>
+<td>Definition locations, signatures, documentation, and public declarations</td>
+</tr>
+<tr>
+<td><code>Python-Definition</code></td>
+<td>Project-relative <code>file</code>, one-based <code>line</code>, zero-based <code>column</code></td>
+<td>Declaration at a source location, following imports</td>
+</tr>
+<tr>
+<td><code>Python-Symbols</code></td>
+<td>Exact <code>symbol</code> or dotted import path</td>
+<td>Matching declarations</td>
+</tr>
+<tr>
+<td><code>Python-References</code></td>
+<td>Dotted <code>symbol</code>, such as <code>garden.tools.Planter.fill</code></td>
+<td>Statically resolvable uses, with locations and excerpts</td>
+</tr>
+</tbody>
+</table>
+<p>Workspace searches cover the project and readable editable checkouts registered
+in the virtualenv. Set <code>include_dependencies</code> to allow qualified lookups and
+resolution into installed dependencies; it does not scan all of site-packages
+for uses. References are best-effort: Jedi may miss dynamic dispatch and limits
+how many files it searches.</p>
 <h2 id="file-metadata">File metadata</h2>
 <p>The Files toolset's read-only <code>Metadata</code> tool accepts a path relative to the
 working directory. It reports the file or directory type, size, owner and group

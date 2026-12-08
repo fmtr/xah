@@ -2549,10 +2549,10 @@
         <span class="k">return</span> <span class="p">[</span><span class="n">OpenAI</span><span class="p">]</span>  <span class="c1"># (1)!</span>
 
 
-<span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s1">'__main__'</span><span class="p">:</span>
+<span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s1">&#39;__main__&#39;</span><span class="p">:</span>
     <span class="k">for</span> <span class="n">provider</span> <span class="ow">in</span> <span class="n">ConnectedWorkshop</span><span class="o">.</span><span class="n">Providers</span><span class="p">:</span>
         <span class="k">for</span> <span class="n">model_name</span> <span class="ow">in</span> <span class="n">provider</span><span class="o">.</span><span class="n">seeds</span><span class="p">:</span>  <span class="c1"># (2)!</span>
-            <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="n">provider</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s1">: </span><span class="si">{</span><span class="n">model_name</span><span class="si">}</span><span class="s1">'</span><span class="p">)</span>
+            <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s1">&#39;</span><span class="si">{</span><span class="n">provider</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s1">: </span><span class="si">{</span><span class="n">model_name</span><span class="si">}</span><span class="s1">&#39;</span><span class="p">)</span>
 </code></pre></div>
 <ol>
 <li>Register the OpenAI provider on the guided workshop. A provider supplies models; it isn't a tool the model calls.</li>

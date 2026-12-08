@@ -2539,7 +2539,7 @@
 
 <h1 id="read-a-commands-data-from-a-tool">Read a command's data from a tool</h1>
 <p>Run <code>python -m xah.examples.m04.e03_recall</code>. In one ACP session send <code>/people add --name="Ari Lee" --fact="collects postcards"</code>, then ask <strong>Use the notebook to tell me what Ari Lee collects.</strong> A shortened exchange looks like this:</p>
-<div class="language-text highlight"><pre><span></span><code>You: /people add --name="Ari Lee" --fact="collects postcards"
+<div class="language-text highlight"><pre><span></span><code>You: /people add --name=&quot;Ari Lee&quot; --fact=&quot;collects postcards&quot;
 `xah`: Saved a fact for Ari Lee.
 
 You: Use the notebook to tell me what Ari Lee collects.
@@ -2555,7 +2555,7 @@ Assistant: Ari Lee collects postcards.
 
 
 <span class="k">class</span><span class="w"> </span><span class="nc">Recall</span><span class="p">(</span><span class="n">Tool</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">"""Look up a person's recorded fact."""</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Look up a person&#39;s recorded fact.&quot;&quot;&quot;</span>
 
     <span class="n">person</span><span class="p">:</span> <span class="nb">str</span>
 
@@ -2567,7 +2567,7 @@ Assistant: Ari Lee collects postcards.
         <span class="k">return</span> <span class="n">State</span>
 
     <span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">run</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
-        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">state</span><span class="o">.</span><span class="n">facts</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">person</span><span class="p">,</span> <span class="s1">'No fact recorded.'</span><span class="p">)</span>  <span class="c1"># (2)!</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">state</span><span class="o">.</span><span class="n">facts</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">person</span><span class="p">,</span> <span class="s1">&#39;No fact recorded.&#39;</span><span class="p">)</span>  <span class="c1"># (2)!</span>
 
 
 <span class="k">class</span><span class="w"> </span><span class="nc">NotebookTools</span><span class="p">(</span><span class="n">Toolset</span><span class="p">):</span>

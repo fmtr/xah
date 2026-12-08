@@ -2616,16 +2616,16 @@
 
 
 <span class="k">class</span><span class="w"> </span><span class="nc">CopyNote</span><span class="p">(</span><span class="n">Tool</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">"""Copy one text note to a new file."""</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Copy one text note to a new file.&quot;&quot;&quot;</span>
 
     <span class="n">source</span><span class="p">:</span> <span class="n">Annotated</span><span class="p">[</span><span class="n">Path</span><span class="p">,</span> <span class="n">Permissions</span><span class="p">(</span><span class="n">Permissions</span><span class="o">.</span><span class="n">Read</span><span class="p">)]</span>  <span class="c1"># (1)!</span>
     <span class="n">target</span><span class="p">:</span> <span class="n">Annotated</span><span class="p">[</span><span class="n">Path</span><span class="p">,</span> <span class="n">Permissions</span><span class="p">(</span><span class="n">Permissions</span><span class="o">.</span><span class="n">Write</span><span class="p">)]</span>  <span class="c1"># (2)!</span>
 
     <span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">run</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
         <span class="n">text</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">source</span><span class="o">.</span><span class="n">read_text</span><span class="p">()</span>
-        <span class="k">with</span> <span class="bp">self</span><span class="o">.</span><span class="n">target</span><span class="o">.</span><span class="n">open</span><span class="p">(</span><span class="s1">'x'</span><span class="p">)</span> <span class="k">as</span> <span class="n">note</span><span class="p">:</span>  <span class="c1"># (3)!</span>
+        <span class="k">with</span> <span class="bp">self</span><span class="o">.</span><span class="n">target</span><span class="o">.</span><span class="n">open</span><span class="p">(</span><span class="s1">&#39;x&#39;</span><span class="p">)</span> <span class="k">as</span> <span class="n">note</span><span class="p">:</span>  <span class="c1"># (3)!</span>
             <span class="n">note</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="n">text</span><span class="p">)</span>
-        <span class="k">return</span> <span class="sa">f</span><span class="s1">'Created </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">target</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s1">.'</span>
+        <span class="k">return</span> <span class="sa">f</span><span class="s1">&#39;Created </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">target</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s1">.&#39;</span>
 
 
 <span class="k">class</span><span class="w"> </span><span class="nc">NoteTools</span><span class="p">(</span><span class="n">UserFactsToolset</span><span class="p">):</span>
@@ -2635,14 +2635,14 @@
 
 
 <span class="k">class</span><span class="w"> </span><span class="nc">NoteWorkshop</span><span class="p">(</span><span class="n">DemoHarness</span><span class="p">):</span>
-    <span class="n">instructions</span> <span class="o">=</span> <span class="s1">'Use the note tool to copy a text file when asked.'</span>
+    <span class="n">instructions</span> <span class="o">=</span> <span class="s1">&#39;Use the note tool to copy a text file when asked.&#39;</span>
 
     <span class="nd">@classes</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">Toolsets</span><span class="p">(</span><span class="bp">cls</span><span class="p">):</span>
         <span class="k">return</span> <span class="p">[</span><span class="n">NoteTools</span><span class="p">]</span>
 
 
-<span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s1">'__main__'</span><span class="p">:</span>
+<span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s1">&#39;__main__&#39;</span><span class="p">:</span>
     <span class="n">NoteWorkshop</span><span class="o">.</span><span class="n">launch</span><span class="p">()</span>
 </code></pre></div>
 <ol>

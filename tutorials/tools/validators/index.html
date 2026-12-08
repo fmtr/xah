@@ -2670,7 +2670,7 @@
 <span class="k">class</span><span class="w"> </span><span class="nc">NamedUser</span><span class="p">(</span><span class="n">AgeTool</span><span class="p">):</span>
     <span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">validate</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
         <span class="k">if</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">user</span><span class="o">.</span><span class="n">strip</span><span class="p">():</span>  <span class="c1"># (1)!</span>
-            <span class="k">raise</span> <span class="n">ValidationAbort</span><span class="p">(</span><span class="s1">'Supply a name for the lookup.'</span><span class="p">)</span>
+            <span class="k">raise</span> <span class="n">ValidationAbort</span><span class="p">(</span><span class="s1">&#39;Supply a name for the lookup.&#39;</span><span class="p">)</span>
 
 
 <span class="k">class</span><span class="w"> </span><span class="nc">LookupMessages</span><span class="p">(</span><span class="n">AgeTool</span><span class="p">):</span>
@@ -2678,13 +2678,13 @@
         <span class="n">validation</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">validation</span>  <span class="c1"># (3)!</span>
         <span class="n">messages</span> <span class="o">=</span> <span class="n">validation</span><span class="o">.</span><span class="n">messages</span>
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">user</span><span class="o">.</span><span class="n">isdecimal</span><span class="p">():</span>
-            <span class="n">messages</span><span class="o">.</span><span class="n">errors</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="s1">'Use a name, not a numeric ID.'</span><span class="p">)</span>
+            <span class="n">messages</span><span class="o">.</span><span class="n">errors</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="s1">&#39;Use a name, not a numeric ID.&#39;</span><span class="p">)</span>
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">user</span> <span class="o">!=</span> <span class="bp">self</span><span class="o">.</span><span class="n">user</span><span class="o">.</span><span class="n">strip</span><span class="p">():</span>
-            <span class="n">messages</span><span class="o">.</span><span class="n">warnings</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="s1">'Leave off surrounding spaces next time.'</span><span class="p">)</span>
-        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">user</span> <span class="o">==</span> <span class="s1">'*'</span><span class="p">:</span>
+            <span class="n">messages</span><span class="o">.</span><span class="n">warnings</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="s1">&#39;Leave off surrounding spaces next time.&#39;</span><span class="p">)</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">user</span> <span class="o">==</span> <span class="s1">&#39;*&#39;</span><span class="p">:</span>
             <span class="n">validation</span><span class="o">.</span><span class="n">approval</span> <span class="o">=</span> <span class="kc">True</span>  <span class="c1"># (4)!</span>
-            <span class="n">messages</span><span class="o">.</span><span class="n">approval</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="s1">'Allow a wildcard lookup?'</span><span class="p">)</span>
-            <span class="n">messages</span><span class="o">.</span><span class="n">decline</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="s1">'Ask for one person by name instead.'</span><span class="p">)</span>
+            <span class="n">messages</span><span class="o">.</span><span class="n">approval</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="s1">&#39;Allow a wildcard lookup?&#39;</span><span class="p">)</span>
+            <span class="n">messages</span><span class="o">.</span><span class="n">decline</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="s1">&#39;Ask for one person by name instead.&#39;</span><span class="p">)</span>
 
 
 <span class="k">class</span><span class="w"> </span><span class="nc">CheckedAge</span><span class="p">(</span><span class="n">AgeTool</span><span class="p">):</span>
@@ -2705,7 +2705,7 @@
         <span class="k">return</span> <span class="p">[</span><span class="n">CheckedFacts</span><span class="p">]</span>
 
 
-<span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s1">'__main__'</span><span class="p">:</span>
+<span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s1">&#39;__main__&#39;</span><span class="p">:</span>
     <span class="n">CheckedHarness</span><span class="o">.</span><span class="n">launch</span><span class="p">()</span>
 </code></pre></div>
 <ol>

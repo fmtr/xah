@@ -2736,16 +2736,16 @@
 
 
 <span class="k">class</span><span class="w"> </span><span class="nc">PreviewInput</span><span class="p">(</span><span class="n">Input</span><span class="p">):</span>
-    <span class="n">before</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="n">Field</span><span class="p">(</span><span class="n">description</span><span class="o">=</span><span class="s1">'Original release note text.'</span><span class="p">)</span>  <span class="c1"># (1)!</span>
-    <span class="n">after</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="n">Field</span><span class="p">(</span><span class="n">description</span><span class="o">=</span><span class="s1">'Proposed replacement text.'</span><span class="p">)</span>
+    <span class="n">before</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="n">Field</span><span class="p">(</span><span class="n">description</span><span class="o">=</span><span class="s1">&#39;Original release note text.&#39;</span><span class="p">)</span>  <span class="c1"># (1)!</span>
+    <span class="n">after</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="n">Field</span><span class="p">(</span><span class="n">description</span><span class="o">=</span><span class="s1">&#39;Proposed replacement text.&#39;</span><span class="p">)</span>
 
     <span class="nd">@property</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">title</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
-        <span class="k">return</span> <span class="s1">'Preview release note edit'</span>  <span class="c1"># (2)!</span>
+        <span class="k">return</span> <span class="s1">&#39;Preview release note edit&#39;</span>  <span class="c1"># (2)!</span>
 
     <span class="nd">@property</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">content</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
-        <span class="n">proposal</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">code_block</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">after</span><span class="p">,</span> <span class="n">language</span><span class="o">=</span><span class="s1">'text'</span><span class="p">)</span>
+        <span class="n">proposal</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">code_block</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">after</span><span class="p">,</span> <span class="n">language</span><span class="o">=</span><span class="s1">&#39;text&#39;</span><span class="p">)</span>
         <span class="k">return</span> <span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">content_block</span><span class="p">(</span><span class="n">proposal</span><span class="p">)]</span>  <span class="c1"># (3)!</span>
 
 
@@ -2755,32 +2755,32 @@
     <span class="nd">@property</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">agent</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">changed</span><span class="p">:</span>
-            <span class="k">return</span> <span class="s1">'The preview differs from the original. No file was changed.'</span>
-        <span class="k">return</span> <span class="s1">'The preview matches the original. No file was changed.'</span>  <span class="c1"># (4)!</span>
+            <span class="k">return</span> <span class="s1">&#39;The preview differs from the original. No file was changed.&#39;</span>
+        <span class="k">return</span> <span class="s1">&#39;The preview matches the original. No file was changed.&#39;</span>  <span class="c1"># (4)!</span>
 
     <span class="nd">@property</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">title</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
-        <span class="k">return</span> <span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">request</span><span class="o">.</span><span class="n">tool_name</span><span class="si">}</span><span class="s1">: preview ready'</span>  <span class="c1"># (5)!</span>
+        <span class="k">return</span> <span class="sa">f</span><span class="s1">&#39;</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">request</span><span class="o">.</span><span class="n">tool_name</span><span class="si">}</span><span class="s1">: preview ready&#39;</span>  <span class="c1"># (5)!</span>
 
     <span class="nd">@property</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">content</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
         <span class="n">proposed</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">request</span><span class="o">.</span><span class="n">input</span>  <span class="c1"># (6)!</span>
-        <span class="n">location</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">tool_location</span><span class="p">(</span><span class="s1">'release-notes.txt'</span><span class="p">)</span>
+        <span class="n">location</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">tool_location</span><span class="p">(</span><span class="s1">&#39;release-notes.txt&#39;</span><span class="p">)</span>
         <span class="n">diff</span> <span class="o">=</span> <span class="n">FileEditToolCallContent</span><span class="p">(</span>
-            <span class="nb">type</span><span class="o">=</span><span class="s1">'diff'</span><span class="p">,</span>
+            <span class="nb">type</span><span class="o">=</span><span class="s1">&#39;diff&#39;</span><span class="p">,</span>
             <span class="n">path</span><span class="o">=</span><span class="n">location</span><span class="o">.</span><span class="n">path</span><span class="p">,</span>
             <span class="n">old_text</span><span class="o">=</span><span class="n">proposed</span><span class="o">.</span><span class="n">before</span><span class="p">,</span>
             <span class="n">new_text</span><span class="o">=</span><span class="n">proposed</span><span class="o">.</span><span class="n">after</span><span class="p">,</span>
         <span class="p">)</span>
-        <span class="k">return</span> <span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">content_block</span><span class="p">(</span><span class="s1">'Preview only. No file was changed.'</span><span class="p">),</span> <span class="n">diff</span><span class="p">]</span>
+        <span class="k">return</span> <span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">content_block</span><span class="p">(</span><span class="s1">&#39;Preview only. No file was changed.&#39;</span><span class="p">),</span> <span class="n">diff</span><span class="p">]</span>
 
 
 <span class="k">class</span><span class="w"> </span><span class="nc">PreviewEdit</span><span class="p">(</span><span class="n">Tool</span><span class="p">,</span> <span class="n">PreviewInput</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">"""</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
 
 <span class="sd">    Compare two versions of a release note without writing a file.</span>
 
-<span class="sd">    """</span>
+<span class="sd">    &quot;&quot;&quot;</span>
 
     <span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">run</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">PreviewOutput</span><span class="p">:</span>
         <span class="k">return</span> <span class="n">PreviewOutput</span><span class="p">(</span><span class="n">changed</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">before</span> <span class="o">!=</span> <span class="bp">self</span><span class="o">.</span><span class="n">after</span><span class="p">)</span>
@@ -2793,14 +2793,14 @@
 
 
 <span class="k">class</span><span class="w"> </span><span class="nc">PreviewWorkshop</span><span class="p">(</span><span class="n">Harness</span><span class="p">):</span>
-    <span class="n">instructions</span> <span class="o">=</span> <span class="s1">'Use the preview tool to compare the supplied release note versions.'</span>
+    <span class="n">instructions</span> <span class="o">=</span> <span class="s1">&#39;Use the preview tool to compare the supplied release note versions.&#39;</span>
 
     <span class="nd">@classes</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">Toolsets</span><span class="p">(</span><span class="bp">cls</span><span class="p">):</span>
         <span class="k">return</span> <span class="p">[</span><span class="n">ReleaseNotes</span><span class="p">]</span>
 
 
-<span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s1">'__main__'</span><span class="p">:</span>
+<span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s1">&#39;__main__&#39;</span><span class="p">:</span>
     <span class="n">PreviewWorkshop</span><span class="o">.</span><span class="n">launch</span><span class="p">()</span>
 </code></pre></div>
 <ol>

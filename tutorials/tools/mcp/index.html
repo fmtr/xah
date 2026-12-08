@@ -2635,12 +2635,12 @@
 <span class="kn">from</span><span class="w"> </span><span class="nn">xah</span><span class="w"> </span><span class="kn">import</span> <span class="n">Harness</span><span class="p">,</span> <span class="n">classes</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">xah.toolsets.base.mcp</span><span class="w"> </span><span class="kn">import</span> <span class="n">ToolsetMCP</span>
 
-<span class="n">server</span> <span class="o">=</span> <span class="n">FastMCP</span><span class="p">(</span><span class="s1">'station'</span><span class="p">)</span>  <span class="c1"># (1)!</span>
+<span class="n">server</span> <span class="o">=</span> <span class="n">FastMCP</span><span class="p">(</span><span class="s1">&#39;station&#39;</span><span class="p">)</span>  <span class="c1"># (1)!</span>
 
 
 <span class="nd">@server</span><span class="o">.</span><span class="n">tool</span>  <span class="c1"># (2)!</span>
 <span class="k">def</span><span class="w"> </span><span class="nf">station_temperature</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""Read the toy station temperature in degrees Celsius."""</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Read the toy station temperature in degrees Celsius.&quot;&quot;&quot;</span>
     <span class="k">return</span> <span class="mi">18</span>
 
 
@@ -2649,14 +2649,14 @@
 
 
 <span class="k">class</span><span class="w"> </span><span class="nc">StationWorkshop</span><span class="p">(</span><span class="n">Harness</span><span class="p">):</span>
-    <span class="n">instructions</span> <span class="o">=</span> <span class="s1">'Use the station tool for temperature questions.'</span>
+    <span class="n">instructions</span> <span class="o">=</span> <span class="s1">&#39;Use the station tool for temperature questions.&#39;</span>
 
     <span class="nd">@classes</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">Toolsets</span><span class="p">(</span><span class="bp">cls</span><span class="p">):</span>
         <span class="k">return</span> <span class="p">[</span><span class="n">StationTools</span><span class="p">]</span>  <span class="c1"># (4)!</span>
 
 
-<span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s1">'__main__'</span><span class="p">:</span>
+<span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s1">&#39;__main__&#39;</span><span class="p">:</span>
     <span class="n">StationWorkshop</span><span class="o">.</span><span class="n">launch</span><span class="p">()</span>
 </code></pre></div>
 <ol>
@@ -2679,18 +2679,18 @@ Assistant: The station temperature is 18°C.
 
 
 <span class="k">class</span><span class="w"> </span><span class="nc">DeepWikiTools</span><span class="p">(</span><span class="n">ToolsetMCP</span><span class="p">):</span>
-    <span class="n">URL</span> <span class="o">=</span> <span class="s1">'https://mcp.deepwiki.com/mcp'</span>  <span class="c1"># (1)!</span>
+    <span class="n">URL</span> <span class="o">=</span> <span class="s1">&#39;https://mcp.deepwiki.com/mcp&#39;</span>  <span class="c1"># (1)!</span>
 
 
 <span class="k">class</span><span class="w"> </span><span class="nc">WikiWorkshop</span><span class="p">(</span><span class="n">Harness</span><span class="p">):</span>
-    <span class="n">instructions</span> <span class="o">=</span> <span class="s1">'Use DeepWiki to look up documentation topics for public GitHub repositories.'</span>
+    <span class="n">instructions</span> <span class="o">=</span> <span class="s1">&#39;Use DeepWiki to look up documentation topics for public GitHub repositories.&#39;</span>
 
     <span class="nd">@classes</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">Toolsets</span><span class="p">(</span><span class="bp">cls</span><span class="p">):</span>
         <span class="k">return</span> <span class="p">[</span><span class="n">DeepWikiTools</span><span class="p">]</span>  <span class="c1"># (2)!</span>
 
 
-<span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s1">'__main__'</span><span class="p">:</span>
+<span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s1">&#39;__main__&#39;</span><span class="p">:</span>
     <span class="n">WikiWorkshop</span><span class="o">.</span><span class="n">launch</span><span class="p">()</span>
 </code></pre></div>
 <ol>
@@ -2698,7 +2698,7 @@ Assistant: The station temperature is 18°C.
 <li>Register the MCP toolset. As with the station exercise, the harness leaves out Management, so the discovered tools are available without a separate activation step.</li>
 </ol>
 <p>Run <code>python -m xah.examples.m05.e07_deepwiki</code>, <a href="../../../acp/">connect an ACP client</a>, and ask <strong>Use DeepWiki to list the documentation topics for <code>pallets/click</code>.</strong> Here’s an excerpt from the public server’s response:</p>
-<div class="language-text highlight"><pre><span></span><code>Tool call: read_wiki_structure(repoName="pallets/click")
+<div class="language-text highlight"><pre><span></span><code>Tool call: read_wiki_structure(repoName=&quot;pallets/click&quot;)
 Tool result:
 Available pages for pallets/click:
 

@@ -2546,14 +2546,14 @@
 
 
 <span class="k">class</span><span class="w"> </span><span class="nc">GuidedWorkshop</span><span class="p">(</span><span class="n">Workshop</span><span class="p">):</span>
-    <span class="n">instructions</span> <span class="o">=</span> <span class="s1">'Answer in one sentence.'</span>  <span class="c1"># (1)!</span>
+    <span class="n">instructions</span> <span class="o">=</span> <span class="s1">&#39;Answer in one sentence.&#39;</span>  <span class="c1"># (1)!</span>
 
     <span class="nd">@classes</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">Instructions</span><span class="p">(</span><span class="bp">cls</span><span class="p">):</span>
         <span class="k">return</span> <span class="p">[</span><span class="n">Static</span><span class="p">]</span>  <span class="c1"># (2)!</span>
 
 
-<span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s1">'__main__'</span><span class="p">:</span>
+<span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s1">&#39;__main__&#39;</span><span class="p">:</span>
     <span class="k">for</span> <span class="n">source</span> <span class="ow">in</span> <span class="n">GuidedWorkshop</span><span class="o">.</span><span class="n">Instructions</span><span class="p">:</span>
         <span class="n">instruction</span> <span class="o">=</span> <span class="n">source</span><span class="p">(</span><span class="n">ctx</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">harness_type</span><span class="o">=</span><span class="n">GuidedWorkshop</span><span class="p">)</span>
         <span class="nb">print</span><span class="p">(</span><span class="n">asyncio</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="n">instruction</span><span class="o">.</span><span class="n">run</span><span class="p">()))</span>  <span class="c1"># (3)!</span>

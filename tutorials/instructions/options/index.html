@@ -2544,9 +2544,9 @@
 <span class="k">class</span><span class="w"> </span><span class="nc">Audience</span><span class="p">(</span><span class="n">Instruction</span><span class="p">):</span>
     <span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">run</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
         <span class="n">notes</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">ctx</span><span class="o">.</span><span class="n">deps</span><span class="o">.</span><span class="n">toolsets</span><span class="o">.</span><span class="n">all</span><span class="o">.</span><span class="n">cls</span><span class="p">[</span><span class="n">ScopedNotes</span><span class="p">]</span>
-        <span class="k">if</span> <span class="n">notes</span><span class="o">.</span><span class="n">options</span><span class="o">.</span><span class="n">cls</span><span class="p">[</span><span class="n">Scope</span><span class="p">]</span><span class="o">.</span><span class="n">value</span> <span class="o">==</span> <span class="s1">'everyone'</span><span class="p">:</span>  <span class="c1"># (1)!</span>
-            <span class="k">return</span> <span class="s1">'The notebook is set to everyone. Introduce multiple results as a list.'</span>
-        <span class="k">return</span> <span class="s1">'The notebook is set to one person. Ask for a name if none was given.'</span>
+        <span class="k">if</span> <span class="n">notes</span><span class="o">.</span><span class="n">options</span><span class="o">.</span><span class="n">cls</span><span class="p">[</span><span class="n">Scope</span><span class="p">]</span><span class="o">.</span><span class="n">value</span> <span class="o">==</span> <span class="s1">&#39;everyone&#39;</span><span class="p">:</span>  <span class="c1"># (1)!</span>
+            <span class="k">return</span> <span class="s1">&#39;The notebook is set to everyone. Introduce multiple results as a list.&#39;</span>
+        <span class="k">return</span> <span class="s1">&#39;The notebook is set to one person. Ask for a name if none was given.&#39;</span>
 
 
 <span class="k">class</span><span class="w"> </span><span class="nc">GuidedNotes</span><span class="p">(</span><span class="n">ScopeWorkshop</span><span class="p">):</span>
@@ -2555,7 +2555,7 @@
         <span class="k">return</span> <span class="p">[</span><span class="o">*</span><span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="n">Instructions</span><span class="p">,</span> <span class="n">Audience</span><span class="p">]</span>  <span class="c1"># (2)!</span>
 
 
-<span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s1">'__main__'</span><span class="p">:</span>
+<span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s1">&#39;__main__&#39;</span><span class="p">:</span>
     <span class="n">GuidedNotes</span><span class="o">.</span><span class="n">launch</span><span class="p">()</span>
 </code></pre></div>
 <ol>

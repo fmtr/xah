@@ -2558,13 +2558,13 @@
 
 
 <span class="k">class</span><span class="w"> </span><span class="nc">Facts</span><span class="p">(</span><span class="n">Command</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">"""List the tools for looking up people."""</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;List the tools for looking up people.&quot;&quot;&quot;</span>
 
-    <span class="n">limit</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="n">Field</span><span class="p">(</span><span class="n">default</span><span class="o">=</span><span class="mi">5</span><span class="p">,</span> <span class="n">ge</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span> <span class="n">description</span><span class="o">=</span><span class="s1">'Maximum number of names to show.'</span><span class="p">)</span>  <span class="c1"># (1)!</span>
+    <span class="n">limit</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="n">Field</span><span class="p">(</span><span class="n">default</span><span class="o">=</span><span class="mi">5</span><span class="p">,</span> <span class="n">ge</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span> <span class="n">description</span><span class="o">=</span><span class="s1">&#39;Maximum number of names to show.&#39;</span><span class="p">)</span>  <span class="c1"># (1)!</span>
 
     <span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">run</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
         <span class="n">names</span> <span class="o">=</span> <span class="p">[</span><span class="n">group</span><span class="o">.</span><span class="n">get_name</span><span class="p">(</span><span class="n">tool</span><span class="p">)</span> <span class="k">for</span> <span class="n">group</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">deps</span><span class="o">.</span><span class="n">toolsets_classes</span> <span class="k">for</span> <span class="n">tool</span> <span class="ow">in</span> <span class="n">group</span><span class="o">.</span><span class="n">Tools</span><span class="p">]</span>
-        <span class="k">return</span> <span class="n">SlashCommandResult</span><span class="p">(</span><span class="n">text</span><span class="o">=</span><span class="s1">', '</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">names</span><span class="p">[:</span><span class="bp">self</span><span class="o">.</span><span class="n">limit</span><span class="p">]))</span>  <span class="c1"># (2)!</span>
+        <span class="k">return</span> <span class="n">SlashCommandResult</span><span class="p">(</span><span class="n">text</span><span class="o">=</span><span class="s1">&#39;, &#39;</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">names</span><span class="p">[:</span><span class="bp">self</span><span class="o">.</span><span class="n">limit</span><span class="p">]))</span>  <span class="c1"># (2)!</span>
 
 
 <span class="k">class</span><span class="w"> </span><span class="nc">FactsWorkshop</span><span class="p">(</span><span class="n">LookupWorkshop</span><span class="p">):</span>
@@ -2573,7 +2573,7 @@
         <span class="k">return</span> <span class="p">[</span><span class="n">Facts</span><span class="p">]</span>
 
 
-<span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s1">'__main__'</span><span class="p">:</span>
+<span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s1">&#39;__main__&#39;</span><span class="p">:</span>
     <span class="n">FactsWorkshop</span><span class="o">.</span><span class="n">launch</span><span class="p">()</span>
 </code></pre></div>
 <ol>
