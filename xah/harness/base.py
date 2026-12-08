@@ -3,7 +3,7 @@ from __future__ import annotations
 import asyncio
 import json
 from functools import cached_property
-from typing import Any, Generic, Self, Sequence, TypeVar, cast
+from typing import TYPE_CHECKING, Any, Generic, Self, Sequence, TypeVar, cast
 from acpremote import TransportOptions, serve_acp
 from cached_classproperty import cached_classproperty
 import corio
@@ -37,6 +37,10 @@ from xah.server.acp.usage import UsageReporterRegistry
 from xah.toolsets.base.common import ToolsetBase
 from xah.toolsets.base.tool import Kinds
 from xah.toolsets.utils.toolset import Utils
+
+if TYPE_CHECKING:
+    from xah.server.acp.server import SessionAgentSource
+
 
 AgentDepsT = TypeVar("AgentDepsT", bound=HarnessAgentDeps)
 DepsT = TypeVar("DepsT", bound=HarnessDeps)
@@ -338,6 +342,17 @@ class Harness(HarnessBase[AgentDepsT], Generic[AgentDepsT]):
 
         return Settings.subclass(paths=cls.paths)
 
+    @ccp
+    def AgentSource(cls) -> type[SessionAgentSource[HarnessDeps]]:
+        """
+
+        Select the ACP session agent source class.
+
+        """
+        from xah.server.acp.server import SessionAgentSource
+
+        return SessionAgentSource
+
     @classmethod
     def launch(cls):
         from xah.harness.base import HarnessAcp
@@ -459,10 +474,8 @@ class HarnessAcp(Harness[DepsT], Generic[DepsT]):
         return ilist(self.Toolsets)
 
     @cached_property
-    def agent_source(self):
-        from xah.server.acp.server import SessionAgentSource
-
-        return SessionAgentSource[HarnessDeps](
+    def agent_source(self) -> SessionAgentSource[HarnessDeps]:
+        return self.AgentSource(
             harness_type=type(self),
             settings=self.settings,
             usage_reporters=self.usage_reporters,
