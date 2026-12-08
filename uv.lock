@@ -741,7 +741,7 @@ wheels = [
 
 [[package]]
 name = "corio"
-version = "2.21.10"
+version = "2.21.12"
 source = { editable = "../corio" }
 dependencies = [
     { name = "cached-classproperty" },
@@ -5852,7 +5852,7 @@ wheels = [
 
 [[package]]
 name = "xah"
-version = "0.1.1a3"
+version = "0.1.1a4"
 source = { editable = "." }
 dependencies = [
     { name = "acpremote" },
