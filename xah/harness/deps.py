@@ -109,10 +109,16 @@ class HarnessDeps(HarnessAgentDeps):
         names = await provider.discover()
         current = self.models.current
         other = [m for m in self.models if not m.model_id.startswith(f'{provider.name}:') or m is current]
+        current_id = current.model_id if current else None
         fresh = [provider.build(name) for name in dict.fromkeys(names)
-                 if f'{provider.name}:{name}' != current.model_id]
+                 if f'{provider.name}:{name}' != current_id]
         self.models[:] = other + fresh
+        if current is None and self.models:
+            self.models.current = self.models[0]
+            self.model = self.models.current.override
         self.on_models_changed()
+        if current is None and self.models.current:
+            self.on_model_selected(self.models.current)
         await self.update_config()
         return len(set(names))
 

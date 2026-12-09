@@ -4,6 +4,7 @@ import asyncio
 import json
 from functools import cached_property
 from typing import TYPE_CHECKING, Any, Generic, Self, Sequence, TypeVar, cast
+from acp.exceptions import RequestError
 from acpremote import TransportOptions, serve_acp
 from cached_classproperty import cached_classproperty
 import corio
@@ -70,15 +71,19 @@ class HarnessModelsProvider:
         del agent
         runtime = self.source.get_runtime(session)
         models = runtime.deps.models
+        current = models.current
         return ModelSelectionState(
             available_models=list(models),
-            current_model_id=models.current.model_id,
+            current_model_id=current.model_id if current else None,
         )
 
     def get_prompt_model_override(self, session, agent, prompt, model_override):
         # ACP's startup catalogue does not include models discovered in this session.
         runtime = self.source.get_runtime(session)
-        return runtime.deps.models.current.override
+        current = runtime.deps.models.current
+        if current is None:
+            raise RequestError.invalid_params({'reason': 'No model is available. Configure a model provider or sign in.'})
+        return current.override
 
     def set_model(self, session, agent, model_id):
         runtime = self.source.get_runtime(session)
@@ -423,7 +428,7 @@ class HarnessAcp(Harness[DepsT], Generic[DepsT]):
             toolsets_classes=self.Toolsets,
             models=self.models,
             providers=self.providers,
-            model=self.models.current.override,
+            model=self.models.current.override if self.models.current else None,
             context_manager=self.context_manager,
         )
 
@@ -445,7 +450,7 @@ class HarnessAcp(Harness[DepsT], Generic[DepsT]):
     @cached_property
     def agent(self) -> Agent[HarnessDeps, str]:
         agent = Agent[HarnessDeps, str](
-            model=self.deps.models.current.override,
+            model=self.deps.model,
             output_type=self.output,
             deps_type=self.deps_type,
             toolsets=[self.deps_type.get_toolset],
