@@ -290,8 +290,17 @@ class Harness(HarnessBase[AgentDepsT], Generic[AgentDepsT]):
         return [OpenAI]
 
     @cached_property
-    def providers(self):
+    def declared_providers(self):
         return ilist(provider(settings=self.settings) for provider in self.Providers)
+
+    @cached_property
+    def providers(self):
+        return ilist(provider for provider in self.declared_providers if provider.is_available)
+
+    @cached_property
+    def command_types(self):
+        unavailable = {provider.Command for provider in self.declared_providers if not provider.is_available}
+        return ilist(command for command in self.Commands if command not in unavailable)
 
     @property
     def stock_models(self):
@@ -498,7 +507,7 @@ class HarnessAcp(Harness[DepsT], Generic[DepsT]):
             approval_bridge=self.approval_bridge,
             slash_command_provider=CommandsProvider(
                 agent_source=self.agent_source,
-                command_types=self.Commands,
+                command_types=self.command_types,
             ),
             capability_bridges=self.bridges,
             config_options_provider=self.config_options_provider,

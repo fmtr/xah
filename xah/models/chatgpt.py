@@ -8,7 +8,7 @@ from pydantic_settings import CliSubCommand
 
 from xah.auth import AuthTarget
 from xah.commands.providers import Auth, ProviderCommand
-from xah.models import OpenAI
+from xah.models.openai import OpenAICompatible
 
 
 class ChatGPTCommand(ProviderCommand):
@@ -50,7 +50,7 @@ class ChatGPTAuth(AuthTarget):
         return f'Connected. {count} ChatGPT models available in the picker.'
 
 
-class ChatGPT(OpenAI):
+class ChatGPT(OpenAICompatible):
     Command = ChatGPTCommand
     name = 'chatgpt'
     seeds = ()
@@ -59,8 +59,8 @@ class ChatGPT(OpenAI):
     @cached_property
     def login_options(self):
         return {
-            'port': self.settings.chatgpt.callback_port or 0,
-            'timeout': self.settings.chatgpt.callback_timeout,
+            'port': self.settings.providers.chatgpt.callback_port or 0,
+            'timeout': self.settings.providers.chatgpt.callback_timeout,
         }
 
     @cached_property
@@ -69,7 +69,7 @@ class ChatGPT(OpenAI):
 
     @cached_property
     def credentials_path(self):
-        return self.settings.path.home / self.settings.chatgpt.credentials_path
+        return self.settings.path.home / self.settings.providers.chatgpt.credentials_path
 
     async def access_token(self):
         credentials = await asyncio.to_thread(chatgpt_auth.Credentials.load, path=self.credentials_path)

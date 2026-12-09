@@ -26,6 +26,13 @@ custom harness can enable the toolsets it needs through its `Toolsets` definitio
   duration.
 - **Web** — Search and research the web.
 
+## Home Assistant and Trello
+
+Custom harnesses can register `HomeAssistant` from `xah.toolsets.ha.toolset`
+or `Trello` from `xah.toolsets.trello.toolset`. Neither is registered by the
+stock harness. Configure the service URL and credentials in [Settings](settings.md).
+Both tools accept API paths relative to the configured URL.
+
 ## Python code navigation
 
 Select a `project` relative to the working directory, or omit it to use that

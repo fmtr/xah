@@ -5,13 +5,15 @@ from typing import ClassVar, Self
 
 from acpremote import TransportOptions
 from cached_classproperty import cached_classproperty
-from pydantic import SecretStr
+from pydantic import NonNegativeInt, SecretStr
 from pydantic_settings import CliSubCommand
 
 from corio import Path, PackagePaths, dm, env, sets
 from corio.logs import logger
 
 from xah.paths import paths
+from xah.toolsets.ha.settings import HomeAssistant
+from xah.toolsets.trello.settings import Trello
 
 
 class PathAgent(dm.Base):
@@ -55,8 +57,13 @@ class Acp(sets.SubCommand):
 
 
 
-class Ai(sets.SubCommand):
-    token: SecretStr | None = None
+class Connection(dm.Base):
+    retries: NonNegativeInt = 0
+
+
+class OpenAI(dm.Base):
+    api_key: SecretStr | None = None
+    base_url: str | None = None
 
 
 class ChatGPT(sets.Base):
@@ -67,11 +74,18 @@ class ChatGPT(sets.Base):
     credentials_path: Path = Path("chatgpt/credentials.json")
 
 
+class Providers(dm.Base):
+    connection: Connection = Connection()
+    openai: OpenAI = OpenAI()
+    chatgpt: ChatGPT = ChatGPT()
+
+
 class Settings(sets.Base, cli_parse_args=True):
     paths = paths
     acp: CliSubCommand[Acp]
-    ai: Ai = Ai()
-    chatgpt: ChatGPT = ChatGPT()
+    providers: Providers = Providers()
+    ha: HomeAssistant = HomeAssistant()
+    trello: Trello = Trello()
     path: PathAgent = PathAgent()
     port: int|None = None
     host: str='localhost'

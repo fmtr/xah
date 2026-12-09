@@ -2,6 +2,10 @@ import asyncio
 from types import SimpleNamespace
 
 import pytest
+from httpcore2 import ConnectError
+from httpcore2._backends.auto import AutoBackend
+from openai import APIConnectionError
+from pydantic import ValidationError
 
 from xah.auth import AuthTarget
 from xah.caps.context import AgentSummaryContextManager
@@ -13,7 +17,7 @@ from pydantic_ai.models.test import TestModel
 from xah.harness.deps import HarnessDeps
 from xah.models import CatalogueModel, OpenAI
 from xah.models.chatgpt import ChatGPT as ChatGPTProvider
-from xah.settings import ChatGPT, PathAgent, Settings
+from xah.settings import ChatGPT, Connection, PathAgent, Providers, Settings
 
 
 def test_chatgpt_provider_uses_configured_auth_settings(tmp_path):
@@ -21,11 +25,11 @@ def test_chatgpt_provider_uses_configured_auth_settings(tmp_path):
     settings = Settings(
         _cli_parse_args=False,
         path=PathAgent(home=home),
-        chatgpt=ChatGPT(
+        providers=Providers(chatgpt=ChatGPT(
             callback_port=4123,
             callback_timeout=67,
             credentials_path=Path("private/session.data"),
-        ),
+        )),
     )
     provider = ChatGPTProvider(settings=settings)
 
@@ -33,26 +37,64 @@ def test_chatgpt_provider_uses_configured_auth_settings(tmp_path):
     assert provider.login_options == {"port": 4123, "timeout": 67}
 
 
-def test_catalogue_distinguishes_providers_without_changing_wire_name(monkeypatch):
-    monkeypatch.setenv('OPENAI_API_KEY', 'synthetic')
+@pytest.mark.asyncio
+@pytest.mark.parametrize('retries', [0, 2])
+@pytest.mark.parametrize('provider_type', [OpenAI, ChatGPTProvider])
+async def test_model_backend_retries_failed_connections(monkeypatch, tmp_path, retries, provider_type):
+    attempts = []
+
+    async def refuse_connection(self, host, port, **kwargs):
+        attempts.append(host)
+        raise ConnectError('synthetic connection failure')
+
+    async def skip_backoff(self, seconds):
+        pass
+
+    monkeypatch.setattr(AutoBackend, 'connect_tcp', refuse_connection)
+    monkeypatch.setattr(AutoBackend, 'sleep', skip_backoff)
+    monkeypatch.setenv('XAH__PROVIDERS__OPENAI__API_KEY', 'synthetic')
+    monkeypatch.setenv('XAH__PROVIDERS__OPENAI__BASE_URL', 'https://models.invalid/v1')
+    monkeypatch.setenv('NO_PROXY', 'models.invalid')
+    settings = Settings(_cli_parse_args=False, path=PathAgent(home=Path(tmp_path)), providers={'connection': {'retries': retries}})
+    provider = provider_type(settings=settings)
+    options = {'api_key': 'synthetic', 'max_retries': 0}
+    if provider_type is ChatGPTProvider:
+        options['base_url'] = 'https://models.invalid/v1'
+    async with provider.backend.client.with_options(**options) as client:
+        with pytest.raises(APIConnectionError):
+            await client.models.list()
+
+    assert attempts == ['models.invalid'] * (1 + retries)
+
+
+def test_connection_retries_default_to_zero_and_reject_negative_values():
+    assert Connection().retries == 0
+    with pytest.raises(ValidationError):
+        Connection(retries=-1)
+
+
+def test_catalogue_distinguishes_providers_without_changing_wire_name(monkeypatch, tmp_path):
+    monkeypatch.setenv('XAH__PROVIDERS__OPENAI__API_KEY', 'synthetic')
+    settings = Settings(_cli_parse_args=False, path=PathAgent(home=Path(tmp_path)))
 
     class Alternate(OpenAI):
         name = 'alternate'
 
-    entries = [provider(settings=None).build('shared') for provider in (OpenAI, Alternate)]
+    entries = [provider(settings=settings).build('shared') for provider in (OpenAI, Alternate)]
     assert [entry.name for entry in entries] == ['openai:shared', 'alternate:shared']
     assert all(entry.name == entry.model_id == entry.override.model_id for entry in entries)
     assert all(entry.override.model_name == 'shared' for entry in entries)
 
 
-def test_refresh_preserves_active_model_and_stock_model(monkeypatch):
-    monkeypatch.setenv('OPENAI_API_KEY', 'synthetic')
+def test_refresh_preserves_active_model_and_stock_model(monkeypatch, tmp_path):
+    monkeypatch.setenv('XAH__PROVIDERS__OPENAI__API_KEY', 'synthetic')
 
     class LocalCatalogue(OpenAI):
         async def discover(self):
             return ['second', 'second']
 
-    provider = LocalCatalogue(settings=None)
+    settings = Settings(_cli_parse_args=False, path=PathAgent(home=Path(tmp_path)))
+    provider = LocalCatalogue(settings=settings)
     active = provider.build('first')
     stock = TestModel()
     wrapped = CatalogueModel.from_model(stock)

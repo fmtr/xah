@@ -1,5 +1,6 @@
 from functools import cached_property
 
+import httpx2
 from pydantic_ai import ModelSettings
 from pydantic_ai.models.openai import OpenAIChatModel, OpenAIResponsesModel
 from pydantic_ai.providers.openai import OpenAIProvider
@@ -30,10 +31,7 @@ class CatalogueBackend(OpenAIProvider):
         return self.catalogue_name
 
 
-class OpenAI(Provider):
-    Command = OpenAICommand
-    name = 'openai'
-    seeds = ('gpt-6-luna',)
+class OpenAICompatible(Provider):
     model_type = OpenAIResponsesModel
     model_settings = ModelSettings(openai_reasoning_summary='detailed')
     compaction_threshold = 2 / 3
@@ -43,8 +41,12 @@ class OpenAI(Provider):
         return {}
 
     @cached_property
-    def backend(self):
-        return CatalogueBackend(self.name, **self.client_options)
+    def backend(self) -> CatalogueBackend:
+        options = dict(self.client_options)
+        retries = self.settings.providers.connection.retries
+        if retries and 'http_client' not in options:
+            options['http_client'] = httpx2.AsyncClient(transport=httpx2.AsyncHTTPTransport(retries=retries))
+        return CatalogueBackend(self.name, **options)
 
     @cached_property
     def context_windows(self) -> dict[str, int]:
@@ -68,7 +70,23 @@ class OpenAI(Provider):
         return names
 
 
-class Strata(OpenAI):
+class OpenAI(OpenAICompatible):
+    Command = OpenAICommand
+    name = 'openai'
+    seeds = ('gpt-6-luna',)
+
+    @property
+    def is_available(self) -> bool:
+        return bool(self.settings.providers.openai.api_key or self.settings.providers.openai.base_url)
+
+    @cached_property
+    def client_options(self):
+        settings = self.settings.providers.openai
+        api_key = settings.api_key.get_secret_value() if settings.api_key else 'api-key-not-set'
+        return {'api_key': api_key, 'base_url': settings.base_url or 'https://api.openai.com/v1'}
+
+
+class Strata(OpenAICompatible):
     Command = StrataCommand
     name = 'strata'
     # Strata's /v1/models does not advertise reasoning levels. Deployments

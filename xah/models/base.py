@@ -25,6 +25,10 @@ class Provider:
     name: ClassVar[str]
     seeds: ClassVar[tuple[str, ...]] = ()
 
+    @property
+    def is_available(self) -> bool:
+        return True
+
     def thinking_option(self, name):
         return None
 

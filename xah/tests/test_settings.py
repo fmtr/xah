@@ -7,7 +7,7 @@ from corio import Path, sets
 
 import xah.settings as settings_module
 from xah.paths import paths
-from xah.settings import Acp, Ai, ChatGPT, PathAgent, Settings
+from xah.settings import Acp, ChatGPT, PathAgent, Providers, Settings
 
 
 def test_path_defaults_and_directories(tmp_path):
@@ -51,23 +51,19 @@ def test_chatgpt_settings_are_configurable(tmp_path):
     settings = Settings(
         _cli_parse_args=False,
         path=PathAgent(home=home),
-        chatgpt=ChatGPT(
+        providers=Providers(chatgpt=ChatGPT(
             callback_port=4123,
             callback_timeout=67,
             credentials_path=credentials_path,
-        ),
+        )),
     )
-    assert settings.chatgpt.callback_port == 4123
-    assert settings.chatgpt.callback_timeout == 67
-    assert settings.chatgpt.credentials_path == credentials_path
+    assert settings.providers.chatgpt.callback_port == 4123
+    assert settings.providers.chatgpt.callback_timeout == 67
+    assert settings.providers.chatgpt.credentials_path == credentials_path
 
 
 def test_acp_implements_corio_subcommand_contract():
     assert issubclass(Acp, sets.SubCommand)
-
-
-def test_ai_implements_corio_subcommand_contract():
-    assert issubclass(Ai, sets.SubCommand)
 
 
 def test_settings_uses_xah_paths_and_environment_prefix():
@@ -91,13 +87,14 @@ def test_stacktrace_privacy_can_be_set_from_the_environment(monkeypatch):
     assert settings.is_stacktrace_private_default is False
 
 
-def test_ai_token_is_loaded_from_the_environment(monkeypatch):
-    monkeypatch.setenv("XAH__AI__TOKEN", "test-token")
+def test_provider_settings_are_loaded_from_the_environment(monkeypatch):
+    monkeypatch.setenv("XAH__PROVIDERS__OPENAI__API_KEY", "test-token")
+    monkeypatch.setenv("XAH__PROVIDERS__CONNECTION__RETRIES", "3")
     settings = Settings(_cli_parse_args=False)
 
-    assert isinstance(settings.ai, Ai)
-    assert settings.ai.token.get_secret_value() == "test-token"
-    assert str(settings.ai.token) == "**********"
+    assert settings.providers.openai.api_key.get_secret_value() == "test-token"
+    assert str(settings.providers.openai.api_key) == "**********"
+    assert settings.providers.connection.retries == 3
 
 
 def test_settings_path_annotation_does_not_emit_arbitrary_type_warning():
