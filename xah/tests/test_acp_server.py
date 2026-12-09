@@ -1,22 +1,28 @@
 import asyncio
 import sys
 from functools import cached_property
-from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
 
+import chatgpt_auth
+import httpx
+import pytest
+from corio import Path
 from pydantic_acp import MemorySessionStore
 from pydantic_ai.messages import ToolCallPart
+from pydantic_ai.models.test import TestModel
 from pydantic_ai.tools import DeferredToolRequests, ToolDenied
 
 from xah.class_collections import classes
 from xah.harness.base import HarnessAcp
+from xah.models.chatgpt import ChatGPT
 from xah.server.acp.server import (
     ApprovalBridgeMetadata,
     PermissionRequestContextMetadata,
     PermissionToolCallBuilderMetadata,
 )
 from xah.server.acp.usage import UsageReporterRegistry
+from xah.settings import PathAgent, Settings
 from xah.toolsets.base.tool import Messages, Tool, Validation
 from xah.toolsets.base.toolset import Toolset
 
@@ -122,6 +128,72 @@ def test_denial_returns_decline_diagnostic_to_model():
     assert isinstance(result, ToolDenied)
     assert diagnostic in result.message
     assert toolsets.declined == ["call-1"]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize('connected, fails', [(True, False), (True, True), (False, False)])
+async def test_acp_session_requires_signed_in_provider_catalogue(tmp_path, monkeypatch, connected, fails):
+    settings = Settings(_cli_parse_args=False, path=PathAgent(home=Path(tmp_path)))
+    discovery_started = asyncio.Event()
+    release_discovery = asyncio.Event()
+
+    async def discover(self):
+        assert connected
+        discovery_started.set()
+        await release_discovery.wait()
+        if fails:
+            raise httpx.ConnectError('synthetic connection failure')
+        return ['first', 'preferred']
+
+    class TestHarness(HarnessAcp):
+        @classes
+        def Providers(cls):
+            return [ChatGPT]
+
+        @cached_property
+        def settings(self):
+            return settings
+
+        @cached_property
+        def session_store(self):
+            return MemorySessionStore()
+
+        @property
+        def stock_models(self):
+            return (TestModel(),)
+
+    monkeypatch.setattr(chatgpt_auth, 'status', lambda path: SimpleNamespace(connected=connected))
+    monkeypatch.setattr(ChatGPT, 'discover', discover)
+    agent = TestHarness(usage_reporters=UsageReporterRegistry()).acp_agent
+    await agent.initialize(protocol_version=1)
+
+    async with asyncio.TaskGroup() as tasks:
+        async def start_session():
+            if fails:
+                with pytest.raises(httpx.ConnectError):
+                    await agent.new_session(cwd=str(tmp_path), mcp_servers=[])
+                return
+            return await agent.new_session(cwd=str(tmp_path), mcp_servers=[])
+
+        started = tasks.create_task(start_session())
+        if connected:
+            await asyncio.wait_for(discovery_started.wait(), 2)
+            assert not started.done()
+            release_discovery.set()
+
+    if fails:
+        return
+    response = started.result()
+    picker = next(option for option in response.config_options if option.id == 'model')
+    assert {choice.value for choice in picker.options} == (
+        {'test:test', 'chatgpt:first', 'chatgpt:preferred'} if connected else {'test:test'}
+    )
+    if connected:
+        updated = await agent.set_config_option(
+            session_id=response.session_id, config_id='model', value='chatgpt:preferred',
+        )
+        picker = next(option for option in updated.config_options if option.id == 'model')
+        assert picker.current_value == 'chatgpt:preferred'
 
 
 def test_sessionless_acp_agent_routes_declines_to_session_toolsets(tmp_path):

@@ -206,9 +206,10 @@ class SessionAgentSource(ilist[HarnessAcp[DepsT]], Generic[DepsT]):
 
     async def get_agent(self, session: AcpSessionContext) -> Agent[DepsT, str]:
         runtime = self.get_runtime(session)
+        # The first session response must include the models clients can restore defaults for.
+        await runtime.provider_startup
         if self.publish_config is not None:
             runtime.deps._config_update = partial(self.publish_config, session, runtime.agent)
-        runtime.provider_startup  # Schedule discovery once, without delaying the session.
         return runtime.agent
 
     async def get_deps(

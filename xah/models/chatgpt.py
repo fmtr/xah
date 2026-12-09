@@ -80,13 +80,8 @@ class ChatGPT(OpenAICompatible):
         return {'api_key': self.access_token}
 
     async def startup(self, deps):
-        from corio.logs import logger
-
-        try:
-            if await self.Auth.connected():
-                await deps.refresh_models(self)
-        except (chatgpt_auth.ChatGPTAuthError, httpx.HTTPError) as error:
-            logger.warning(f'ChatGPT startup discovery skipped: {type(error).__name__}')
+        if await self.Auth.connected():
+            await deps.refresh_models(self)
 
     async def discover(self):
         token = await self.access_token()
