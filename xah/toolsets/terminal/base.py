@@ -214,6 +214,7 @@ class TerminalToolBase(Tool):
 class TerminalTool(TerminalToolBase):
     """Run a DSL subprocess expression as a managed background terminal."""
 
+    TERMINAL_CLASS: ClassVar[type[Terminal]] = Terminal
     QUICK_COMPLETION_TIMEOUT: ClassVar[int] = 5
     EXTERNALIZE_OUTPUT: ClassVar[bool] = False
     timeout: int | None = Field(default=None, description="Maximum execution time in seconds; None means no timeout.")
@@ -260,7 +261,7 @@ class TerminalTool(TerminalToolBase):
         return directory / f"{executable_name}-{self.terminal_id}.log"
 
     async def run(self) -> TerminalOutput:
-        terminal = Terminal(
+        terminal = self.TERMINAL_CLASS(
             id=self.terminal_id,
             expression=self.expression,
             timeout=self.timeout,

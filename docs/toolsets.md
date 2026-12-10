@@ -24,7 +24,28 @@ custom harness can enable the toolsets it needs through its `Toolsets` definitio
 - **Todo** — Manage a todo list and its task statuses.
 - **Utils** — General-purpose utilities, including pausing execution for a fixed
   duration.
-- **Web** — Search and research the web.
+- **Web** — Research the web, make HTTP requests, and connect to WebSocket services.
+
+## WebSocket sessions
+
+The Web toolset uses [websocat](https://github.com/vi/websocat) from the
+harness host's `PATH` for outbound WebSocket sessions.
+
+1. Call `Web-WebSocket` with a `ws://` or `wss://` URL and optional HTTP
+   handshake `headers`. Leave `timeout` unset unless the client should stop
+   after a fixed number of seconds.
+2. Pass the returned `terminal_id` to `Web-WebSocketSend`. Use a single-line
+   string for plain text or an object or array for compact JSON. Websocat
+   handles empty, multiline, or oversized inputs; arbitrary text is not
+   guaranteed to map to one message. If mixing in `Terminals-Send`, leave the
+   input at a line boundary before switching back.
+3. Check `Terminals-Status` for a short transcript tail, or read the terminal
+   log with the Files tools. Use `Terminals-Kill` to stop the client. A running
+   process does not confirm the handshake, and a successful write does not
+   confirm that the peer received it.
+
+URLs and header values can appear in process arguments and tool output. The
+opener does not provide secret handling.
 
 ## Home Assistant and Trello
 

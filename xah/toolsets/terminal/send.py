@@ -15,8 +15,11 @@ class SendOutput(TerminalOutput):
 
     @property
     def agent(self) -> str:
-        sent_input = f"Sent input with ID {self.input_id} to terminal {self.terminal.id}."
-        return strings.trim(sent_input, self.message)
+        return strings.trim(self.receipt, self.message)
+
+    @property
+    def receipt(self) -> str:
+        return f"Sent input with ID {self.input_id} to terminal {self.terminal.id}."
 
 
 class Input(InputBase):
@@ -43,8 +46,20 @@ class Input(InputBase):
         return [self.content_block(self.code_block(text, language="text"))]
 
 
-class Send(Input, TerminalManagementTool):
-    """Send text to a running managed terminal's standard input."""
+class SendBase(TerminalManagementTool):
+    """
+
+    Write input to a managed terminal and log it with a call ID.
+
+    """
+
+    @property
+    def wire_text(self) -> str:
+        raise NotImplementedError
+
+    @property
+    def append_newline(self) -> bool:
+        return True
 
     @classes
     def Validators(cls):
@@ -68,14 +83,31 @@ class Send(Input, TerminalManagementTool):
 
     async def run(self) -> SendOutput:
         package_name = self.ctx.deps.settings.paths.name.upper()
-        log = f"\n[{package_name} INPUT {self.input_id}] {self.text}\n"
+        text = self.wire_text
+        log = f"\n[{package_name} INPUT {self.input_id}] {text}\n"
         terminal_input = TerminalInput(
-            raw=self.text,
+            raw=text,
             log=log,
-            newline=self.newline,
+            newline=self.append_newline,
         )
         await self.terminal.send(terminal_input)
         return self.output
+
+
+class Send(Input, SendBase):
+    """
+
+    Send text to a running managed terminal's standard input.
+
+    """
+
+    @property
+    def wire_text(self) -> str:
+        return self.text
+
+    @property
+    def append_newline(self) -> bool:
+        return self.newline
 
 
 class RunningTerminal(ExistingTerminal):

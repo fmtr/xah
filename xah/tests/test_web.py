@@ -12,6 +12,8 @@ from xah.toolsets.web.research import HarnessResearch, Research
 from xah.toolsets.web.request import Method, Request, Response
 from xah.toolsets.web.search import Search
 from xah.toolsets.web.toolset import Web
+from xah.toolsets.web.websocket import WebSocket
+from xah.toolsets.web.websocket_send import WebSocketSend
 
 
 @pytest.fixture
@@ -57,8 +59,8 @@ def test_web_provides_tavily_client():
     assert isinstance(Web().client, AsyncTavilyClient)
 
 
-def test_web_exposes_fetch_research_and_request():
-    assert Web.Tools == [Fetch, Research, Request]
+def test_web_exposes_fetch_research_request_and_websocket_tools():
+    assert Web.Tools == [Fetch, Research, Request, WebSocket, WebSocketSend]
 
 
 def test_request_methods_preserve_uppercase_values():
