@@ -13,7 +13,6 @@ from corio.shell import ex
 from xah.toolsets.base.tool import ValidationAbort
 from xah.toolsets.terminal.base import TerminalOutput
 from xah.toolsets.terminal.kill import Kill
-from xah.toolsets.terminal.send import Send
 from xah.toolsets.terminal.status import Status
 from xah.toolsets.terminal.terminal import Terminal, TerminalStatus
 from xah.toolsets.terminal.toolset import Terminals
@@ -37,18 +36,6 @@ def ctx(tmp_path):
         toolsets=SimpleNamespace(all=SimpleNamespace(cls={Terminals: terminal_store})),
     )
     return SimpleNamespace(deps=deps, tool_call_id="sample-call")
-
-
-@pytest.mark.asyncio
-async def test_websocket_instructions_resolve_registered_tool_names(ctx):
-    class CustomWeb(Web):
-        ID = "CustomWeb"
-
-    toolset = CustomWeb()
-    instructions = await toolset.get_instructions(ctx)
-    for owner, tools in ((toolset, (WebSocket, WebSocketSend)), (Terminals, (Status, Kill, Send))):
-        for tool in tools:
-            assert f"`{owner.get_name(tool)}`" in instructions[0].content
 
 
 def test_websocket_open_args_and_projection(ctx):
@@ -191,15 +178,25 @@ async def test_websocket_round_trip_uses_terminal_transport(ctx, monkeypatch):
     monkeypatch.setattr(WebSocket, "activate_async_tools", lambda self: None)
     monkeypatch.setattr(WebSocket, "notify", lambda self: None)
     monkeypatch.setattr(WebSocket, "cwd", ctx.deps.cwd_default)
+    class CustomWeb(Web):
+        ID = "CustomWeb"
+
+    feedback = []
+    ctx.enqueue = feedback.append
     async with serve(handler, "127.0.0.1", 0) as server:
         port = server.sockets[0].getsockname()[1]
         tool = WebSocket.model_construct(
-            ctx=ctx, url=f"ws://127.0.0.1:{port}/", headers={"X-Sample": "test value"},
+            ctx=ctx, toolset=CustomWeb(), url=f"ws://127.0.0.1:{port}/",
+            headers={"X-Sample": "test value"},
         )
         opened = await tool.run()
         terminal = opened.terminal
         try:
             assert isinstance(terminal, WebSocketTerminal)
+            assert len(feedback) == 1
+            assert CustomWeb.get_name(WebSocketSend) in feedback[0].content
+            assert Terminals.get_name(Status) in feedback[0].content
+            assert Terminals.get_name(Kill) in feedback[0].content
             sender = WebSocketSend.model_construct(ctx=ctx, terminal_id=terminal.id, message={"text": "a\nb"})
             validator = RunningWebSocket.model_construct(ctx=ctx, terminal_id=terminal.id)
             await validator.validate()

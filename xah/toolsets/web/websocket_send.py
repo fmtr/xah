@@ -80,6 +80,8 @@ class WebSocketSend(Input, WebSocketSendBase):
 
     Write a message to a running WebSocket client, without waiting for peer
     acknowledgement. Websocat handles empty, multiline, or oversized text.
+    If you also write directly to the terminal, leave stdin at a line boundary
+    before using this tool.
 
     """
 

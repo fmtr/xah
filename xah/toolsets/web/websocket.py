@@ -6,12 +6,16 @@ from pydantic import Field
 from pydantic.networks import AnyUrl, UrlConstraints
 from pydantic_ai import ToolFailed
 
+from corio import strings
 from corio.shell import arg, ex
 from corio.shell.dsl.expression import Expression
 from xah.toolsets.base.input import Input as InputBase
 from xah.toolsets.base.projection.base import ProjectionContent
 from xah.toolsets.terminal.base import TerminalOutput, TerminalTool
-from xah.toolsets.terminal.terminal import Terminal
+from xah.toolsets.terminal.kill import Kill
+from xah.toolsets.terminal.status import Status
+from xah.toolsets.terminal.terminal import Terminal, TerminalStatus
+from xah.toolsets.terminal.toolset import Terminals
 
 
 class WebSocketTerminal(Terminal):
@@ -83,9 +87,25 @@ class WebSocket(Input, WebSocketOpenBase):
     """
 
     Start an outbound WebSocket client as a managed terminal. A running process
-    does not confirm handshake success.
+    does not confirm handshake success. Inspect incoming messages in the terminal
+    transcript and stop the client with the terminal management tools.
 
     """
+
+    async def run(self) -> TerminalOutput:
+        from xah.toolsets.web.websocket_send import WebSocketSend
+
+        output = await super().run()
+        if output.terminal.status == TerminalStatus.RUNNING:
+            send_name = self.toolset.get_name(WebSocketSend)
+            status_name = Terminals.get_name(Status)
+            kill_name = Terminals.get_name(Kill)
+            message = strings.trim(f"""
+                Use `{send_name}` to send messages and `{status_name}` to inspect the transcript.
+                Stop the client with `{kill_name}`.
+            """)
+            self.feedback(message)
+        return output
 
     @property
     def connection_url(self) -> str:
