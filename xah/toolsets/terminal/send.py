@@ -81,13 +81,16 @@ class SendBase(TerminalManagementTool):
             input_id=self.input_id,
         )
 
+    def log_text(self, wire_text: str) -> str:
+        return wire_text
+
     async def run(self) -> SendOutput:
         package_name = self.ctx.deps.settings.paths.name.upper()
         text = self.wire_text
-        log = f"\n[{package_name} INPUT {self.input_id}] {text}\n"
+        log_text = self.log_text(text)
         terminal_input = TerminalInput(
             raw=text,
-            log=log,
+            log=f"\n[{package_name} INPUT {self.input_id}] {log_text}\n",
             newline=self.append_newline,
         )
         await self.terminal.send(terminal_input)

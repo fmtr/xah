@@ -52,7 +52,14 @@ opener does not provide secret handling.
 Custom harnesses can register `HomeAssistant` from `xah.toolsets.ha.toolset`
 or `Trello` from `xah.toolsets.trello.toolset`. Neither is registered by the
 stock harness. Configure the service URL and credentials in [Settings](settings.md).
-Both tools accept API paths relative to the configured URL.
+Both REST tools accept API paths relative to the configured URL.
+
+For the Home Assistant WebSocket API, open a session with
+`HomeAssistant-WebSocket`. Wait for `auth_required` in the terminal transcript,
+then call `HomeAssistant-Authenticate` with that terminal ID. It sends the
+configured token without including it in the tool preview or outgoing log entry.
+After the server replies `auth_ok`, use the generic WebSocket sender from the
+Web toolset. Include a `type` and an increasing integer `id` in each command.
 
 ## Python code navigation
 
