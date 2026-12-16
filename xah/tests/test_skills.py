@@ -75,9 +75,8 @@ async def test_skills_instructions_and_load_output(skills_environment):
         toolset=toolset,
         skill_ids=["python/style"],
     ).run()
-    assert output.skill_ids == ["python/style"]
-    assert output.loaded == []
-    assert toolset.skills.id["python/style"].is_loaded
+    assert 'STYLE-BODY-MARKER-61A4' not in output.output
+    assert toolset.loaded_ids == {'python/style'}
 
     instructions = await toolset.get_instructions(ctx)
     assert len(instructions) == 2
@@ -109,12 +108,13 @@ async def test_loaded_skill_duplicates_are_validation_errors(skills_environment)
 
     assert "python/style" in str(error.value)
 
-    assert toolset.skills.id["python/style"].is_loaded
-    assert not toolset.skills.id["python/tests"].is_loaded
+    assert toolset.loaded_ids == {'python/style'}
 
-    output = await Load(ctx=ctx, toolset=toolset, skill_ids=["python/tests"]).run()
-    assert output.skill_ids == ["python/tests"]
-    assert toolset.skills.id["python/tests"].is_loaded
+    await Load(ctx=ctx, toolset=toolset, skill_ids=['python/tests']).run()
+    assert toolset.loaded_ids == {'python/style', 'python/tests'}
+    loaded, = await toolset.get_instructions(ctx)
+    assert 'TEST-BODY-MARKER-92BC' in loaded.content
+    assert 'STYLE-BODY-MARKER-61A4' in loaded.content
 
 
 @pytest.mark.asyncio
