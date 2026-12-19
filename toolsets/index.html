@@ -21,7 +21,7 @@
       
       
       <link rel="icon" href="../assets/images/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.7.7">
     
     
       
@@ -29,7 +29,7 @@
       
     
     
-      <link rel="stylesheet" href="../assets/stylesheets/main.57a0d79d.min.css">
+      <link rel="stylesheet" href="../assets/stylesheets/main.ec1eaa64.min.css">
       
       
 
@@ -454,6 +454,39 @@
     <span class="md-ellipsis">
       
         Toolsets
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#keeping-instructions-stable" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Keeping instructions stable
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#websocket-sessions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        WebSocket sessions
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#home-assistant-and-trello" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Home Assistant and Trello
       
     </span>
   </a>
@@ -2614,6 +2647,39 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#keeping-instructions-stable" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Keeping instructions stable
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#websocket-sessions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        WebSocket sessions
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#home-assistant-and-trello" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Home Assistant and Trello
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#python-code-navigation" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2688,10 +2754,43 @@ custom harness can enable the toolsets it needs through its <code>Toolsets</code
 <li><strong>Subagent</strong> — Delegate tasks to subagents.</li>
 <li><strong>Terminals</strong> — Start and manage background shell commands.</li>
 <li><strong>Todo</strong> — Manage a todo list and its task statuses.</li>
-<li><strong>Utils</strong> — General-purpose utilities, including pausing execution for a fixed
-  duration.</li>
-<li><strong>Web</strong> — Search and research the web.</li>
+<li><strong>Utils</strong> — Check the local date, time and time zone with <code>Utils-Time</code>, or pause with <code>Utils-Sleep</code>.</li>
+<li><strong>Web</strong> — Research the web, make HTTP requests, and connect to WebSocket services.</li>
 </ul>
+<h2 id="keeping-instructions-stable">Keeping instructions stable</h2>
+<p>The harness appends the working directory and read and write roots to conversation history. When a root changes, the next request includes a complete replacement snapshot. The latest notification supersedes earlier ones. This changes how the model learns about permissions, not how tools enforce them.</p>
+<p>Keep changing state in tool results so providers can reuse a matching prompt prefix. Use <code>Todo-Read</code> for the current task list and <code>Terminals-Status</code> without an ID for terminal statuses. <code>Skills-Load</code> returns the selected texts without changing the catalogue of summaries. Activating a toolset still changes the tools sent to the model and can interrupt cache reuse.</p>
+<p>After compaction, the handoff points to <code>Todo-Read</code> if tasks exist and lists previously loaded skill IDs. Reload any guidance you still need with <code>Skills-Load</code>. Active tools remain available.</p>
+<h2 id="websocket-sessions">WebSocket sessions</h2>
+<p>The Web toolset uses <a href="https://github.com/vi/websocat">websocat</a> from the
+harness host's <code>PATH</code> for outbound WebSocket sessions.</p>
+<ol>
+<li>Call <code>Web-WebSocket</code> with a <code>ws://</code> or <code>wss://</code> URL and optional HTTP
+   handshake <code>headers</code>. Leave <code>timeout</code> unset unless the client should stop
+   after a fixed number of seconds.</li>
+<li>Pass the returned <code>terminal_id</code> to <code>Web-WebSocketSend</code>. Use a single-line
+   string for plain text or an object or array for compact JSON. Websocat
+   handles empty, multiline, or oversized inputs; arbitrary text is not
+   guaranteed to map to one message. If mixing in <code>Terminals-Send</code>, leave the
+   input at a line boundary before switching back.</li>
+<li>Check <code>Terminals-Status</code> for a short transcript tail, or read the terminal
+   log with the Files tools. Use <code>Terminals-Kill</code> to stop the client. A running
+   process does not confirm the handshake, and a successful write does not
+   confirm that the peer received it.</li>
+</ol>
+<p>URLs and header values can appear in process arguments and tool output. The
+opener does not provide secret handling.</p>
+<h2 id="home-assistant-and-trello">Home Assistant and Trello</h2>
+<p>Custom harnesses can register <code>HomeAssistant</code> from <code>xah.toolsets.ha.toolset</code>
+or <code>Trello</code> from <code>xah.toolsets.trello.toolset</code>. Neither is registered by the
+stock harness. Configure the service URL and credentials in <a href="../settings/">Settings</a>.
+Both REST tools accept API paths relative to the configured URL.</p>
+<p>For the Home Assistant WebSocket API, open a session with
+<code>HomeAssistant-WebSocket</code>. Wait for <code>auth_required</code> in the terminal transcript,
+then call <code>HomeAssistant-Authenticate</code> with that terminal ID. It sends the
+configured token without including it in the tool preview or outgoing log entry.
+After the server replies <code>auth_ok</code>, use the generic WebSocket sender from the
+Web toolset. Include a <code>type</code> and an increasing integer <code>id</code> in each command.</p>
 <h2 id="python-code-navigation">Python code navigation</h2>
 <p>Select a <code>project</code> relative to the working directory, or omit it to use that
 directory. The tools use the project's existing <code>.venv</code>; Jedi is installed
@@ -2804,10 +2903,10 @@ search the complete output log.</p>
     
       
       
-      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["navigation.indexes", "content.code.annotate", "content.code.copy"], "search": "../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"provider": "mike"}}</script>
+      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["navigation.indexes", "content.code.annotate", "content.code.copy"], "search": "../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"provider": "mike"}}</script>
     
     
-      <script src="../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      <script src="../assets/javascripts/bundle.d7400e89.min.js"></script>
       
     
   </body>

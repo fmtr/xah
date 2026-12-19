@@ -21,7 +21,7 @@
       
       
       <link rel="icon" href="../assets/images/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.7.7">
     
     
       
@@ -29,7 +29,7 @@
       
     
     
-      <link rel="stylesheet" href="../assets/stylesheets/main.57a0d79d.min.css">
+      <link rel="stylesheet" href="../assets/stylesheets/main.ec1eaa64.min.css">
       
       
 
@@ -2545,6 +2545,14 @@
 </thead>
 <tbody>
 <tr>
+<td><code>ha.url</code>, <code>ha.token</code></td>
+<td>Home Assistant base URL and bearer token. Set <code>XAH__HA__URL</code> and <code>XAH__HA__TOKEN</code>.</td>
+</tr>
+<tr>
+<td><code>trello.url</code>, <code>trello.key</code>, <code>trello.token</code></td>
+<td>Trello base URL and credentials. Set <code>XAH__TRELLO__KEY</code> and <code>XAH__TRELLO__TOKEN</code>. Set <code>XAH__TRELLO__URL</code> to override <code>https://api.trello.com</code>.</td>
+</tr>
+<tr>
 <td><code>host</code>, <code>port</code></td>
 <td>The address the server listens on.</td>
 </tr>
@@ -2557,11 +2565,19 @@
 <td>The <code>xah</code> data directory, <code>~/.xah</code> by default. See <a href="../paths/">Paths, instructions, and skills</a> for the directory layout.</td>
 </tr>
 <tr>
-<td><code>chatgpt.credentials_path</code></td>
+<td><code>providers.connection.retries</code></td>
+<td>Extra attempts after a connection error or connect timeout in the OpenAI-compatible model backend. Defaults to <code>0</code>; set <code>XAH__PROVIDERS__CONNECTION__RETRIES=3</code> to add three attempts per SDK request attempt. This does not change SDK retries or ChatGPT’s separate model discovery client.</td>
+</tr>
+<tr>
+<td><code>providers.openai.api_key</code>, <code>providers.openai.base_url</code></td>
+<td>Configure the OpenAI provider. Set <code>XAH__PROVIDERS__OPENAI__API_KEY</code> for the public API or <code>XAH__PROVIDERS__OPENAI__BASE_URL</code> for an OpenAI-compatible endpoint. The provider is unavailable if neither is set.</td>
+</tr>
+<tr>
+<td><code>providers.chatgpt.credentials_path</code></td>
 <td>Where a ChatGPT-enabled harness stores its sign-in credentials. The default is <code>chatgpt/credentials.json</code> relative to the <code>xah</code> data directory.</td>
 </tr>
 <tr>
-<td><code>chatgpt.callback_port</code>, <code>chatgpt.callback_timeout</code></td>
+<td><code>providers.chatgpt.callback_port</code>, <code>providers.chatgpt.callback_timeout</code></td>
 <td>The browser sign-in callback port and how long to wait for it. By default sign-in picks a free port and waits up to 300 seconds.</td>
 </tr>
 </tbody>
@@ -2619,10 +2635,10 @@
     
       
       
-      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["navigation.indexes", "content.code.annotate", "content.code.copy"], "search": "../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"provider": "mike"}}</script>
+      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["navigation.indexes", "content.code.annotate", "content.code.copy"], "search": "../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"provider": "mike"}}</script>
     
     
-      <script src="../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      <script src="../assets/javascripts/bundle.d7400e89.min.js"></script>
       
     
   </body>

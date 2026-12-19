@@ -21,7 +21,7 @@
       
       
       <link rel="icon" href="../assets/images/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.7.7">
     
     
       
@@ -29,7 +29,7 @@
       
     
     
-      <link rel="stylesheet" href="../assets/stylesheets/main.57a0d79d.min.css">
+      <link rel="stylesheet" href="../assets/stylesheets/main.ec1eaa64.min.css">
       
       
 
@@ -2641,9 +2641,10 @@ xah
 <p>The server listens on <code>localhost:8010</code> by default. Leave it running while you use the client.</p>
 <h2 id="choose-a-provider">Choose a provider</h2>
 <ul>
-<li><strong>OpenAI API:</strong> Set <code>OPENAI_API_KEY</code> in the environment that starts the server. In ACP chat, use <code>/openai models</code> to refresh the available models, then choose one in the model picker.</li>
-<li><strong>ChatGPT:</strong> In a harness that registers the ChatGPT provider, send <code>/chatgpt auth login</code> in ACP chat and follow the browser sign-in link. Use <code>/chatgpt auth status</code> to check the connection. After sign-in, choose a ChatGPT model in the picker. The stock <code>xah</code> launcher currently registers OpenAI only; see <a href="../tutorials/harness/providers/">adding providers to a harness</a>.</li>
+<li><strong>OpenAI API:</strong> Set <code>XAH__PROVIDERS__OPENAI__API_KEY</code> in the environment that starts the server. In ACP chat, use <code>/openai models</code> to refresh the available models, then choose one in the model picker.</li>
+<li><strong>ChatGPT:</strong> Send <code>/chatgpt auth login</code> in ACP chat and follow the browser sign-in link. Use <code>/chatgpt auth status</code> to check the connection. After sign-in, choose a ChatGPT model in the picker. No OpenAI API key is needed for ChatGPT sign-in.</li>
 </ul>
+<p>If you’re already signed into ChatGPT, a new ACP session waits for its model catalogue so the client can restore your saved model choice. If discovery fails, session creation fails rather than opening with a different model.</p>
 <p>To change how the server starts or where it stores data, see <a href="../settings/">Settings</a>.</p>
 <div class="admonition note">
 <p class="admonition-title">Connect an ACP client</p>
@@ -2703,10 +2704,10 @@ xah
     
       
       
-      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["navigation.indexes", "content.code.annotate", "content.code.copy"], "search": "../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"provider": "mike"}}</script>
+      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["navigation.indexes", "content.code.annotate", "content.code.copy"], "search": "../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"provider": "mike"}}</script>
     
     
-      <script src="../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      <script src="../assets/javascripts/bundle.d7400e89.min.js"></script>
       
     
   </body>

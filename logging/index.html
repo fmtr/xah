@@ -21,7 +21,7 @@
       
       
       <link rel="icon" href="../assets/images/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.7.7">
     
     
       
@@ -29,7 +29,7 @@
       
     
     
-      <link rel="stylesheet" href="../assets/stylesheets/main.57a0d79d.min.css">
+      <link rel="stylesheet" href="../assets/stylesheets/main.ec1eaa64.min.css">
       
       
 
@@ -392,10 +392,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#after-loading-a-skill-only-the-changed-setup" class="md-nav__link">
+  <a href="#after-loading-a-skill-unchanged-setup" class="md-nav__link">
     <span class="md-ellipsis">
       
-        After loading a skill: only the changed setup
+        After loading a skill: unchanged setup
       
     </span>
   </a>
@@ -2643,10 +2643,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#after-loading-a-skill-only-the-changed-setup" class="md-nav__link">
+  <a href="#after-loading-a-skill-unchanged-setup" class="md-nav__link">
     <span class="md-ellipsis">
       
-        After loading a skill: only the changed setup
+        After loading a skill: unchanged setup
       
     </span>
   </a>
@@ -2727,16 +2727,8 @@
 <span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Management-Activate</span>
 <span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Skills-Load</span>
 </code></pre></div>
-<h3 id="after-loading-a-skill-only-the-changed-setup">After loading a skill: only the changed setup</h3>
-<p>The user asks, “What does notes.txt say about the launch date?” The model calls <code>Skills-Load</code> for <code>release/notes</code>, and the next setup entry shows the newly loaded guidance. It doesn’t repeat the harness instructions, <code>AGENTS.md</code>, or the tool list, because those haven’t changed.</p>
-<div class="language-yaml highlight"><pre><span></span><code><span class="nt">agent</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Harness</span>
-<span class="nt">event</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">setup</span>
-<span class="nt">instructions</span><span class="p">:</span>
-<span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">content</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">|-</span>
-<span class="w">    </span><span class="no">## Loaded Skills</span>
-<span class="w">    </span><span class="no">### release/notes</span>
-<span class="w">    </span><span class="no">Check notes.txt for the planned date. Keep tentative dates tentative.</span>
-</code></pre></div>
+<h3 id="after-loading-a-skill-unchanged-setup">After loading a skill: unchanged setup</h3>
+<p>The user asks, “What does notes.txt say about the launch date?” The model calls <code>Skills-Load</code> for <code>release/notes</code>. The full guidance arrives in the tool result, so loading the skill alone generates no new setup entry. Activating another toolset, by contrast, changes the tool list and triggers a setup entry.</p>
 <h3 id="the-lookup-and-reply">The lookup and reply</h3>
 <p>The model then reads the note and answers. The excerpt skips the separate events for the skill-loading call and its result.</p>
 <div class="language-yaml highlight"><pre><span></span><code><span class="nt">agent</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Harness</span>
@@ -2753,7 +2745,7 @@
 <span class="nt">kind</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">tool-return</span>
 <span class="nt">tool_name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Files-Read</span>
 <span class="nt">outcome</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">success</span>
-<span class="nt">content</span><span class="p">:</span><span class="w"> </span><span class="s">&#39;01:</span><span class="nv"> </span><span class="s">Launch</span><span class="nv"> </span><span class="s">is</span><span class="nv"> </span><span class="s">planned</span><span class="nv"> </span><span class="s">for</span><span class="nv"> </span><span class="s">12</span><span class="nv"> </span><span class="s">May.&#39;</span>
+<span class="nt">content</span><span class="p">:</span><span class="w"> </span><span class="s">'01:</span><span class="nv"> </span><span class="s">Launch</span><span class="nv"> </span><span class="s">is</span><span class="nv"> </span><span class="s">planned</span><span class="nv"> </span><span class="s">for</span><span class="nv"> </span><span class="s">12</span><span class="nv"> </span><span class="s">May.'</span>
 
 <span class="nt">agent</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Harness</span>
 <span class="nt">event</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">model-response</span>
@@ -2821,10 +2813,10 @@
     
       
       
-      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["navigation.indexes", "content.code.annotate", "content.code.copy"], "search": "../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"provider": "mike"}}</script>
+      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["navigation.indexes", "content.code.annotate", "content.code.copy"], "search": "../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"provider": "mike"}}</script>
     
     
-      <script src="../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      <script src="../assets/javascripts/bundle.d7400e89.min.js"></script>
       
     
   </body>
