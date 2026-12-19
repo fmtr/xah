@@ -741,7 +741,7 @@ wheels = [
 
 [[package]]
 name = "corio"
-version = "2.21.12"
+version = "2.22.1"
 source = { editable = "../corio" }
 dependencies = [
     { name = "cached-classproperty" },
@@ -771,7 +771,6 @@ dev = [
     { name = "beanie" },
     { name = "build" },
     { name = "deepmerge" },
-    { name = "dotenv" },
     { name = "fastapi" },
     { name = "flet", extra = ["all"] },
     { name = "flet-video" },
@@ -794,7 +793,6 @@ dev = [
     { name = "pydantic-settings" },
     { name = "pydevd-pycharm" },
     { name = "pygit2" },
-    { name = "pyrage" },
     { name = "pytest" },
     { name = "pytest-asyncio" },
     { name = "pytest-cov" },
@@ -884,22 +882,18 @@ requires-dist = [
     { name = "dnspython", extras = ["doh"], marker = "extra == 'all'" },
     { name = "dnspython", extras = ["doh"], marker = "extra == 'dns'" },
     { name = "dotenv", marker = "extra == 'all'" },
-    { name = "dotenv", marker = "extra == 'dev'" },
     { name = "dotenv", marker = "extra == 'env-io'" },
     { name = "dotenv", marker = "extra == 'ha'" },
     { name = "dotenv", marker = "extra == 'ha-api'" },
-    { name = "dotenv", marker = "extra == 'infra'" },
-    { name = "dotenv", marker = "extra == 'sec'" },
-    { name = "dotenv", marker = "extra == 'secrets'" },
     { name = "esptool", marker = "extra == 'all'" },
     { name = "esptool", marker = "extra == 'tasmota'" },
     { name = "faker", marker = "extra == 'all'" },
     { name = "faker", marker = "extra == 'augmentation'" },
-    { name = "fastapi", marker = "extra == 'all'" },
-    { name = "fastapi", marker = "extra == 'api'" },
-    { name = "fastapi", marker = "extra == 'api-mcp'" },
-    { name = "fastapi", marker = "extra == 'dev'" },
-    { name = "fastapi", marker = "extra == 'infra'" },
+    { name = "fastapi", marker = "extra == 'all'", specifier = "==0.165.2" },
+    { name = "fastapi", marker = "extra == 'api'", specifier = "==0.165.2" },
+    { name = "fastapi", marker = "extra == 'api-mcp'", specifier = "==0.165.2" },
+    { name = "fastapi", marker = "extra == 'dev'", specifier = "==0.165.2" },
+    { name = "fastapi", marker = "extra == 'infra'", specifier = "==0.165.2" },
     { name = "fastmcp", marker = "extra == 'all'" },
     { name = "fastmcp", marker = "extra == 'api-mcp'" },
     { name = "filetype", marker = "extra == 'all'" },
@@ -963,8 +957,6 @@ requires-dist = [
     { name = "logfire", marker = "extra == 'infra'" },
     { name = "logfire", marker = "extra == 'logging'" },
     { name = "logfire", marker = "extra == 'process'" },
-    { name = "logfire", marker = "extra == 'sec'" },
-    { name = "logfire", marker = "extra == 'secrets'" },
     { name = "logfire", marker = "extra == 'webhook'" },
     { name = "logfire", extras = ["fastapi"], marker = "extra == 'all'" },
     { name = "logfire", extras = ["fastapi"], marker = "extra == 'api'" },
@@ -1030,8 +1022,6 @@ requires-dist = [
     { name = "opentelemetry-exporter-otlp-proto-http", marker = "extra == 'infra'" },
     { name = "opentelemetry-exporter-otlp-proto-http", marker = "extra == 'logging'" },
     { name = "opentelemetry-exporter-otlp-proto-http", marker = "extra == 'process'" },
-    { name = "opentelemetry-exporter-otlp-proto-http", marker = "extra == 'sec'" },
-    { name = "opentelemetry-exporter-otlp-proto-http", marker = "extra == 'secrets'" },
     { name = "opentelemetry-exporter-otlp-proto-http", marker = "extra == 'webhook'" },
     { name = "opentelemetry-sdk" },
     { name = "opentelemetry-sdk", marker = "extra == 'all'" },
@@ -1047,8 +1037,6 @@ requires-dist = [
     { name = "opentelemetry-sdk", marker = "extra == 'infra'" },
     { name = "opentelemetry-sdk", marker = "extra == 'logging'" },
     { name = "opentelemetry-sdk", marker = "extra == 'process'" },
-    { name = "opentelemetry-sdk", marker = "extra == 'sec'" },
-    { name = "opentelemetry-sdk", marker = "extra == 'secrets'" },
     { name = "opentelemetry-sdk", marker = "extra == 'webhook'" },
     { name = "packaging", marker = "extra == 'all'" },
     { name = "packaging", marker = "extra == 'dev'" },
@@ -1074,8 +1062,6 @@ requires-dist = [
     { name = "pycountry", marker = "extra == 'infra'" },
     { name = "pycountry", marker = "extra == 'interface'" },
     { name = "pycountry", marker = "extra == 'pdf'" },
-    { name = "pycountry", marker = "extra == 'sec'" },
-    { name = "pycountry", marker = "extra == 'secrets'" },
     { name = "pycountry", marker = "extra == 'sets'" },
     { name = "pydantic", marker = "extra == 'ai'" },
     { name = "pydantic", marker = "extra == 'all'" },
@@ -1089,8 +1075,6 @@ requires-dist = [
     { name = "pydantic", marker = "extra == 'infra'" },
     { name = "pydantic", marker = "extra == 'interface'" },
     { name = "pydantic", marker = "extra == 'pdf'" },
-    { name = "pydantic", marker = "extra == 'sec'" },
-    { name = "pydantic", marker = "extra == 'secrets'" },
     { name = "pydantic", marker = "extra == 'sets'" },
     { name = "pydantic-extra-types", marker = "extra == 'ai'" },
     { name = "pydantic-extra-types", marker = "extra == 'all'" },
@@ -1104,15 +1088,11 @@ requires-dist = [
     { name = "pydantic-extra-types", marker = "extra == 'infra'" },
     { name = "pydantic-extra-types", marker = "extra == 'interface'" },
     { name = "pydantic-extra-types", marker = "extra == 'pdf'" },
-    { name = "pydantic-extra-types", marker = "extra == 'sec'" },
-    { name = "pydantic-extra-types", marker = "extra == 'secrets'" },
     { name = "pydantic-extra-types", marker = "extra == 'sets'" },
     { name = "pydantic-settings", marker = "extra == 'all'" },
     { name = "pydantic-settings", marker = "extra == 'cli'" },
     { name = "pydantic-settings", marker = "extra == 'dev'" },
     { name = "pydantic-settings", marker = "extra == 'infra'" },
-    { name = "pydantic-settings", marker = "extra == 'sec'" },
-    { name = "pydantic-settings", marker = "extra == 'secrets'" },
     { name = "pydantic-settings", marker = "extra == 'sets'" },
     { name = "pydevd-pycharm", marker = "extra == 'all'", specifier = "~=261.26222.68" },
     { name = "pydevd-pycharm", marker = "extra == 'debug'", specifier = "~=261.26222.68" },
@@ -1120,19 +1100,13 @@ requires-dist = [
     { name = "pygit2", marker = "extra == 'all'" },
     { name = "pygit2", marker = "extra == 'dev'" },
     { name = "pygit2", marker = "extra == 'infra'" },
-    { name = "pygit2", marker = "extra == 'sec'" },
-    { name = "pygit2", marker = "extra == 'secrets'" },
     { name = "pygit2", marker = "extra == 'vcs'" },
     { name = "pymupdf", marker = "extra == 'all'" },
     { name = "pymupdf", marker = "extra == 'pdf'" },
     { name = "pymupdf4llm", marker = "extra == 'all'" },
     { name = "pymupdf4llm", marker = "extra == 'pdf'" },
     { name = "pyrage", marker = "extra == 'all'" },
-    { name = "pyrage", marker = "extra == 'dev'" },
     { name = "pyrage", marker = "extra == 'encrypt'" },
-    { name = "pyrage", marker = "extra == 'infra'" },
-    { name = "pyrage", marker = "extra == 'sec'" },
-    { name = "pyrage", marker = "extra == 'secrets'" },
     { name = "pytest", marker = "extra == 'all'" },
     { name = "pytest", marker = "extra == 'dev'" },
     { name = "pytest", marker = "extra == 'infra'" },
@@ -1155,8 +1129,6 @@ requires-dist = [
     { name = "pyyaml", marker = "extra == 'cli'" },
     { name = "pyyaml", marker = "extra == 'dev'" },
     { name = "pyyaml", marker = "extra == 'infra'" },
-    { name = "pyyaml", marker = "extra == 'sec'" },
-    { name = "pyyaml", marker = "extra == 'secrets'" },
     { name = "pyyaml", marker = "extra == 'sets'" },
     { name = "pyyaml", marker = "extra == 'yaml'" },
     { name = "pyyaml", marker = "extra == 'yml'" },
@@ -1228,21 +1200,18 @@ requires-dist = [
     { name = "yamlscript", marker = "extra == 'cli'", specifier = ">=0.2.20" },
     { name = "yamlscript", marker = "extra == 'dev'", specifier = ">=0.2.20" },
     { name = "yamlscript", marker = "extra == 'infra'", specifier = ">=0.2.20" },
-    { name = "yamlscript", marker = "extra == 'sec'", specifier = ">=0.2.20" },
-    { name = "yamlscript", marker = "extra == 'secrets'", specifier = ">=0.2.20" },
     { name = "yamlscript", marker = "extra == 'sets'", specifier = ">=0.2.20" },
     { name = "yamlscript", marker = "extra == 'yaml'", specifier = ">=0.2.20" },
     { name = "yamlscript", marker = "extra == 'yml'", specifier = ">=0.2.20" },
 ]
-provides-extras = ["path-search", "compute", "dev", "test", "yml", "yaml", "logging", "parallel", "tokenization", "augmentation", "process", "profiling", "docker-client", "unicode", "spaces", "netrc", "hfh", "merging", "api", "api-mcp", "dm", "ai", "openai-api", "semantic", "metrics", "tabular", "html", "interface", "google-api", "caching", "pdf", "debug", "sets", "path-app", "path-type", "dns", "dhcp", "patterns", "http", "setup", "webhook", "browsers", "db", "db-document", "db-search", "db-search-compute", "mqtt", "av", "env", "env-io", "toml", "toml-write", "ha", "ha-api", "doc", "youtube", "infra", "vcs", "tasmota", "encrypt", "secrets", "sec", "cli", "all"]
+provides-extras = ["path-search", "compute", "dev", "test", "yml", "yaml", "logging", "parallel", "tokenization", "augmentation", "process", "profiling", "docker-client", "unicode", "spaces", "netrc", "hfh", "merging", "api", "api-mcp", "dm", "ai", "openai-api", "semantic", "metrics", "tabular", "html", "interface", "google-api", "caching", "pdf", "debug", "sets", "path-app", "path-type", "dns", "dhcp", "patterns", "http", "setup", "webhook", "browsers", "db", "db-document", "db-search", "db-search-compute", "mqtt", "av", "env", "env-io", "toml", "toml-write", "ha", "ha-api", "doc", "youtube", "infra", "vcs", "tasmota", "encrypt", "cli", "all"]
 
 [package.metadata.requires-dev]
 dev = [
     { name = "beanie" },
     { name = "build" },
     { name = "deepmerge" },
-    { name = "dotenv" },
-    { name = "fastapi" },
+    { name = "fastapi", specifier = "==0.165.2" },
     { name = "flet", extras = ["all"], specifier = ">=1.1.0" },
     { name = "flet-video" },
     { name = "flet-webview" },
@@ -1266,7 +1235,6 @@ dev = [
     { name = "pydantic-settings" },
     { name = "pydevd-pycharm", specifier = "~=261.26222.68" },
     { name = "pygit2" },
-    { name = "pyrage" },
     { name = "pytest" },
     { name = "pytest-asyncio" },
     { name = "pytest-cov" },
@@ -1582,17 +1550,6 @@ wheels = [
 ]
 
 [[package]]
-name = "dotenv"
-version = "0.9.9"
-source = { registry = "https://pypi.org/simple" }
-dependencies = [
-    { name = "python-dotenv" },
-]
-wheels = [
-    { url = "https://files.pythonhosted.org/packages/b2/b7/545d2c10c1fc15e48653c91efde329a790f2eecfbbf2bd16003b5db2bab0/dotenv-0.9.9-py2.py3-none-any.whl", hash = "sha256:29cf74a087b31dafdb5a446b6d7e11cbce8ed2741540e2339c69fbef92c94ce9", size = 1892, upload-time = "2025-02-19T22:15:01.647Z" },
-]
-
-[[package]]
 name = "email-validator"
 version = "2.3.0"
 source = { registry = "https://pypi.org/simple" }
@@ -1637,18 +1594,20 @@ wheels = [
 
 [[package]]
 name = "fastapi"
-version = "0.141.1"
+version = "0.165.2"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "annotated-doc" },
+    { name = "anyio" },
+    { name = "opentelemetry-api" },
     { name = "pydantic" },
     { name = "starlette" },
     { name = "typing-extensions" },
     { name = "typing-inspection" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/8a/02/91e3416a8fdd715abb903a952a6bec7cdd8d14eed55d415fc8595524c319/fastapi-0.141.1.tar.gz", hash = "sha256:e8822fc40db1e1858054d7a949a888695bc9bdce70139178e33bd2871a453ca1", size = 425799, upload-time = "2026-07-29T17:18:05.568Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/a4/c9/de721ad29209ed50c8a364d119462c02ff49e53c9116f31586f2b8443766/fastapi-0.165.2.tar.gz", hash = "sha256:ffafd88c235d7b710f37f4192ad1cb66ec893ca58dc4af7df7d40914ea703f16", size = 558982, upload-time = "2026-12-05T12:53:15.935Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/cb/03/10388a42375ee7e4ac9b94eb2c5c569c8b5795e377e701c9ac3ad63de890/fastapi-0.141.1-py3-none-any.whl", hash = "sha256:bfb91aa2d334c61cb35ba9a116fc123b3d3df31640b801cf57a7a78ec3f603b3", size = 131954, upload-time = "2026-07-29T17:18:04.364Z" },
+    { url = "https://files.pythonhosted.org/packages/47/8b/384714796410f3b953ecd5487ba70d0df8ee5dd9021dd9165e598f962e16/fastapi-0.165.2-py3-none-any.whl", hash = "sha256:152bb705f68001b485d84082cd542b33629515ec6c17038e4bc868581de8a8c1", size = 160295, upload-time = "2026-12-05T12:53:14.663Z" },
 ]
 
 [[package]]
@@ -4529,18 +4488,6 @@ wheels = [
 ]
 
 [[package]]
-name = "pyrage"
-version = "1.4.0"
-source = { registry = "https://pypi.org/simple" }
-sdist = { url = "https://files.pythonhosted.org/packages/15/a4/612910dbedf7d9fb24ec58474849438b6f88e078e1a100f73a54a605d228/pyrage-1.4.0.tar.gz", hash = "sha256:545bf188e8d217ec88c32bc8e8bf56026c8c0b1b1f96d2688cedf1427ab0e827", size = 32198, upload-time = "2026-08-23T22:48:59.906Z" }
-wheels = [
-    { url = "https://files.pythonhosted.org/packages/13/bb/6b167a449e95ecf0eaf4277c949a89a29dfc08cc533f710a9e6f12bef513/pyrage-1.4.0-cp310-abi3-macosx_10_12_x86_64.macosx_11_0_arm64.macosx_10_12_universal2.whl", hash = "sha256:bcf4177aea91a9f48951db8001c1385baafbae62cc15d691ef43efebaab6b8db", size = 1701313, upload-time = "2026-08-23T22:48:53.835Z" },
-    { url = "https://files.pythonhosted.org/packages/5a/cb/d88aaab0b89141802473f6139fe8e05519d1b6ac06bff8231a1378a5674f/pyrage-1.4.0-cp310-abi3-manylinux_2_17_aarch64.manylinux2014_aarch64.whl", hash = "sha256:f868b360ccd3f836326d42b532fae3e8eb8340a88cca0a39c0ae10fce68f6cc5", size = 882978, upload-time = "2026-08-23T22:48:55.525Z" },
-    { url = "https://files.pythonhosted.org/packages/d9/f0/41da7d88cfdad2eba492f3275ec50a65916ccd3a78140fb15875569ad1ff/pyrage-1.4.0-cp310-abi3-manylinux_2_17_x86_64.manylinux2014_x86_64.whl", hash = "sha256:7f4eb0cbc2b4aee5deac9862c47b3895866df5554153951af822e9c581e68558", size = 924673, upload-time = "2026-08-23T22:48:57.1Z" },
-    { url = "https://files.pythonhosted.org/packages/d3/8c/354fdb9ee7b45a2060272c623536b2cf9f0996de2242eaac177cff3f8003/pyrage-1.4.0-cp310-abi3-win_amd64.whl", hash = "sha256:c4a5dcd24a14b5e0d4cccff13649a2b8f1609ad45d6438bb85f35d84b0c8155e", size = 848219, upload-time = "2026-08-23T22:48:58.702Z" },
-]
-
-[[package]]
 name = "pytest"
 version = "9.1.1"
 source = { registry = "https://pypi.org/simple" }
@@ -5343,14 +5290,14 @@ wheels = [
 
 [[package]]
 name = "tappack"
-version = "1.0.2"
+version = "1.0.3"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "corio", extra = ["http", "sets"] },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/f2/42/aa1fab162683beed8940b1a94acbbbb4194662982af1cf6ce4dc0cbd2393/tappack-1.0.2.tar.gz", hash = "sha256:eb9685f5e4c30666a2fb7ed297c0693e54b1029b42a7ef635a66930b37910430", size = 12660, upload-time = "2026-11-30T18:24:03.861Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/48/8c/5592f4a955d00e20dbbd3abadbedd20d35cd2ec012543ec2069948c20182/tappack-1.0.3.tar.gz", hash = "sha256:adaebbf22aafdd86caca22a2ad1393b1a755e82ac3af5f64a32bee8f55ab1e7b", size = 12715, upload-time = "2026-12-17T13:25:39.124Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/2b/13/11d934db73493edd58a475e76bb5a5ce294d7e569d62cbb1c509b6592110/tappack-1.0.2-py3-none-any.whl", hash = "sha256:dacb953a960405771f0a5e4c2d9ac7fdbe9e3f9d97e5652702cb59e42c483d6d", size = 20244, upload-time = "2026-11-30T18:24:02.735Z" },
+    { url = "https://files.pythonhosted.org/packages/bb/83/4407682008791adf519539de2ef794caef628adbe0cc7011e48c6543d1ce/tappack-1.0.3-py3-none-any.whl", hash = "sha256:92e43e613eea29362f6b21af2a1308d1f65c5ebead4b49364067a0a1c53488cd", size = 20264, upload-time = "2026-12-17T13:25:38.134Z" },
 ]
 
 [[package]]
@@ -5852,7 +5799,7 @@ wheels = [
 
 [[package]]
 name = "xah"
-version = "0.1.1a4"
+version = "0.1.1a5"
 source = { editable = "." }
 dependencies = [
     { name = "acpremote" },
