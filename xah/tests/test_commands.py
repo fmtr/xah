@@ -3,11 +3,13 @@ from types import SimpleNamespace
 import pytest
 from pydantic_acp import SlashCommandRequest, SlashCommandResult
 
-from corio import sets
+from corio import Path, sets
 from xah.commands.base import Command, CommandsProvider
 from xah.commands.policy import Policy
 from xah.commands.test import Test as SlashTestCommand
+from xah.harness.base import Harness
 from xah.harness.deps import HarnessDeps
+from xah.settings import Providers, Settings
 
 
 def test_command_uses_corio_subcommand_contract():
@@ -17,6 +19,22 @@ def test_command_uses_corio_subcommand_contract():
 class Source:
     def get_runtime(self, session):
         return SimpleNamespace(deps=HarnessDeps())
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize('openai_key', [None, 'synthetic-key'])
+async def test_default_harness_advertises_chatgpt_without_openai_credentials(tmp_path, openai_key):
+    settings = Settings(_cli_parse_args=False).model_copy(update={
+        'providers': Providers(openai={'api_key': openai_key}),
+    })
+    harness = Harness(model=None, cwd_default=Path(tmp_path), settings=settings)
+    provider = CommandsProvider(agent_source=Source(), command_types=harness.command_types)
+
+    commands = await provider.available_commands(None, None)
+
+    names = {command.name for command in commands}
+    assert 'chatgpt' in names
+    assert ('openai' in names) == bool(openai_key)
 
 
 class CrashProbe(Command):

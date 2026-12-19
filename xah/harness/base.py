@@ -28,6 +28,7 @@ from xah.instructions.registry import Instructions as InstructionRegistry
 from xah.class_collections import classes
 from xah.harness.deps import HarnessAgentDeps, HarnessDeps
 from xah.models import CatalogueModel, OpenAI
+from xah.models.chatgpt import ChatGPT
 from pydantic_acp import AdapterModel
 from xah.obs import logger
 from xah.options.provider import ConfigOptionsProvider
@@ -292,7 +293,7 @@ class Harness(HarnessBase[AgentDepsT], Generic[AgentDepsT]):
 
     @classes
     def Providers(cls):
-        return [OpenAI]
+        return [OpenAI, ChatGPT]
 
     @cached_property
     def declared_providers(self):

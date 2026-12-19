@@ -26,7 +26,7 @@ The server listens on `localhost:8010` by default. Leave it running while you us
 ## Choose a provider
 
 - **OpenAI API:** Set `XAH__PROVIDERS__OPENAI__API_KEY` in the environment that starts the server. In ACP chat, use `/openai models` to refresh the available models, then choose one in the model picker.
-- **ChatGPT:** In a harness that registers the ChatGPT provider, send `/chatgpt auth login` in ACP chat and follow the browser sign-in link. Use `/chatgpt auth status` to check the connection. After sign-in, choose a ChatGPT model in the picker. The stock `xah` launcher currently registers OpenAI only; see [adding providers to a harness](tutorials/harness/providers.md).
+- **ChatGPT:** Send `/chatgpt auth login` in ACP chat and follow the browser sign-in link. Use `/chatgpt auth status` to check the connection. After sign-in, choose a ChatGPT model in the picker. No OpenAI API key is needed for ChatGPT sign-in.
 
 If you’re already signed into ChatGPT, a new ACP session waits for its model catalogue so the client can restore your saved model choice. If discovery fails, session creation fails rather than opening with a different model.
 
