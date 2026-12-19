@@ -1,8 +1,10 @@
 import asyncio
 import warnings
 from types import SimpleNamespace
+from unittest.mock import AsyncMock, MagicMock, Mock
 
 import pytest
+from fake_useragent import utils as user_agent_resources
 from pydantic_ai import RunContext
 from pydantic_ai.usage import RunUsage
 from qdrant_client.http import models
@@ -347,6 +349,29 @@ async def test_research_returns_initial_results_when_all_fetches_fail(monkeypatc
 
     monkeypatch.setattr(Research, "Harness", Harness)
     monkeypatch.setattr(WebTool, "fetch", fetch)
+
+    assert await research.run() is output
+
+
+@pytest.mark.asyncio
+async def test_thorough_research_returns_summary_when_user_agent_data_is_unavailable(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    output = ResearchOutput(urls=["https://example.com"], desc="Initial research")
+    agent = SimpleNamespace(run=AsyncMock(return_value=SimpleNamespace(output=output)))
+    monkeypatch.setattr(Research, "harness", SimpleNamespace(agent=agent, deps=None))
+    monkeypatch.setattr(Research, "history_entry", None)
+    monkeypatch.setattr(
+        user_agent_resources,
+        "ilr",
+        SimpleNamespace(files=Mock(side_effect=FileNotFoundError())),
+    )
+    crawler = MagicMock()
+    crawler.__aenter__.return_value.arun = AsyncMock(
+        return_value=SimpleNamespace(success=False, error_message="Page unavailable"),
+    )
+    monkeypatch.setattr(web_base, "AsyncWebCrawler", Mock(return_value=crawler))
+    research = Research.model_construct(depth=Depth.THOROUGH, prompt="question")
 
     assert await research.run() is output
 
