@@ -133,12 +133,10 @@ class HarnessBase(Generic[AgentDepsT]):
 
     @classes
     def Instructions(cls):
-        from xah.instructions.time import Time
         from xah.instructions.agent import Agent
-        from xah.instructions.paths import Paths
         from xah.instructions.static import Static
 
-        return [Static, Agent, Paths, Time]
+        return [Static, Agent]
 
     @classes
     def Toolsets(cls) -> list[type[ToolsetBase]]:
@@ -167,6 +165,15 @@ class HarnessBase(Generic[AgentDepsT]):
         return []
 
     @cached_property
+    def path_capabilities(self):
+        from xah.caps.paths import PathNotifications
+        from xah.instructions.paths import Paths
+
+        if Paths in self.Instructions:
+            return []
+        return [PathNotifications()]
+
+    @cached_property
     def stuck_loop_detection(self):
         return StuckLoopDetection(max_repeated=self.stuck_loop_max_repeated, ignore_tools=set())
 
@@ -178,6 +185,7 @@ class HarnessBase(Generic[AgentDepsT]):
     def agent_capabilities(self):
         return strip_none(
             *self.capabilities,
+            *self.path_capabilities,
             self.stuck_loop_detection,
             self.model_traffic_logger,
         )
@@ -337,6 +345,7 @@ class Harness(HarnessBase[AgentDepsT], Generic[AgentDepsT]):
     def agent_capabilities(self):
         return strip_none(
             *self.capabilities,
+            *self.path_capabilities,
             # self.stuck_loop_detection,
             self.model_traffic_logger,
         )

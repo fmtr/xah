@@ -23,7 +23,8 @@ from xah.harness.base import (
     HarnessAcp,
     HarnessProjectionAwareToolClassifier,
 )
-from xah.instructions.time import Time
+from xah.toolsets.utils.time import Time
+from xah.toolsets.utils.toolset import Utils
 from xah.instructions.agent import Agent
 from xah.instructions.registry import Instructions as InstructionRegistry
 from xah.instructions.paths import Paths
@@ -145,16 +146,21 @@ def test_agent_instruction_ignores_missing_files(tmp_path):
     ) == ""
 
 
-def test_time_instruction_is_registered_and_reports_local_time(monkeypatch):
+def test_time_tool_is_registered_and_reports_local_time(monkeypatch):
     fixed_now = datetime(2026, 10, 31, 20, 21, tzinfo=timezone.utc)
     monkeypatch.setattr(dt, "now", lambda: fixed_now)
-    instruction = Time(ctx=None, harness_type=Harness)
-    result = asyncio.run(instruction.run())
+    from pydantic_ai import RunContext
+    from pydantic_ai.usage import RunUsage
+
+    ctx = RunContext(deps=None, model=None, usage=RunUsage())
+    tool = Time(ctx=ctx, toolset=Utils())
+    result = asyncio.run(tool.run())
 
     local_now = fixed_now.astimezone()
     expected_datetime = local_now.strftime("%A, %B %d, %Y %H:%M %Z")
     assert expected_datetime in result
-    assert Time in Harness.Instructions
+    assert Utils.get_tool('Time') is Time
+    assert all(cls.__name__ != 'Time' for cls in Harness.Instructions)
 
 
 def harness(cwd=None):

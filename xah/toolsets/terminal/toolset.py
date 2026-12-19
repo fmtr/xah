@@ -1,4 +1,3 @@
-from cached_classproperty import cached_classproperty
 from pydantic_ai import RunContext
 from pydantic_ai.messages import InstructionPart
 
@@ -18,16 +17,6 @@ class Terminals(Toolset):
         self.shell = settings.shell
         super().__init__(settings=settings, cwd=cwd, activated=activated)
 
-    @cp
-    def statuses(self)->str:
-        lines = [
-            f"{status}: {', '.join(terminal.id for terminal in terminals)}"
-            for status, terminals in self.terminals.status.items()
-        ]
-        statuses = "\n".join(lines) or "none"
-        return statuses
-
-
     async def get_instructions(self, ctx: RunContext) -> list[InstructionPart]:
         from xah.toolsets.terminal.terminal import TERMINAL_INLINE_OUTPUT_MAX_CHARS
         from xah.toolsets.fs.toolset import Files
@@ -38,7 +27,7 @@ class Terminals(Toolset):
         text = strings.trim(f"""
             # {self.name}
 
-            {self.statuses}
+            Use `{self.get_name(Status)}` without a terminal ID to list current statuses.
 
             Completed output up to {TERMINAL_INLINE_OUTPUT_MAX_CHARS} characters is shown in full.
             Larger output and background terminal runs use a log file and show a short tail.
@@ -47,9 +36,9 @@ class Terminals(Toolset):
 
             - `{Files.name}` tools monitor output tails, search output, and inspect log files.
             - `{self.get_name(Send)}` to interact with a running terminal.
-            - `{Utils.name}` tools to wait for output. Do not spam the `{Status.suffix}` tool repeatedly.
+            - `{Utils.name}` tools to wait for output. Do not spam the `{self.get_name(Status)}` tool repeatedly.
         """)
-        return [InstructionPart(content=text, dynamic=True)]
+        return [InstructionPart(content=text)]
 
     @cp
     def terminals(self) -> ilist[Terminal]:

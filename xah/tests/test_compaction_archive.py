@@ -20,6 +20,7 @@ from pydantic_ai.messages import (
 )
 
 from xah.caps.context import AgentSummaryContextManager
+from xah.toolsets.context.compact import Compaction
 
 
 @pytest.fixture
@@ -67,7 +68,8 @@ def test_compaction_archives_full_history_and_adds_session_path(
         token_counter=lambda messages: len(messages) * 100,
     )
     summary = "Synthetic continuation summary."
-    context_manager.request_compact_with_summary(summary)
+    archive = tmp_path / '.agent-profile' / 'compaction' / f'{session_id}-sample.json'
+    context_manager.request_compaction(Compaction(f'{summary} {archive}', archive))
     expected_history = [
         *model_history,
         ModelRequest(parts=[UserPromptPart("Continue review.")]),
@@ -116,7 +118,8 @@ def test_archive_write_error_preserves_live_history(tmp_path, monkeypatch, model
         max_tokens=1000,
         token_counter=lambda messages: len(messages) * 100,
     )
-    context_manager.request_compact_with_summary("Synthetic continuation summary.")
+    archive = tmp_path / '.agent-profile' / 'compaction' / 'sample.json'
+    context_manager.request_compaction(Compaction('Synthetic continuation summary.', archive))
     original_messages = [*model_history, ModelRequest(parts=[UserPromptPart("Continue review.")])]
     live_messages = list(original_messages)
     request_context = SimpleNamespace(messages=live_messages)
@@ -190,7 +193,8 @@ def test_compaction_archives_history_from_real_session_copy(tmp_path, monkeypatc
         max_tokens=1_000_000,
         token_counter=lambda history: len(history) * 100,
     )
-    context_manager.request_compact_with_summary("Synthetic integration continuation.")
+    archive = tmp_path / '.agent-profile' / 'compaction' / f'{session_id}-sample.json'
+    context_manager.request_compaction(Compaction('Synthetic integration continuation.', archive))
     expected_digest = hashlib.sha256(dump_message_history(messages).encode("utf-8")).digest()
     request_context = SimpleNamespace(messages=messages)
 

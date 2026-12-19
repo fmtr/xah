@@ -1,8 +1,6 @@
 from dataclasses import dataclass, field, replace
-from datetime import UTC, datetime
 from typing import Any, ClassVar
 
-from corio import Path, strings
 from pydantic_ai import RunContext
 from pydantic_ai.messages import (
     ModelMessage,
@@ -17,7 +15,7 @@ from pydantic_acp.runtime.prompts import dump_message_history
 from pydantic_ai_summarization import DEFAULT_CONTINUATION_PROMPT, async_count_tokens
 from pydantic_deep import ContextManagerCapability
 
-from xah.toolsets.context.compact import Compact
+from xah.toolsets.context.compact import Compact, Compaction
 from xah.toolsets.context.toolset import Context
 
 
@@ -25,11 +23,11 @@ from xah.toolsets.context.toolset import Context
 class AgentSummaryContextManager(ContextManagerCapability):
     DEFAULT_CONTEXT_WINDOW: ClassVar[int] = 200_000
 
-    _requested_summary: str | None = field(default=None, init=False, repr=False)
+    _pending: Compaction | None = field(default=None, init=False, repr=False)
     _compacted_at_threshold: bool = field(default=False, init=False, repr=False)
 
-    def request_compact_with_summary(self, summary: str) -> None:
-        self._requested_summary = summary
+    def request_compaction(self, compaction: Compaction) -> None:
+        self._pending = compaction
         self.request_compact()
 
     async def for_run(self, ctx: RunContext) -> "AgentSummaryContextManager":
@@ -51,15 +49,19 @@ class AgentSummaryContextManager(ContextManagerCapability):
         if usage < threshold:
             self._compacted_at_threshold = False
 
-        if self._requested_summary is None and not self._compacted_at_threshold:
+        if self._pending is None and not self._compacted_at_threshold:
             if usage >= threshold:
-                context_toolset = ctx.deps.toolsets.all.cls[Context]
                 message = Context.COMPACTION_REQUIRED_MESSAGE.format(
                     usage=usage,
                     toolset_name=Context.name,
                     tool_name=Context.get_name(Compact),
                 )
-                context_toolset.feedback(ctx, message)
+                # Enqueued feedback arrives one round too late. Warn on this request only.
+                last = messages[-1]
+                warning = SystemPromptPart(content=message)
+                request = replace(last, parts=[*last.parts, warning])
+                request_context.messages = [*messages[:-1], request]
+                return request_context
 
         force = self._compact_requested
         focus = self._compact_focus
@@ -74,7 +76,7 @@ class AgentSummaryContextManager(ContextManagerCapability):
                 self.on_usage_update(new_usage, new_total, max_tokens)
 
         request_context.messages = messages
-        self._requested_summary = None
+        self._pending = None
         self._compact_requested = False
         self._compact_focus = None
         return request_context
@@ -130,22 +132,6 @@ class AgentSummaryContextManager(ContextManagerCapability):
 
         return compacted
 
-    def _archive_history(
-        self,
-        ctx: RunContext,
-        messages: list[ModelMessage],
-    ) -> Path:
-        archive_directory = (
-            ctx.deps.cwd_default
-            / ctx.deps.settings.path.home.name
-            / "compaction"
-        )
-        archive_directory.mkdir(parents=True, exist_ok=True)
-        timestamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%S.%fZ")
-        archive_path = archive_directory / f"{ctx.conversation_id}-{timestamp}.json"
-        archive_path.write_text(dump_message_history(messages), encoding="utf-8")
-        return archive_path.resolve()
-
     async def _run_compression(
         self,
         ctx: RunContext,
@@ -154,8 +140,8 @@ class AgentSummaryContextManager(ContextManagerCapability):
         *,
         force: bool,
     ) -> list[ModelMessage]:
-        summary = self._requested_summary
-        if summary is None:
+        compaction = self._pending
+        if compaction is None:
             return messages
 
         assert self._summarization_processor is not None
@@ -163,17 +149,14 @@ class AgentSummaryContextManager(ContextManagerCapability):
         if plan is None:
             return messages
 
-        archive_path = self._archive_history(ctx, messages)
-        archive_note = strings.trim(f"""
-            ## Full pre-compaction history
-            The complete model-message history before this compaction is at `{archive_path}`.
-            Search or read this JSON file if earlier conversation details are needed.
-        """)
+        archive_path = compaction.archive_path
+        archive_path.parent.mkdir(parents=True, exist_ok=True)
+        archive_path.write_text(dump_message_history(messages), encoding="utf-8")
 
         if self.on_before_compress is not None:
             self.on_before_compress(messages, plan.cutoff_index)
 
-        summary = f"{summary}\n\n{archive_note}"
+        summary = compaction.summary
         summary_part = UserPromptPart(content=f"{DEFAULT_CONTINUATION_PROMPT}{summary}")
         continuation_part = UserPromptPart(
             content="The summary above is the current state. Continue the original task from here.",

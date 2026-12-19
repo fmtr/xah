@@ -6,9 +6,14 @@ from xah.options.path import PathCwd, PathRead, PathWrite
 
 class Paths(Instruction):
     async def run(self) -> str:
-        cwd = self.ctx.deps.options.cls[PathCwd].value
-        read = self.ctx.deps.options.cls[PathRead].value
-        write = self.ctx.deps.options.cls[PathWrite].value
+        return self.render(self.ctx)
+
+    @staticmethod
+    def render(ctx) -> str:
+        options = ctx.deps.options.cls
+        cwd = options[PathCwd].value
+        read = options[PathRead].value
+        write = options[PathWrite].value
         return strings.trim(
             f"""
             # Filesystem Permissions

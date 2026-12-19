@@ -12,9 +12,11 @@ from xah.toolsets.base.toolset import Toolset
 class Catalogue(Toolset):
     """
 
-    Present summaries until the session loads the corresponding full entries.
+    Keep summaries in instructions and deliver full entries through tool results.
 
     """
+
+    GUIDANCE = ''
 
     @cached_property
     def loaded_ids(self) -> set[str]:
@@ -28,26 +30,27 @@ class Catalogue(Toolset):
         raise NotImplementedError
 
     async def get_instructions(self, ctx: RunContext) -> list[InstructionPart]:
-        parts = []
-        if self.loaded_ids:
-            body = self.render(sorted(self.loaded_ids), full=True)
-            text = strings.trim(f'## Loaded {self.name}', body)
-            parts.append(InstructionPart(content=text, dynamic=True))
-        available = self.ids - self.loaded_ids
-        if available:
-            load = self.get_name(self.get_tool('Load'))
-            body = self.render(sorted(available), full=False)
-            text = strings.trim(
-                f'## Available {self.name}',
-                f'Summaries only. Use `{load}` to load full entries by ID.',
-                body,
-            )
-            parts.append(InstructionPart(content=text, dynamic=True))
-        return parts
+        if not self.ids:
+            return []
+        loader = next(tool for tool in self.Tools if issubclass(tool, LoadEntries))
+        load = self.get_name(loader)
+        body = self.render(sorted(self.ids), full=False)
+        text = strings.trim(
+            f'## Available {self.name}',
+            f'Summaries only. Use `{load}` to load full entries by ID.',
+            self.GUIDANCE,
+            body,
+        )
+        return [InstructionPart(content=text)]
+
+    def after_compress(self) -> None:
+        super().after_compress()
+        self.loaded_ids.clear()
 
 
 class LoadEntries(Tool):
     KIND = Kinds.READ
+    EXTERNALIZE_OUTPUT = False
 
     @property
     def requested_ids(self) -> list[str]:
@@ -67,6 +70,7 @@ class LoadEntries(Tool):
             errors.append(f'Already in context: {names}. Request only new IDs.')
 
     async def run(self) -> OutputString:
-        self.toolset.loaded_ids.update(self.requested_ids)
-        names = strings.join_natural(self.requested_ids, mask=strings.MASK_QUOTE)
-        return OutputString(output=f'Loaded into context: {names}.')
+        ids = list(dict.fromkeys(self.requested_ids))
+        body = self.toolset.render(ids, full=True)
+        self.toolset.loaded_ids.update(ids)
+        return OutputString(output=body)

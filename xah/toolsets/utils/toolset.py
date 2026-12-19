@@ -1,13 +1,16 @@
-from cached_classproperty import cached_classproperty
 from xah.class_collections import classes
-
-from xah.toolsets.base.toolset import Toolset as Toolset
+from xah.toolsets.base.toolset import Toolset
 from xah.toolsets.utils.sleep import Sleep
+from xah.toolsets.utils.time import Time
 
 
 class Utils(Toolset):
-    """General-purpose utility tools, including pausing execution for a fixed duration."""
+    """
+
+    Check local time or pause execution for a fixed duration.
+
+    """
 
     @classes
     def Tools(cls):
-        return [Sleep]
+        return [Sleep, Time]

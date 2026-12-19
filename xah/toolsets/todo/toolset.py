@@ -4,9 +4,10 @@ from typing import Any
 from pydantic_ai import RunContext
 from pydantic_ai.messages import InstructionPart
 
+from corio import strings
 from xah.class_collections import classes
 from xah.toolsets.base.toolset import Toolset
-from xah.toolsets.todo.list import TodoList
+from xah.toolsets.todo.list import TODO_SYSTEM_PROMPT, TodoList
 
 
 class Todo(Toolset):
@@ -25,4 +26,6 @@ class Todo(Toolset):
         return TodoList()
 
     async def get_instructions(self, ctx: RunContext[Any]) -> list[InstructionPart]:
-        return self.list.instructions
+        names = [self.get_name(tool) for tool in self.Tools]
+        tools = strings.join_natural(names, mask='`{}`')
+        return [InstructionPart(content=TODO_SYSTEM_PROMPT.format(tools=tools))]

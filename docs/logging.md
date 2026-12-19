@@ -37,19 +37,9 @@ tools:
 - Skills-Load
 ```
 
-### After loading a skill: only the changed setup
+### After loading a skill: unchanged setup
 
-The user asks, “What does notes.txt say about the launch date?” The model calls `Skills-Load` for `release/notes`, and the next setup entry shows the newly loaded guidance. It doesn’t repeat the harness instructions, `AGENTS.md`, or the tool list, because those haven’t changed.
-
-```yaml
-agent: Harness
-event: setup
-instructions:
-- content: |-
-    ## Loaded Skills
-    ### release/notes
-    Check notes.txt for the planned date. Keep tentative dates tentative.
-```
+The user asks, “What does notes.txt say about the launch date?” The model calls `Skills-Load` for `release/notes`. The full guidance arrives in the tool result, so loading the skill alone generates no new setup entry. Activating another toolset, by contrast, changes the tool list and triggers a setup entry.
 
 ### The lookup and reply
 

@@ -1,4 +1,7 @@
-from corio import strings
+from dataclasses import dataclass
+from datetime import UTC, datetime
+
+from corio import Path, strings
 from pydantic import Field
 from xah.toolsets.base.input import Input as InputBase
 from xah.toolsets.base.output import OutputString
@@ -21,12 +24,11 @@ class Input(InputBase):
             do not propagate the compaction request itself into the summary. 
             Summarize the underlying work and state needed to continue.
 
-            ## Session state preserved automatically
-            - The harness preserves the current task list, loaded skills, and activated tools
-              separately from this summary. Do not repeat their general state here: that would
-              duplicate information already supplied to the next agent and could become stale.
-            - Mention one of these only when a specific detail materially affects continuation
-              and is not evident from the preserved state.
+            ## Session state
+            - Do not copy todo lists, skill texts or tool inventories. Activated tools persist.
+              The handoff adds the history path, a reminder to read the todo list for existing tasks and
+              previously loaded skill IDs for optional reloading. Skill bodies may be discarded.
+            - Preserve decisions and constraints needed to continue even without reloading.
 
             ## Cover
             - The original request, background and motivation, goals, and constraints.
@@ -54,11 +56,46 @@ class Input(InputBase):
     )
 
 
+@dataclass(frozen=True)
+class Compaction:
+    summary: str
+    archive_path: Path
+
+
 class Compact(Tool, Input):
-    """Replace older conversation history with an agent-written summary."""
+    """
+
+    Replace older conversation history with an agent-written summary. Call alone.
+
+    """
 
     KIND = Kinds.THINK
+    EXTERNALIZE_OUTPUT = False
 
     async def run(self) -> OutputString:
-        self.ctx.deps.context_manager.request_compact_with_summary(self.summary)
-        return OutputString(output=self.summary)
+        from xah.toolsets.skills.load import Load
+        from xah.toolsets.skills.toolset import Skills
+        from xah.toolsets.todo.read import Read
+        from xah.toolsets.todo.toolset import Todo
+
+        deps = self.ctx.deps
+        directory = deps.cwd_default / deps.settings.path.home.name / 'compaction'
+        timestamp = datetime.now(UTC).strftime('%Y%m%dT%H%M%S.%fZ')
+        archive = directory / f'{self.ctx.conversation_id}-{timestamp}.json'
+        archive = archive.resolve()
+        sections = [self.summary, f"""
+            ## Full pre-compaction history
+            Search or read `{archive}` for earlier conversation details.
+        """]
+        for toolset in deps.toolsets.agent:
+            if isinstance(toolset, Todo) and toolset.list.items:
+                read = toolset.get_name(Read)
+                sections.append(f'Call `{read}` to recover the current task list and IDs.')
+            if isinstance(toolset, Skills) and toolset.loaded_ids:
+                load = toolset.get_name(Load)
+                ids = strings.join_natural(sorted(toolset.loaded_ids), mask='`{}`')
+                sections.append(f'Previously loaded skills: {ids}. Reload as needed with `{load}`.')
+
+        summary = strings.trim(*sections)
+        deps.context_manager.request_compaction(Compaction(summary, archive))
+        return OutputString(output=summary)

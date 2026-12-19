@@ -1,7 +1,9 @@
 from types import SimpleNamespace
 
 import pytest
-from pydantic_ai import ModelRetry, RunContext
+from pydantic_ai import Agent, ModelRetry, RunContext
+from pydantic_ai.messages import ModelResponse, TextPart, ToolCallPart
+from pydantic_ai.models.function import FunctionModel
 from pydantic_ai.usage import RunUsage
 
 from corio import Path, strings
@@ -55,6 +57,28 @@ def skills_environment(tmp_path):
 
 
 @pytest.mark.asyncio
+async def test_skill_load_preserves_model_request_prefix(skills_environment):
+    requests = []
+
+    def respond(messages, info):
+        requests.append((info.instructions, info.function_tools, list(messages)))
+        if len(requests) == 1:
+            call = ToolCallPart(Skills.get_name(Load), {'skill_ids': ['python/style']})
+            return ModelResponse(parts=[call])
+        return ModelResponse(parts=[TextPart('Done')])
+
+    deps = skills_environment.ctx.deps
+    deps.settings = SimpleNamespace(is_stacktrace_private_default=True)
+    agent = Agent(FunctionModel(respond), toolsets=[skills_environment.toolset])
+    await agent.run('Review sample.', deps=deps)
+    before, after = requests
+    assert 'python/style' in before[0]
+    assert before[:2] == after[:2]
+    assert before[2] == after[2][:len(before[2])]
+    assert 'STYLE-BODY-MARKER-61A4' in after[2][-1].parts[0].content
+
+
+@pytest.mark.asyncio
 async def test_skills_instructions_and_load_output(skills_environment):
     toolset = skills_environment.toolset
     ctx = skills_environment.ctx
@@ -65,7 +89,7 @@ async def test_skills_instructions_and_load_output(skills_environment):
     instructions = await toolset.get_instructions(ctx)
     assert len(instructions) == 1
     available = instructions[0]
-    assert available.dynamic
+    assert not available.dynamic
     assert "python/style" in available.content
     assert "Style summary." in available.content
     assert "STYLE-BODY-MARKER-61A4" not in available.content
@@ -75,14 +99,10 @@ async def test_skills_instructions_and_load_output(skills_environment):
         toolset=toolset,
         skill_ids=["python/style"],
     ).run()
-    assert 'STYLE-BODY-MARKER-61A4' not in output.output
+    assert 'STYLE-BODY-MARKER-61A4' in output.agent
+    assert 'TEST-BODY-MARKER-92BC' not in output.agent
     assert toolset.loaded_ids == {'python/style'}
-
-    instructions = await toolset.get_instructions(ctx)
-    assert len(instructions) == 2
-    loaded, available = instructions
-    assert "STYLE-BODY-MARKER-61A4" in loaded.content
-    assert "TEST-BODY-MARKER-92BC" not in loaded.content
+    assert await toolset.get_instructions(ctx) == instructions
     assert "Test summary." in available.content
     assert "TEST-BODY-MARKER-92BC" not in available.content
 
@@ -112,9 +132,9 @@ async def test_loaded_skill_duplicates_are_validation_errors(skills_environment)
 
     await Load(ctx=ctx, toolset=toolset, skill_ids=['python/tests']).run()
     assert toolset.loaded_ids == {'python/style', 'python/tests'}
-    loaded, = await toolset.get_instructions(ctx)
-    assert 'TEST-BODY-MARKER-92BC' in loaded.content
-    assert 'STYLE-BODY-MARKER-61A4' in loaded.content
+    catalogue, = await toolset.get_instructions(ctx)
+    assert 'Test summary.' in catalogue.content
+    assert 'Style summary.' in catalogue.content
 
 
 @pytest.mark.asyncio
@@ -130,17 +150,16 @@ async def test_invalid_skill_ids_are_validation_errors(skills_environment):
 
 
 @pytest.mark.asyncio
-async def test_loaded_skills_remain_loaded_after_compaction(skills_environment):
+async def test_skills_can_be_reloaded_after_compaction(skills_environment):
     toolset = skills_environment.toolset
     ctx = skills_environment.ctx
-    await Load(ctx=ctx, toolset=toolset, skill_ids=["python/style"]).run()
+    await Load(ctx=ctx, toolset=toolset, skill_ids=['python/style']).run()
 
     toolset.after_compress()
 
-    instructions = await toolset.get_instructions(ctx)
-    assert len(instructions) == 2
-    assert "STYLE-BODY-MARKER-61A4" in instructions[0].content
-    assert "STYLE-BODY-MARKER-61A4" not in instructions[1].content
+    assert not toolset.loaded_ids
+    tool_def = next(iter(toolset.tools.values())).tool_def
+    await toolset.validate(ctx, tool_def, {'skill_ids': ['python/style']})
 
 
 @pytest.mark.filterwarnings(

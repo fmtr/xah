@@ -1,6 +1,5 @@
 from collections import Counter
 from pydantic import Field
-from pydantic_ai.messages import InstructionPart
 
 from corio import strings
 from corio.iterator import ilist
@@ -13,7 +12,7 @@ from xah.toolsets.todo.item import TodoItem
 TODO_SYSTEM_PROMPT = strings.trim("""
     ## Task Management
 
-    Use Todo-Read, Todo-Write, and Todo-UpdateStatus. Keep exactly one task in progress.
+    Use {tools}. Keep exactly one task in progress.
 """)
 
 
@@ -54,16 +53,10 @@ class TodoList(Output):
 
     def feedback_state(self, tool: Tool) -> None:
         if not self.items:
-            tool.feedback("No todos are currently defined. Use Todo-Write to create tasks.")
+            from xah.toolsets.todo.write import Write
+
+            write = tool.toolset.get_name(Write)
+            tool.feedback(f'No todos are currently defined. Use `{write}` to create tasks.')
             return
         if self.all_completed:
             tool.feedback("All tasks are completed; respond to the user.")
-
-    @property
-    def instructions(self) -> list[InstructionPart]:
-        if not self.items:
-            return [InstructionPart(content=TODO_SYSTEM_PROMPT, dynamic=True)]
-
-        body = strings.join((f"- {todo.text}" for todo in self.items), sep="\n")
-        text = strings.trim(TODO_SYSTEM_PROMPT, body)
-        return [InstructionPart(content=text, dynamic=True)]

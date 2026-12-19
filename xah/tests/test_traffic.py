@@ -25,7 +25,6 @@ from pydantic_ai.models.test import TestModel
 from pydantic_ai.toolsets import CombinedToolset
 
 from corio import yml
-from corio.iterator import ilist
 from xah.caps.traffic import InstructionDeserializer, ModelTrafficLogger
 from xah.harness.base import HarnessAcp
 from xah.instructions.base import Instruction
@@ -34,7 +33,7 @@ from xah.toolsets.base.toolset import Toolset
 from xah.toolsets.management.toolset import Management
 from xah.toolsets.todo.constants import TodoStatus
 from xah.toolsets.todo.item import TodoItem
-from xah.toolsets.todo.list import TodoList
+from xah.toolsets.todo.toolset import Todo
 
 
 def captured_logger(monkeypatch):
@@ -193,7 +192,8 @@ def test_model_traffic_logger_logs_compacted_history(monkeypatch, tmp_path):
     context_manager._resolved_max_tokens = 100_000
     context_manager._summarization_processor.max_input_tokens = 100_000
     summary = "Synthetic summary: preserve state and next action."
-    context_manager.request_compact_with_summary(summary)
+    from xah.toolsets.context.compact import Compaction
+    context_manager.request_compaction(Compaction(summary, tmp_path / 'history.json'))
 
     old_request = ModelRequest(parts=[UserPromptPart("Synthetic task alpha.")])
     old_response = ModelResponse(parts=[TextPart("Synthetic step one complete.")], model_name="test-model")
@@ -364,15 +364,6 @@ def instruction_part(content, source, name=None):
     return InstructionPart(content=content, id=identifier, name=name, dynamic=True)
 
 
-def todo_instruction_content(items=None):
-    if items is None:
-        items = [
-            TodoItem(id="abc123", content="Inspect the logger", status=TodoStatus.PENDING),
-            TodoItem(id="def456", content="Review the setup", status=TodoStatus.IN_PROGRESS),
-        ]
-    return TodoList(items=ilist(items)).instructions[0].content
-
-
 def setup_context(parts, tools=()):
     return SimpleNamespace(
         model_request_parameters=SimpleNamespace(
@@ -384,7 +375,7 @@ def setup_context(parts, tools=()):
 
 def test_model_traffic_logger_logs_duplicate_text_from_distinct_sources(monkeypatch):
     capability, captured = captured_logger(monkeypatch)
-    todo_content = todo_instruction_content()
+    todo_content = 'Synthetic task guidance.'
     context = setup_context(
         [
             instruction_part("Use clear language.", "agent", "Static"),
@@ -549,31 +540,14 @@ def test_unattributed_instruction_parts_do_not_share_a_null_id():
     }
 
 
-def test_todo_changes_are_logged_as_one_toolset_instruction(monkeypatch):
+def test_todo_changes_do_not_change_setup(monkeypatch):
     capability, captured = captured_logger(monkeypatch)
-    static = instruction_part("Keep the plan current.", "agent", "Static")
-    one_todo = todo_instruction_content(
-        [TodoItem(id="abc123", content="Inspect the logger", status=TodoStatus.PENDING)]
-    )
-    completed_todo = todo_instruction_content(
-        [TodoItem(id="abc123", content="Inspect the logger", status=TodoStatus.COMPLETED)]
-    )
-
-    capability.log_setup(setup_context([static, instruction_part(one_todo, "Todo")]))
-    capability.log_setup(setup_context([static, instruction_part(completed_todo, "Todo")]))
-
-    entries = [yml.from_yaml(item) for item in captured]
-    assert entries[1] == {
-        "agent": "root",
-        "event": "setup",
-        "instructions": [
-            {
-                "id": "toolset:Todo",
-                "source": "toolset:Todo",
-                "content": completed_todo,
-            }
-        ],
-    }
+    todo = Todo()
+    for status in (TodoStatus.PENDING, TodoStatus.COMPLETED):
+        todo.list.items[:] = [TodoItem(id='abc123', content='Inspect the logger', status=status)]
+        part, = asyncio.run(todo.get_instructions(None))
+        capability.log_setup(setup_context([instruction_part(part.content, 'Todo')]))
+    assert len(captured) == 1
 
 
 def test_instruction_registry_names_and_independently_resolves_harness_instructions(monkeypatch):

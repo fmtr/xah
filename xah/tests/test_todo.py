@@ -31,16 +31,14 @@ def test_todo_title_projection_shows_double_length_preview():
 
 
 @pytest.mark.asyncio
-async def test_instructions_reflect_current_todo_items():
+async def test_instructions_are_independent_of_todo_items():
     ctx = context()
     toolset = ctx.deps.toolsets.cls[Todo]
-    toolset.list.items.append(TodoItem(content="one"))
-
-    instructions = toolset.list.instructions
+    instructions = await toolset.get_instructions(ctx)
+    toolset.list.items.append(TodoItem(content="sample-marker"))
 
     assert len(instructions) == 1
-    assert "one" in instructions[0].content
-    assert instructions[0].dynamic
+    assert not instructions[0].dynamic
     assert await toolset.get_instructions(ctx) == instructions
 
 

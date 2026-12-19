@@ -142,16 +142,16 @@ async def test_management_instructions_list_toolsets_individually(tmp_path):
     assert Management.get_tool("List", None) is None
     assert Management.get_tool("Activate") is Activate
     activate_name = management.get_name(Activate)
-    assert len(instructions) == 2
-    activated, available = instructions
-    assert all(instruction.dynamic for instruction in instructions)
-    assert "- `Files`" in activated.content
-    assert "- `InactiveFiles`" not in activated.content
+    available, = instructions
+    assert not available.dynamic
+    assert "Toolset ID: **Files**" in available.content
     assert "Toolset ID: **InactiveFiles**" in available.content
     assert "- `Read`" in available.content
     assert "- `Write`" in available.content
     assert activate_name in available.content
-    assert "- `Management`" not in activated.content + available.content
+    assert 'Toolset ID: **Management**' not in available.content
+    inactive.activated = True
+    assert await management.get_instructions(ctx) == instructions
 
 
 def test_feedback_logs_messages_without_active_run(monkeypatch):

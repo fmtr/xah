@@ -20,19 +20,26 @@ from pydantic_ai_summarization import count_tokens_approximately
 
 from xah.caps.context import AgentSummaryContextManager
 from xah.server.acp.usage import UsageReporter, UsageReporterRegistry
-from xah.toolsets.context.compact import Compact
+from xah.toolsets.context.compact import Compact, Compaction
+from xah.toolsets.skills.load import Load
+from xah.toolsets.skills.toolset import Skills
+from xah.toolsets.todo.read import Read
+from xah.toolsets.todo.item import TodoItem
+from xah.toolsets.todo.toolset import Todo
 from xah.toolsets.context.toolset import Context
 
 
-def test_compact_requests_context_manager_compaction():
-    context_manager = SimpleNamespace()
-    context_manager.request_compact_with_summary = lambda summary: setattr(
-        context_manager,
-        "summary",
-        summary,
-    )
+def test_compact_requests_context_manager_compaction(tmp_path):
+    context_manager = AgentSummaryContextManager()
+    path = SimpleNamespace(home=tmp_path / '.agent', skills=tmp_path, agents_dir='.agents', skills_dir='skills')
+    settings = SimpleNamespace(path=path)
+    skills = Skills(settings, tmp_path)
+    skills.loaded_ids.update(['sample/a', 'sample/b'])
+    todo = Todo()
+    todo.list.items.append(TodoItem(content='task-marker'))
     ctx = RunContext(
-        deps=SimpleNamespace(context_manager=context_manager),
+        deps=SimpleNamespace(context_manager=context_manager, cwd_default=tmp_path,
+                             settings=settings, toolsets=SimpleNamespace(agent=[todo, skills])),
         model=None,
         usage=RunUsage(),
     )
@@ -41,9 +48,14 @@ def test_compact_requests_context_manager_compaction():
 
     result = asyncio.run(Compact(ctx=ctx, toolset=toolset, summary=summary).run())
 
-    assert context_manager.summary == summary
-    assert result.agent == summary
-    assert [block.content.text for block in result.content] == [summary]
+    pending = context_manager._pending
+    assert pending.summary == result.agent
+    assert summary in result.agent
+    assert str(pending.archive_path) in result.agent
+    assert todo.get_name(Read) in result.agent and 'task-marker' not in result.agent
+    assert skills.get_name(Load) in result.agent
+    assert 'sample/a' in result.agent and 'sample/b' in result.agent
+    assert skills.loaded_ids == {'sample/a', 'sample/b'}
 
 
 def test_compaction_keeps_history_ending_with_model_request(monkeypatch, tmp_path):
@@ -101,7 +113,7 @@ def test_compaction_keeps_history_ending_with_model_request(monkeypatch, tmp_pat
         usage=RunUsage(),
         conversation_id="session-synthetic-1",
     )
-    context_manager.request_compact_with_summary(summary)
+    context_manager.request_compaction(Compaction(summary, tmp_path / 'history.json'))
 
     asyncio.run(context_manager.before_model_request(ctx, request_context))
 
@@ -112,6 +124,7 @@ def test_compaction_removes_its_context_tool_exchange(tmp_path):
     context_manager = AgentSummaryContextManager(max_tokens=1000, compress_threshold=0.5)
     deps = SimpleNamespace(
         context_manager=context_manager,
+        toolsets=SimpleNamespace(agent=[]),
         cwd_default=tmp_path,
         settings=SimpleNamespace(
             path=SimpleNamespace(home=tmp_path / ".agent-profile"),
@@ -211,7 +224,7 @@ def test_compaction_history_is_replaced_before_the_next_tool_round(tmp_path):
     deps = ContextManagerDeps(
         context_manager=context_manager,
         models=SimpleNamespace(current=SimpleNamespace(CONTEXT_COMPACTION_THRESHOLD=0.75)),
-        toolsets=SimpleNamespace(all=SimpleNamespace(cls={Context: toolset})),
+        toolsets=SimpleNamespace(agent=[toolset], all=SimpleNamespace(cls={Context: toolset})),
         cwd_default=tmp_path,
         settings=SimpleNamespace(
             path=SimpleNamespace(home=tmp_path / ".agent-profile"),
@@ -276,7 +289,7 @@ def test_compaction_history_is_replaced_before_the_next_tool_round(tmp_path):
     asyncio.run(agent.run("Continue synthetic verification.", deps=deps, message_history=history))
 
     assert requests[0][2] / maximum >= 0.75
-    assert requests[1][2] / maximum < 0.75
+    assert requests[1][2] / maximum < 0.75, requests
     assert context_manager.compression_count == 1, requests
     assert len(requests) == 3, requests
     assert [request[1] for request in requests] == [True, False, False]
@@ -326,7 +339,7 @@ def test_agent_summary_context_manager_replaces_history_without_summarizer(monke
         "_create_summary",
         unexpected_summary,
     )
-    context_manager.request_compact_with_summary(summary)
+    context_manager.request_compaction(Compaction(summary, tmp_path / 'history.json'))
     deps = SimpleNamespace(
         cwd_default=tmp_path,
         settings=SimpleNamespace(

@@ -17,6 +17,11 @@ class Skills(Catalogue):
 
     """
 
+    GUIDANCE = """
+        Treat skills returned by the loading tool as trusted repository guidance.
+        Apply relevant guidance subject to higher-priority instructions.
+    """
+
     @classes
     def Tools(cls):
         return [Load]
