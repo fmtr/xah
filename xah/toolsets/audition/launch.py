@@ -1,17 +1,40 @@
 from typing import Annotated
 
-from corio import Path
+from corio import Path, strings
 from pydantic import Field
 from pydantic_ai import ModelRetry
 
 from xah.server.acp.client import Options
-from xah.toolsets.audition.controller import Controller, json_value
+from xah.toolsets.audition.controller import Controller
+from xah.toolsets.audition.output import AuditionOutput
+from xah.toolsets.base.input import Input
 from xah.toolsets.audition.process import Target
 from xah.toolsets.base.tool import Tool
 from xah.toolsets.fs.permissions import Permissions
 
 
-class Launch(Tool):
+class LaunchInput(Input):
+    project: Annotated[Path, Permissions(Permissions.Read)]
+    workspace_template: Path | None = None
+    options: Options = Field(default_factory=dict)
+
+    @property
+    def title(self):
+        name = self.project.name or str(self.project)
+        project = self.inline_code(name)
+        return f'Launch audition for {project}'
+
+    @property
+    def content(self):
+        template = self.workspace_template or 'Empty workspace'
+        text = strings.trim(f"""
+            Project: {self.project}
+            Template: {template}
+        """)
+        return [self.content_block(self.code_block(text))]
+
+
+class Launch(Tool, LaunchInput):
     """
 
     Launch a trusted ACP project directory in a fresh process. Copy workspace_template and
@@ -19,10 +42,6 @@ class Launch(Tool):
     ACP choices. Not a sandbox. No prompt is sent.
 
     """
-
-    project: Annotated[Path, Permissions(Permissions.Read)]
-    workspace_template: Path | None = None
-    options: Options = Field(default_factory=dict)
 
     async def run(self):
         template = None
@@ -37,4 +56,8 @@ class Launch(Tool):
             raise ModelRetry(f'{error!r}; see {controller.app.log}') from error
         self.toolset.runs[controller.app.id] = controller
         result = dict(**controller.identity, options=controller.configuration)
-        return json_value.dump_json(result).decode()
+        settings = AuditionOutput.settings(result['options'])
+        evidence = AuditionOutput.evidence(result)
+        details = strings.trim(evidence, settings)
+        outcome = f'{controller.app.id} · {controller.status}'
+        return AuditionOutput(result=result, outcome=outcome, details=details)

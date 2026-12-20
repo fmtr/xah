@@ -1,7 +1,7 @@
 import asyncio
 
 import pytest
-from corio import Path
+from corio import Path, strings
 
 from xah.toolsets.audition.toolset import Audition
 from xah.toolsets.audition.controller import Controller, json_value
@@ -95,13 +95,19 @@ async def test_launch_tool(tmp_path, monkeypatch):
     root = Path(tmp_path)
     project = root / 'target'
     project.mkdir()
-    (project / 'pyproject.toml').write_text('[project]\nname="demo"\n[project.scripts]\ndemo="demo:main"')
+    metadata = {'project': {'name': 'demo', 'scripts': {'demo': 'demo:main'}}}
+    (project / 'pyproject.toml').write_data(metadata)
     path = PathAgent(home=root / '.studio', venv=Path('custom-env'))
     environment = project / path.venv
     (environment / 'bin').mkdir(parents=True)
     for name in ('bin/python', 'pyvenv.cfg', 'lib'):
         (environment / name).symlink_to(Path.cwd() / '.venv' / name)
-    (environment / 'bin/demo').write_text('from xah.tests.audition_target import Example\nExample.launch()')
+    entrypoint = strings.trim("""
+        from xah.tests.audition_target import Example
+
+        Example.launch()
+    """)
+    (environment / 'bin/demo').write_text(entrypoint)
     (project / '.brief').mkdir()
     (project / '.brief/AGENTS.md').write_text('violet')
     deps = HarnessAgentDeps(cwd_default=root, settings=SimpleNamespace(path=path))
@@ -109,11 +115,22 @@ async def test_launch_tool(tmp_path, monkeypatch):
     tools = Audition()
     try:
         result = await Launch(ctx=ctx, toolset=tools, project='target').run()
-        session = json_value.validate_json(result)
+        session = json_value.validate_json(result.agent)
         workspace = Path(session['workspace'])
         assert workspace.is_relative_to(root / '.studio/auditions')
         assert (workspace / '.brief/AGENTS.md').read_text() == 'violet'
         answer = await Prompt(ctx=ctx, toolset=tools, id=session['id'], message='one').on_run()
-        assert json_value.validate_json(answer)['selected']['assistant'] == 'one'
+        assert json_value.validate_json(answer.agent)['selected']['assistant'] == 'one'
+        for tool, arguments, output, marker in [
+            (Launch, dict(project='target'), result, session['workspace']),
+            (Prompt, dict(id=session['id'], message='one'), answer, 'one'),
+        ]:
+            projection = tools.project_progress(
+                tools.get_name(tool), raw_input=arguments, raw_output=output,
+                serialized_output=output.agent, status='completed',
+            )
+            assert session['id'] in projection.title
+            assert marker in projection.content[0].content.text
+            assert projection.status == 'completed'
     finally:
         await tools.close_session()

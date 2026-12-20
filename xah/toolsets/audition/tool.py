@@ -4,22 +4,28 @@ from acp.exceptions import RequestError
 from pydantic import Field
 from pydantic_ai import ModelRetry
 
-from xah.toolsets.audition.controller import Controller, json_value
+from xah.toolsets.audition.controller import Controller
+from xah.toolsets.base.input import Input
 from xah.toolsets.base.tool import Tool
 
 
 Wait = Annotated[float, Field(ge=0, le=120, description='Maximum seconds; zero returns immediately.')]
 
 
-class AuditionTool(Tool):
+class SessionInput(Input):
     id: str
 
+    @property
+    def content(self):
+        return [self.content_block(self.detail)]
+
+
+class AuditionTool(Tool):
     async def on_run(self):
         try:
-            result = await self.run()
+            return await self.run()
         except (RequestError, ValueError) as error:
             raise ModelRetry(str(error)) from error
-        return json_value.dump_json(result).decode()
 
     @property
     def controller(self) -> Controller:
