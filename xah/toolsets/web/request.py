@@ -124,6 +124,12 @@ class RequestBase(WebTool, Input):
 
         return ContentType.parse(header)
 
+    def error_detail(self, error: Exception) -> str:
+        detail = super().error_detail(error)
+        if isinstance(error, (TimeoutError, httpx.TimeoutException)):
+            detail = f"{detail} (timeout: {self.timeout:g}s)"
+        return f"{self.method} {detail}"
+
     async def run(self) -> Response:
         try:
             async with https.AsyncClient() as client:

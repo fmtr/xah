@@ -68,7 +68,7 @@ class WebTool(Tool):
         except TimeoutError:
             return FetchResult(url=url, error="The request timed out.")
         except Exception as error:
-            return FetchResult(url=url, error=str(error))
+            return FetchResult(url=url, error=self.error_detail(error))
 
         if not result.success:
             error = result.error_message or "The page could not be fetched."
@@ -99,8 +99,18 @@ class WebTool(Tool):
         for result in results:
             yield result
 
+    def error_detail(self, error: Exception) -> str:
+        name = type(error).__name__
+        detail = str(error).strip()
+        if detail:
+            return f"{name}: {detail}"
+        if error.__cause__:
+            return f"{name}: {error.__cause__!r}"
+        return name
+
     def fail(self, error: Exception) -> Never:
         tool_name = self.toolset.get_name(type(self))
-        logger.warning(f"{tool_name} failed: {error}")
-        message = f"The web request failed: {error}. The web service may be temporarily unavailable."
+        detail = self.error_detail(error)
+        message = f"{tool_name} failed: {detail}"
+        logger.warning(message)
         raise ToolFailed(message) from error

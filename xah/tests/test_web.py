@@ -1,6 +1,7 @@
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
 
+import httpx
 import pytest
 from pydantic_ai import RunContext, ToolFailed
 from pydantic_ai.usage import RunUsage
@@ -229,6 +230,23 @@ async def test_request_accepts_empty_json_response_body(web):
 )
 def test_response_accepts_json_value_types(body):
     assert Response(status_code=200, headers={}, body=body).body == body
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("error", [TimeoutError(), httpx.ReadTimeout("")])
+async def test_request_reports_empty_timeout_details(web, error):
+    toolset, ctx = web
+    request = Request(ctx=ctx, toolset=toolset, url="https://example.test", method=Method.POST, timeout=2.5)
+    with patch("corio.https.AsyncClient") as client:
+        client.return_value.__aenter__.return_value.request.side_effect = error
+        with pytest.raises(ToolFailed) as failure:
+            await request.run()
+
+    message = str(failure.value)
+    assert type(error).__name__ in message
+    assert request.method in message
+    assert str(request.timeout) in message
+    assert failure.value.__cause__ is error
 
 
 @pytest.mark.asyncio
