@@ -16,9 +16,13 @@ from xah.toolsets.ha.settings import HomeAssistant
 from xah.toolsets.trello.settings import Trello
 
 
+DEFAULT_VENV = Path('.venv')
+
+
 class PathAgent(dm.Base):
     paths: ClassVar[PackagePaths] = paths
     home: Path|None = None
+    venv: Path = DEFAULT_VENV
     agents_dir: str = ".agents"
     agents_name: str = "AGENTS.md"
     skills_dir: str = "skills"

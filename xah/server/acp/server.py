@@ -212,6 +212,14 @@ class SessionAgentSource(ilist[HarnessAcp[DepsT]], Generic[DepsT]):
             runtime.deps._config_update = partial(self.publish_config, session, runtime.agent)
         return runtime.agent
 
+    async def close_session(self, session: AcpSessionContext):
+        runtime = self.session_id.get(session.session_id)
+        if runtime is None:
+            return
+        for toolset in runtime.deps.toolsets.all:
+            await toolset.close_session()
+        self.remove(runtime)
+
     async def get_deps(
         self,
         session: AcpSessionContext,

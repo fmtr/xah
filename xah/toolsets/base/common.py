@@ -41,6 +41,13 @@ class ToolsetBase:
     POLICY: ClassVar[str] = options.Policies.AUTO
     SUPPORTS_REQUESTABLE: ClassVar[bool] = True
 
+    async def close_session(self):
+        """
+
+        Release resources retained across prompts when the ACP session ends.
+
+        """
+
     @cached_classproperty
     def name(cls) -> str:
         return cls.ID or cls.__name__

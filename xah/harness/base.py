@@ -9,6 +9,7 @@ from acpremote import TransportOptions, serve_acp
 from cached_classproperty import cached_classproperty
 import corio
 from corio import PackagePaths, Path
+from xah.server.acp.local import local_run
 from corio.function import ccp
 from corio.iterator import ilist, strip_none
 from pydantic_ai import Agent
@@ -244,6 +245,7 @@ class Harness(HarnessBase[AgentDepsT], Generic[AgentDepsT]):
 
     @ccp
     def TOOLSETS(cls):
+        from xah.toolsets.audition.toolset import Audition as AuditionToolset
         from xah.toolsets.context.toolset import Context as ContextToolset
         from xah.toolsets.fs.toolset import Files as FilesToolset
         from xah.toolsets.kb.toolset import Knowledgebase as KnowledgebaseToolset
@@ -258,6 +260,7 @@ class Harness(HarnessBase[AgentDepsT], Generic[AgentDepsT]):
         from xah.toolsets.management.toolset import Management as ManagementToolset
 
         class Catalogue:
+            Audition = AuditionToolset
             Context = ContextToolset
             Files = FilesToolset
             Knowledgebase = KnowledgebaseToolset
@@ -409,7 +412,10 @@ class HarnessAcp(Harness[DepsT], Generic[DepsT]):
 
     @cached_property
     def cwd_default(self):
-        return Path(self.session.cwd)
+        cwd = Path(self.session.cwd)
+        if local_run and cwd.resolve() != local_run.workspace:
+            raise ValueError('Local sessions must use the prepared workspace')
+        return cwd
 
     def after_compress(self, messages, summarized, summary):
         if not summarized:
@@ -482,6 +488,8 @@ class HarnessAcp(Harness[DepsT], Generic[DepsT]):
 
     @cached_property
     def session_store(self):
+        if local_run:
+            return FileSessionStore(local_run.sessions)
         return FileSessionStore(self.settings.path.sessions)
 
     @cached_property
@@ -565,13 +573,18 @@ class HarnessAcp(Harness[DepsT], Generic[DepsT]):
         return self.Settings.instance
 
     async def serve(self):
+        if local_run:
+            local_run.prepare_instructions(self.settings.path.agents_dir)
         server = await serve_acp(
             self.agent_factory,
-            host=self.settings.host,
-            port=self.settings.port,
-            options=TransportOptions(ping_timeout=600.0),
+            host='127.0.0.1' if local_run else self.settings.host,
+            port=0 if local_run else self.settings.port,
+            options=TransportOptions(ping_timeout=600.0, use_unstable_protocol=bool(local_run)),
         )
-        logger.info(f"{self.launch_message} at {self.url}")
+        if local_run:
+            local_run.ready(server.sockets[0].getsockname()[1])
+        else:
+            logger.info(f"{self.launch_message} at {self.url}")
         await serve_until_sigterm(server)
 
     @classmethod
