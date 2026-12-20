@@ -244,12 +244,16 @@ def knowledgebase(monkeypatch):
 
 
 @pytest.mark.asyncio
-async def test_research_indexes_with_parent_knowledgebase_client(monkeypatch):
+@pytest.mark.parametrize('busy', [False, True])
+async def test_research_indexes_with_parent_knowledgebase_client(monkeypatch, busy):
+    from corio.db.search.embedder import EmbeddingBusyError
+
+    entries = []
     client = object()
     knowledgebase = SimpleNamespace(
         client=client,
         name=Knowledgebase.name,
-        history=SimpleNamespace(id={}, append=lambda entry: None),
+        history=SimpleNamespace(id={}, append=entries.append),
     )
     deps = SimpleNamespace(
         toolsets=SimpleNamespace(all=SimpleNamespace(name={Knowledgebase.name: knowledgebase}))
@@ -297,13 +301,17 @@ async def test_research_indexes_with_parent_knowledgebase_client(monkeypatch):
     async def build(cls, *, data, client):
         captured["data"] = data
         captured["client"] = client
+        if busy:
+            raise EmbeddingBusyError
 
     monkeypatch.setattr(Research, "Harness", Harness)
     monkeypatch.setattr(WebTool, "fetch", fetch)
     monkeypatch.setattr(WebPage, "build", classmethod(build))
 
-    await research.run()
+    output = await research.run()
 
+    assert output.urls == ['https://example.com']
+    assert len(entries) == (0 if busy else 1)
     assert captured["client"] is client
     assert "THOROUGH" in captured["prompt"]
     assert "question" in captured["prompt"]

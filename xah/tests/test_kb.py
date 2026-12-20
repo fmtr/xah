@@ -186,6 +186,23 @@ def test_get_projects_empty_chunks_as_a_text_block():
 
 
 @pytest.mark.asyncio
+async def test_query_busy_is_not_an_empty_hit_list(kb, monkeypatch):
+    from corio.db.search.embedder import EmbeddingBusyError
+    from xah.toolsets.base.output import OutputString
+
+    toolset, ctx = kb
+
+    async def query(cls, **kwargs):
+        raise EmbeddingBusyError
+        yield
+
+    monkeypatch.setattr(WebPage, 'query', classmethod(query))
+    result = await Query(ctx=ctx, toolset=toolset, query='search', collection_id='research-1').run()
+    assert isinstance(result, OutputString)
+    assert result.agent
+
+
+@pytest.mark.asyncio
 async def test_query_propagates_collection_query_errors(kb, monkeypatch):
     toolset, ctx = kb
     error = ValueError("QUERY-FAILURE-2B")

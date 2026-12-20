@@ -8,6 +8,7 @@ from cached_classproperty import cached_classproperty
 from corio import Constants, strings
 from corio.enums import MapEnum
 from corio.db.search.client import Client
+from corio.db.search.embedder import EmbeddingBusyError
 from pydantic import Field, field_validator
 
 from corio.function import cp
@@ -290,10 +291,11 @@ class Research(WebTool, Input):
         if not documents:
             return result.output
 
-        await WebPage.build(
-            data=documents,
-            client=self.client,
-        )
+        try:
+            await WebPage.build(data=documents, client=self.client)
+        except EmbeddingBusyError:
+            self.feedback('Embedding is busy. Use the returned sources directly; indexing did not complete.')
+            return result.output
 
         if history_entry is None:
             history_entry = ResearchHistory.Prompts(

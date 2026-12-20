@@ -3,8 +3,9 @@ from qdrant_client.http import models
 
 from corio import strings
 from corio.db.search.document import Document
+from corio.db.search.embedder import EmbeddingBusyError
 from xah.class_collections import classes
-from xah.toolsets.base.output import Output
+from xah.toolsets.base.output import Output, OutputString
 from xah.toolsets.base.input import Input as InputBase
 from xah.toolsets.base.tool import Kinds, Tool
 from xah.toolsets.kb.db import WebPage
@@ -52,7 +53,7 @@ class Query(Tool, Input):
     def Validators(cls):
         return [CollectionValidator]
 
-    async def run(self) -> DocumentHitsOutput:
+    async def run(self) -> DocumentHitsOutput | OutputString:
         collection = self.toolset.collection_for(self.collection_id)
         runtime_filter = None
         if collection is WebPage:
@@ -65,13 +66,14 @@ class Query(Tool, Input):
                 ]
             )
 
-        results = await anext(
-            collection.query(
+        try:
+            results = await anext(collection.query(
                 texts=[self.query],
                 client=self.toolset.client,
                 runtime_filter=runtime_filter,
-            )
-        )
+            ))
+        except EmbeddingBusyError:
+            return OutputString(output='Semantic search unavailable: embeddings are busy. Use direct source reads instead.')
 
         if not results.hits:
             return DocumentHitsOutput(hits=[])
