@@ -15,7 +15,7 @@ from pydantic_ai.messages import (
     UserPromptPart,
 )
 from pydantic_ai.models.function import FunctionModel
-from pydantic_ai.usage import RunUsage
+from pydantic_ai.usage import RequestUsage, RunUsage
 from pydantic_ai_summarization import count_tokens_approximately
 
 from xah.caps.context import AgentSummaryContextManager
@@ -27,6 +27,42 @@ from xah.toolsets.todo.read import Read
 from xah.toolsets.todo.item import TodoItem
 from xah.toolsets.todo.toolset import Todo
 from xah.toolsets.context.toolset import Context
+
+
+def test_measured_usage_and_pending_tool_result_trigger_compaction_warning():
+    reporter = UsageReporter()
+    manager = AgentSummaryContextManager(max_tokens=1000, on_usage_update=reporter.report)
+    models = SimpleNamespace(current=SimpleNamespace(CONTEXT_COMPACTION_THRESHOLD=0.8))
+    ctx = RunContext(deps=SimpleNamespace(models=models), model=None, usage=RunUsage())
+    asyncio.run(manager.for_run(ctx))
+    response = ModelResponse(
+        parts=[ToolCallPart('sample', {}, tool_call_id='a')],
+        usage=RequestUsage(input_tokens=700, cache_read_tokens=600, output_tokens=90),
+    )
+    messages = [
+        ModelRequest(parts=[UserPromptPart('start')]),
+        ModelResponse(parts=[TextPart('ok')], usage=RequestUsage(input_tokens=500)),
+        ModelRequest(parts=[UserPromptPart('continue')]),
+        response,
+        ModelRequest(parts=[ToolReturnPart('sample', 'x' * 40, tool_call_id='a')]),
+    ]
+    request = SimpleNamespace(messages=messages)
+    asyncio.run(manager.after_model_request(ctx, request_context=request, response=response))
+    assert reporter.used == 790
+    asyncio.run(manager.before_model_request(ctx, request))
+    assert reporter.used == 800
+    assert isinstance(request.messages[-1].parts[-1], SystemPromptPart)
+    assert len(messages[-1].parts) == 1
+
+
+def test_unmeasured_messages_use_estimate_until_provider_reports_input():
+    manager = AgentSummaryContextManager(token_counter=lambda messages: len(messages) * 10)
+    messages = [
+        ModelRequest(parts=[UserPromptPart('start')]),
+        ModelResponse(parts=[TextPart('ok')], usage=RequestUsage(output_tokens=3)),
+        ModelRequest(parts=[UserPromptPart('continue')]),
+    ]
+    assert asyncio.run(manager.context_tokens(messages)) == 30
 
 
 def test_compact_requests_context_manager_compaction(tmp_path):

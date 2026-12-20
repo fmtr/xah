@@ -1,5 +1,5 @@
 from dataclasses import dataclass, field, replace
-from typing import Any, ClassVar
+from typing import ClassVar
 
 from pydantic_ai import RunContext
 from pydantic_ai.messages import (
@@ -11,6 +11,7 @@ from pydantic_ai.messages import (
     ToolReturnPart,
     UserPromptPart,
 )
+from pydantic_ai.models import ModelRequestContext
 from pydantic_acp.runtime.prompts import dump_message_history
 from pydantic_ai_summarization import DEFAULT_CONTINUATION_PROMPT, async_count_tokens
 from pydantic_deep import ContextManagerCapability
@@ -36,10 +37,28 @@ class AgentSummaryContextManager(ContextManagerCapability):
         self._summarization_processor.max_input_tokens = budget
         return self
 
-    async def before_model_request(self, ctx: RunContext, request_context: Any) -> Any:
+    async def context_tokens(self, messages: list[ModelMessage]) -> int:
+        # The latest measured request includes the entire prefix, including cache hits.
+        for index in range(len(messages) - 1, -1, -1):
+            message = messages[index]
+            if isinstance(message, ModelResponse) and message.usage.input_tokens:
+                pending = await async_count_tokens(self.token_counter, messages[index + 1:])
+                return message.usage.total_tokens + pending
+        return await async_count_tokens(self.token_counter, messages)
+
+    async def after_model_request(
+        self, ctx: RunContext, *, request_context: ModelRequestContext, response: ModelResponse
+    ) -> ModelResponse:
+        if self.on_usage_update is not None and response.usage.input_tokens:
+            total = response.usage.total_tokens
+            budget = self._resolved_max_tokens
+            self.on_usage_update(total / budget, total, budget)
+        return response
+
+    async def before_model_request(self, ctx: RunContext, request_context: ModelRequestContext) -> ModelRequestContext:
         messages: list[ModelMessage] = request_context.messages
         max_tokens = self._resolved_max_tokens
-        total = await async_count_tokens(self.token_counter, messages)
+        total = await self.context_tokens(messages)
         usage = total / max_tokens
 
         if self.on_usage_update is not None:
