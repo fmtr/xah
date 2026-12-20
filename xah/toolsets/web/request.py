@@ -1,4 +1,3 @@
-import asyncio
 import json
 from http import HTTPStatus
 from email.message import Message
@@ -84,8 +83,12 @@ class Input(InputBase):
     ] = Field(default_factory=dict)
     timeout: Annotated[
         float,
-        Field(description="Request timeout in seconds."),
-    ] = 10.0
+        Field(gt=0, description="Timeout in seconds per network operation, not a total deadline."),
+    ] = https.AsyncClient.TIMEOUT
+    retries: Annotated[
+        int,
+        Field(ge=0, description="Maximum additional attempts for transient failures on GET, HEAD, OPTIONS, PUT and DELETE."),
+    ] = 0
     follow_redirects: Annotated[
         bool,
         Field(description="Whether to follow HTTP redirects."),
@@ -127,22 +130,20 @@ class RequestBase(WebTool, Input):
     def error_detail(self, error: Exception) -> str:
         detail = super().error_detail(error)
         if isinstance(error, (TimeoutError, httpx.TimeoutException)):
-            detail = f"{detail} (timeout: {self.timeout:g}s)"
+            detail = f"{detail} (network timeout: {self.timeout:g}s)"
         return f"{self.method} {detail}"
 
     async def run(self) -> Response:
         try:
-            async with https.AsyncClient() as client:
-                async with asyncio.timeout(self.timeout):
-                    response = await client.request(
-                        method=self.method,
-                        url=self.request_url,
-                        headers=self.request_headers,
-                        content=self.serialized_body,
-                        params=self.params,
-                        timeout=self.timeout,
-                        follow_redirects=self.follow_redirects,
-                    )
+            async with https.AsyncClient(timeout=self.timeout, retries=self.retries) as client:
+                response = await client.request(
+                    method=self.method,
+                    url=self.request_url,
+                    headers=self.request_headers,
+                    content=self.serialized_body,
+                    params=self.params,
+                    follow_redirects=self.follow_redirects,
+                )
         except Exception as error:
             self.fail(error)
 

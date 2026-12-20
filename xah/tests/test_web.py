@@ -7,6 +7,7 @@ from pydantic_ai import RunContext, ToolFailed
 from pydantic_ai.usage import RunUsage
 from tavily import AsyncTavilyClient
 
+from corio import https
 from xah.toolsets.web.base import FetchResult
 from xah.toolsets.web.fetch import Fetch
 from xah.toolsets.web.research import HarnessResearch, Research
@@ -103,7 +104,6 @@ async def test_request_uses_http_defaults(web):
         headers={},
         content=None,
         params={},
-        timeout=10.0,
         follow_redirects=True,
     )
 
@@ -135,7 +135,6 @@ async def test_request_serializes_json_body_and_can_hide_headers(web):
         headers={"Content-Type": "application/json"},
         content='{"name": "Ada"}',
         params={},
-        timeout=10.0,
         follow_redirects=True,
     )
 
@@ -164,7 +163,6 @@ async def test_request_serializes_form_body_from_content_type(web):
         headers={"Content-Type": "application/x-www-form-urlencoded"},
         content="name=Ada+Lovelace&active=true",
         params={},
-        timeout=10.0,
         follow_redirects=True,
     )
 
@@ -245,8 +243,27 @@ async def test_request_reports_empty_timeout_details(web, error):
     message = str(failure.value)
     assert type(error).__name__ in message
     assert request.method in message
-    assert str(request.timeout) in message
+    assert f"{request.timeout:g}s" in message
     assert failure.value.__cause__ is error
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("options", "attempts"),
+    [({}, 1), ({"retries": 2, "timeout": 2.5}, 3), ({"method": Method.POST, "retries": 2}, 1)],
+)
+async def test_request_retry_budget(web, options, attempts):
+    toolset, ctx = web
+    request = Request(ctx=ctx, toolset=toolset, url="https://example.test", **options)
+    with patch.object(httpx.AsyncHTTPTransport, "handle_async_request") as send, patch("httpx_retries.Retry.asleep"):
+        send.side_effect = httpx.ConnectError("offline")
+        with pytest.raises(ToolFailed, match="offline"):
+            await request.run()
+
+    assert send.await_count == attempts
+    expected_timeout = options.get("timeout", https.AsyncClient.TIMEOUT)
+    for attempt in send.await_args_list:
+        assert attempt.args[0].extensions["timeout"]["read"] == expected_timeout
 
 
 @pytest.mark.asyncio
