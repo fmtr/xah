@@ -12,6 +12,7 @@ from corio import Path, PackagePaths, dm, env, sets
 from corio.logs import logger
 
 from xah.paths import paths
+from xah.toolsets.gw.settings import GoogleWorkspace
 from xah.toolsets.ha.settings import HomeAssistant
 from xah.toolsets.trello.settings import Trello
 
@@ -90,6 +91,7 @@ class Settings(sets.Base, cli_parse_args=True):
     providers: Providers = Providers()
     ha: HomeAssistant = HomeAssistant()
     trello: Trello = Trello()
+    google_workspace: GoogleWorkspace = GoogleWorkspace()
     path: PathAgent = PathAgent()
     port: int|None = None
     host: str='localhost'
