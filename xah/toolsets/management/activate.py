@@ -177,5 +177,5 @@ class ApproveRequestables(Activate):
 
     async def after_approval(self):
         for toolset in self.requestables:
-            toolset.options.cls[Policy].current_value = Policy.Policies.APPROVAL
+            toolset.options.cls[Policy].current_value = Policy.Policies.AUTO
         await self.ctx.deps.update_config()

@@ -419,7 +419,7 @@ def test_mcp_policy_values_other_than_disabled_allow_activation(mcp_server):
     assert mcp.activated
 
 
-def test_approving_activation_only_changes_requestable_toolset_policies():
+def test_approving_activation_sets_all_requestable_toolsets_to_auto():
     deps = make_agent_deps([Files, Shell])
     files = deps.toolsets.all.name[Files.name]
     shell = deps.toolsets.all.name[Shell.name]
@@ -431,10 +431,12 @@ def test_approving_activation_only_changes_requestable_toolset_policies():
         reason="Test activation approval",
     )
 
+    files.options.cls[options.Policy].current_value = options.Policies.REQUESTABLE
+    assert shell.options.cls[options.Policy].value == options.Policies.REQUESTABLE
     asyncio.run(approval.after_approval())
 
     assert files.options.cls[options.Policy].value == options.Policies.AUTO
-    assert shell.options.cls[options.Policy].value == options.Policies.APPROVAL
+    assert shell.options.cls[options.Policy].value == options.Policies.AUTO
 
 
 def test_activate_rejects_already_active_toolsets():
