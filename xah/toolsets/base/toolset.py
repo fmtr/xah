@@ -177,7 +177,7 @@ class Toolset(ToolsetBase, FunctionToolset[AgentDepsT], Generic[AgentDepsT]):
             return None
 
         input.request = projection_request
-        output: Output = raw_output
+        output = Output.from_result(raw_output)
         request = ProjectionRequestOutput(
             tool_cls=tool_class,
             toolset_cls=cls,
