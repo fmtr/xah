@@ -3,7 +3,6 @@ from pydantic.json_schema import SkipJsonSchema
 from pydantic_acp.projection import ToolProjection as AcpToolProjection
 
 from corio import dm
-from acp.schema import ToolCallLocation
 from xah.toolsets.base.projection.base import InputOutputBase, ProjectionContent
 from xah.toolsets.base.projection.input import ProjectionRequestInput
 
@@ -21,10 +20,6 @@ class Input(InputOutputBase, dm.Base):
 
     @property
     def content(self) -> list[ProjectionContent] | None:
-        return None
-
-    @property
-    def locations(self) -> list[ToolCallLocation] | None:
         return None
 
     @property

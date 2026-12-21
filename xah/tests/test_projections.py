@@ -6,6 +6,9 @@ from xah.toolsets.base.input import Input
 from xah.toolsets.base.output import Output, OutputString
 from xah.toolsets.base.projection.base import InputOutputBase
 from xah.toolsets.fs.edit import Edit, FileEditOutput
+from xah.harness.projection import HarnessProjectionMap
+from xah.settings import PathAgent
+from xah.toolsets.fs.toolset import Files
 from xah.toolsets.fs.read import FileReadOutput, Read, ReadLineData
 from xah.toolsets.fs.read_line import ReadLine, ReadLineOutput
 from xah.toolsets.fs.search import Search, SearchContentOutput, SearchFilesOutput, SearchMatch, SearchMatchGroup
@@ -75,6 +78,25 @@ def test_string_outputs_project_their_content():
     result = output.projection
 
     assert result.content[0].content.text == "a.py\nb.py"
+
+
+def test_search_keeps_source_locations_but_not_generated_artifacts(tmp_path):
+    cwd = Path(tmp_path)
+    settings = PathAgent(home=cwd / ".custom")
+    projections = HarnessProjectionMap(maps=(Files,), paths=settings)
+    paths = [".custom/artifacts/sub/result.json", "artifacts/example.py", ".custom/artifacts-old/data.py", ".other/artifacts/test.py"]
+    match = SearchMatch(line_number=3, line_text="sample")
+    output = SearchContentOutput(
+        root=cwd,
+        pattern="sample",
+        groups=[SearchMatchGroup(path=Path(path), matches=[match]) for path in paths],
+    )
+    result = projections.project_progress(
+        "Files-Search", cwd=cwd, raw_input={"path": ".", "regex": "sample"},
+        raw_output=output, serialized_output=output.serialized_text, status="completed",
+    )
+    assert [(loc.path, loc.line) for loc in result.locations] == [(str(cwd / path), 2) for path in paths[1:]]
+    assert paths[0] in result.content[0].content.text
 
 
 def test_file_edit_output_projects_absolute_diff_and_location():

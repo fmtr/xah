@@ -25,6 +25,10 @@ class InputOutputBase:
     def serialized_text(self) -> str:
         return jsn.to_json(self.serialized)
 
+    @property
+    def locations(self) -> list[ToolCallLocation] | None:
+        return None
+
     def tool_location(
         self,
         path: str | Path,

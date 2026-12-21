@@ -520,13 +520,20 @@ class HarnessAcp(Harness[DepsT], Generic[DepsT]):
         return ilist(self.Toolsets)
 
     @cached_property
+    def projection_maps(self):
+        from xah.harness.projection import HarnessProjectionMap
+
+        projection = HarnessProjectionMap(maps=tuple(self.maps), paths=self.settings.path)
+        return ilist([projection])
+
+    @cached_property
     def agent_source(self) -> SessionAgentSource[HarnessDeps]:
         return self.AgentSource(
             harness_type=type(self),
             settings=self.settings,
             usage_reporters=self.usage_reporters,
             capability_bridges=self.bridges,
-            projection_maps=self.maps,
+            projection_maps=self.projection_maps,
         )
 
     @cached_property
@@ -552,7 +559,7 @@ class HarnessAcp(Harness[DepsT], Generic[DepsT]):
             models_provider=selection,
             prompt_model_override_provider=selection,
             session_store=self.session_store,
-            projection_maps=self.maps,
+            projection_maps=self.projection_maps,
             tool_classifier=HarnessProjectionAwareToolClassifier(
                 base_classifier=DefaultToolClassifier(),
                 projection_maps=self.maps,

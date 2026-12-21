@@ -33,8 +33,10 @@ class RecordingTool(Tool):
 
 
 def test_output_directories_are_under_cwd_default(tmp_path):
+    from xah.settings import PathAgent
+
     deps = HarnessAgentDeps(
-        settings=SimpleNamespace(path=SimpleNamespace(home=Path("~/.workspace"))),
+        settings=SimpleNamespace(path=PathAgent(home=Path(tmp_path) / ".workspace")),
         cwd_default=Path(tmp_path),
     )
 
