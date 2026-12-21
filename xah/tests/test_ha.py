@@ -53,8 +53,10 @@ async def test_home_assistant_api_uses_configured_url_and_headers(api):
     client.__aenter__.return_value = client
     client.request.return_value = response
 
-    with patch("corio.https.AsyncClient", return_value=client):
+    with patch("corio.https.AsyncClient", return_value=client) as client_factory:
         result = await api.run()
+
+    client_factory.assert_called_once_with(timeout=10.0, retries=0)
 
     assert result.body == {"state": "on"}
     assert result.headers == {}
@@ -68,6 +70,5 @@ async def test_home_assistant_api_uses_configured_url_and_headers(api):
         },
         content=None,
         params={},
-        timeout=10.0,
         follow_redirects=True,
     )

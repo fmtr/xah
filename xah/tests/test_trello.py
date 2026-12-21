@@ -52,8 +52,12 @@ async def test_trello_api_uses_configured_url_and_credentials(api):
     client.__aenter__.return_value = client
     client.request.return_value = response
 
-    with patch("corio.https.AsyncClient", return_value=client):
+    api.timeout = 15
+    api.retries = 2
+    with patch("corio.https.AsyncClient", return_value=client) as client_factory:
         result = await api.run()
+
+    client_factory.assert_called_once_with(timeout=15, retries=2)
 
     assert result.body == {"id": "member-id"}
     assert result.headers == {}
@@ -67,6 +71,5 @@ async def test_trello_api_uses_configured_url_and_credentials(api):
         },
         content=None,
         params={},
-        timeout=10.0,
         follow_redirects=True,
     )
