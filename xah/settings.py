@@ -62,7 +62,7 @@ class Acp(sets.SubCommand):
 
 
 class Connection(dm.Base):
-    retries: NonNegativeInt = 0
+    retries: NonNegativeInt = 5
 
 
 class OpenAI(dm.Base):

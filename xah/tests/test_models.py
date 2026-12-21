@@ -67,8 +67,7 @@ async def test_model_backend_retries_failed_connections(monkeypatch, tmp_path, r
     assert attempts == ['models.invalid'] * (1 + retries)
 
 
-def test_connection_retries_default_to_zero_and_reject_negative_values():
-    assert Connection().retries == 0
+def test_connection_retries_reject_negative_values():
     with pytest.raises(ValidationError):
         Connection(retries=-1)
 
