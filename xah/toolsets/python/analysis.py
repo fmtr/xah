@@ -233,7 +233,7 @@ class AnalysisTool(Tool):
         return [path for path in dict.fromkeys(candidates) if self.can_read(path)]
 
     def can_read(self, path: Path) -> bool:
-        allowed = self.ctx.deps.options.cls[PathRead].value
+        allowed = self.ctx.deps.options.name[PathRead.__name__].value
         return Path(path).resolve().is_relative_to(allowed)
 
     @cached_property

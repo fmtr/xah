@@ -12,6 +12,7 @@ from pydantic_deep import DeepAgentDeps
 
 from xah.caps.context import AgentSummaryContextManager
 from xah.settings import Settings
+from xah.options import path
 from xah.toolsets.base.common import ToolsetBase
 from xah.harness.manager import ToolsetsManager, ToolsetsManagerAgent
 
@@ -20,6 +21,8 @@ from xah.harness.manager import ToolsetsManager, ToolsetsManagerAgent
 class HarnessAgentDeps(DeepAgentDeps):
     settings: Any = field(default_factory=lambda: Settings.instance)
     cwd_default: Path = field(default_factory=Path.cwd)
+    PathRead: type[path.PathRead] = field(default=path.PathRead, kw_only=True)
+    PathWrite: type[path.PathWrite] = field(default=path.PathWrite, kw_only=True)
     toolsets_classes: Sequence[type[ToolsetBase]] = field(default_factory=tuple)
     model: AdapterModel | None = None
     context_manager: AgentSummaryContextManager | None = field(default=None, kw_only=True)
@@ -56,18 +59,16 @@ class HarnessAgentDeps(DeepAgentDeps):
 
     @cached_property
     def base_options(self):
-        from xah.options.path import PathCwd, PathRead, PathWrite
-
         options = [
-            PathCwd.from_cwd(
+            path.PathCwd.from_cwd(
                 cwd=self.cwd_default,
                 description="Working directory.",
             ),
-            PathRead.from_cwd(
+            self.PathRead.from_cwd(
                 cwd=self.cwd_default,
                 description="Directory available to read and execute from.",
             ),
-            PathWrite.from_cwd(
+            self.PathWrite.from_cwd(
                 cwd=self.cwd_default,
                 description="Directory available for file changes.",
             ),

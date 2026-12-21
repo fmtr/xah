@@ -10,10 +10,10 @@ class Paths(Instruction):
 
     @staticmethod
     def render(ctx) -> str:
-        options = ctx.deps.options.cls
-        cwd = options[PathCwd].value
-        read = options[PathRead].value
-        write = options[PathWrite].value
+        options = ctx.deps.options.name
+        cwd = options[PathCwd.__name__].value
+        read = options[PathRead.__name__].value
+        write = options[PathWrite.__name__].value
         return strings.trim(
             f"""
             # Filesystem Permissions

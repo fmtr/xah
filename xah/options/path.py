@@ -1,4 +1,5 @@
 import os
+from typing import ClassVar
 
 from corio import Path
 from xah.options import base as options
@@ -6,6 +7,7 @@ from corio.paths import PackagePaths
 
 
 class SelectPath(options.Select):
+    DEFAULT: ClassVar[str] = "."
     cwd: Path
 
     @classmethod
@@ -14,7 +16,7 @@ class SelectPath(options.Select):
         name: str | None = None,
         *,
         cwd: Path,
-        value: str = ".",
+        value: str | None = None,
         description: str = "Directory available to tools.",
     ):
         directories = []
@@ -40,7 +42,7 @@ class SelectPath(options.Select):
         return cls.from_values(
             name=name,
             values=values,
-            value=value,
+            value=cls.DEFAULT if value is None else value,
             description=description,
             cwd=cwd.resolve(),
         )

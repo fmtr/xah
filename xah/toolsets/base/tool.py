@@ -166,7 +166,7 @@ class Tool(dm.Base):
 
         path = path or cwd
         path = (Path(cwd) / Path(path)).resolve()
-        allowed = self.ctx.deps.options.cls[metadata.permission].value
+        allowed = self.ctx.deps.options.name[metadata.permission.__name__].value
         if not path.is_relative_to(allowed):
             permission = metadata.permission.__name__
             msg = f'Path "{path}" requires {permission} permission, but is outside "{allowed}".'

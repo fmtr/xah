@@ -28,6 +28,7 @@ from xah.caps.traffic import ModelTrafficLogger
 from xah.instructions.registry import Instructions as InstructionRegistry
 from xah.class_collections import classes
 from xah.harness.deps import HarnessAgentDeps, HarnessDeps
+from xah.options import path
 from xah.models import CatalogueModel, OpenAI
 from xah.models.chatgpt import ChatGPT
 from pydantic_acp import AdapterModel
@@ -112,6 +113,15 @@ class HarnessBase(Generic[AgentDepsT]):
         Developed by {paths.metadata.org_friendly}.
         """
     deps_type = cast(type[AgentDepsT], HarnessAgentDeps)
+
+    @ccp
+    def PathRead(cls) -> type[path.PathRead]:
+        return path.PathRead
+
+    @ccp
+    def PathWrite(cls) -> type[path.PathWrite]:
+        return path.PathWrite
+
     model_settings = {}
     retries = 20
     stuck_loop_max_repeated = 3
@@ -157,6 +167,8 @@ class HarnessBase(Generic[AgentDepsT]):
             settings=self.settings,
             cwd_default=self.cwd_default,
             toolsets_classes=self.Toolsets,
+            PathRead=self.PathRead,
+            PathWrite=self.PathWrite,
             model=self.model,
             **self.deps_kwargs,
         )
@@ -442,6 +454,8 @@ class HarnessAcp(Harness[DepsT], Generic[DepsT]):
             settings=self.settings,
             cwd_default=self.cwd_default,
             toolsets_classes=self.Toolsets,
+            PathRead=self.PathRead,
+            PathWrite=self.PathWrite,
             models=self.models,
             providers=self.providers,
             model=self.models.current.override if self.models.current else None,
