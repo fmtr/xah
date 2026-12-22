@@ -109,7 +109,7 @@ class Terminal(dm.Base):
 
     async def send(self, terminal_input: TerminalInput) -> None:
         raw = terminal_input.raw
-        if terminal_input.newline and not raw.endswith("\n"):
+        if terminal_input.newline:
             raw += "\n"
 
         with self.output_path.open("a", encoding="utf-8", newline="") as log_file:

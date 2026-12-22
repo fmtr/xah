@@ -239,7 +239,7 @@ async def test_terminal_send_tool_writes_input_to_stdin_and_log(tmp_path):
     tool = SendWithTerminalStore.model_construct(
         ctx=SimpleNamespace(deps=deps, tool_call_id="synthetic-call-first"),
         terminal_id=terminal.id,
-        text="synthetic command",
+        text="synthetic command\n",
         newline=True,
     )
     input_id = tool.input_id
@@ -262,6 +262,7 @@ async def test_terminal_send_tool_writes_input_to_stdin_and_log(tmp_path):
     final_log = f"[SAMPLE INPUT {final_input_id}] finish-session"
 
     assert terminal.status == TerminalStatus.COMPLETED
+    assert log.splitlines().count("received:") == 1
     assert input_log in log
     assert final_log in log
     assert "received:synthetic command" in log

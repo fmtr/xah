@@ -28,8 +28,8 @@ class Input(InputBase):
     newline: bool = Field(
         default=True,
         description=strings.trim("""
-            Append a line feed when true to submit the command. When false, send the text
-            without a line ending so it remains pending for more input.
+            When true, append one line feed even if the text already ends in a newline.
+            When false, send the text unchanged.
         """),
     )
 
@@ -41,7 +41,7 @@ class Input(InputBase):
     @property
     def content(self):
         text = self.text
-        if self.newline and not text.endswith("\n"):
+        if self.newline:
             text += "\n"
         return [self.content_block(self.code_block(text, language="text"))]
 
