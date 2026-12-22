@@ -8,6 +8,7 @@ from corio import Constants, Path, dm, strings
 from corio.function import ccp, cp
 from xah.class_collections import classes
 from xah.toolsets.base.output import Output
+from xah.toolsets.base.threshold import Threshold
 from xah.toolsets.base.input import Input as InputBase
 from xah.toolsets.base.tool import Kinds
 from xah.toolsets.fs.file import FileTool
@@ -119,8 +120,8 @@ class Read(FileTool, Input):
 
     KIND = Kinds.READ
 
-    MAX_LINE_LENGTH: ClassVar[int] = 20_000
-    MAX_OUTPUT_LENGTH: ClassVar[int] = 50_000
+    MAX_LINE_LENGTH: ClassVar[int] = Threshold.READ_LINE_CHARS
+    MAX_OUTPUT_LENGTH: ClassVar[int] = Threshold.INLINE_OUTPUT_CHARS
     EXTERNALIZE_OUTPUT: ClassVar[bool] = False
 
     async def run(self) -> FileReadOutput:

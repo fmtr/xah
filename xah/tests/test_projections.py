@@ -5,10 +5,8 @@ from corio.shell import arg, ex
 from xah.toolsets.base.input import Input
 from xah.toolsets.base.output import Output, OutputString
 from xah.toolsets.base.projection.base import InputOutputBase
+from xah.toolsets.base.threshold import Threshold
 from xah.toolsets.fs.edit import Edit, FileEditOutput
-from xah.harness.projection import HarnessProjectionMap
-from xah.settings import PathAgent
-from xah.toolsets.fs.toolset import Files
 from xah.toolsets.fs.read import FileReadOutput, Read, ReadLineData
 from xah.toolsets.fs.read_line import ReadLine, ReadLineOutput
 from xah.toolsets.fs.search import Search, SearchContentOutput, SearchFilesOutput, SearchMatch, SearchMatchGroup
@@ -80,23 +78,38 @@ def test_string_outputs_project_their_content():
     assert result.content[0].content.text == "a.py\nb.py"
 
 
-def test_search_keeps_source_locations_but_not_generated_artifacts(tmp_path):
-    cwd = Path(tmp_path)
-    settings = PathAgent(home=cwd / ".custom")
-    projections = HarnessProjectionMap(maps=(Files,), paths=settings)
-    paths = [".custom/artifacts/sub/result.json", "artifacts/example.py", ".custom/artifacts-old/data.py", ".other/artifacts/test.py"]
-    match = SearchMatch(line_number=3, line_text="sample")
+def test_projection_filters_locations_by_byte_size(tmp_path):
+    from xah.toolsets.fs.toolset import Files
+
+    root = Path(tmp_path)
+    target = root / "records.txt"
+    target.write_bytes(b"a" * (4 * Threshold.INLINE_OUTPUT_CHARS + 1))
+    args = {"path": str(target)}
+    start = Files.project_start("Files-Metadata", cwd=root, raw_input=args)
+    end = Files.project_progress(
+        "Files-Metadata", cwd=root, raw_input=args, raw_output="sample",
+        serialized_output="sample", status="completed",
+    )
+    assert start.locations == []
+    assert end.locations == []
+    assert end.content[0].content.text == "sample"
+
+
+def test_search_retains_only_navigable_matches(tmp_path):
+
+    root = Path(tmp_path)
+    limit = Threshold.INLINE_OUTPUT_CHARS * 4
+    (root / "small").write_bytes(b"a" * limit)
+    (root / "large").write_bytes(b"a" * (limit + 1))
+    model = Search.input.model_validate({"path": str(root), "regex": "a"})
+    match = SearchMatch(line_number=3, line_text="a")
     output = SearchContentOutput(
-        root=cwd,
-        pattern="sample",
-        groups=[SearchMatchGroup(path=Path(path), matches=[match]) for path in paths],
+        root=root, pattern="a",
+        groups=[SearchMatchGroup(path=Path(name), matches=[match]) for name in ("large", "small")],
     )
-    result = projections.project_progress(
-        "Files-Search", cwd=cwd, raw_input={"path": ".", "regex": "sample"},
-        raw_output=output, serialized_output=output.serialized_text, status="completed",
-    )
-    assert [(loc.path, loc.line) for loc in result.locations] == [(str(cwd / path), 2) for path in paths[1:]]
-    assert paths[0] in result.content[0].content.text
+    output.request = projection_request(model, "Files-Search", cwd=root)
+    assert model.projection.locations == []
+    assert [(loc.path, loc.line) for loc in output.projection.locations] == [(str(root / "small"), 2)]
 
 
 def test_file_edit_output_projects_absolute_diff_and_location():

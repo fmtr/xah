@@ -14,9 +14,6 @@ from xah.toolsets.base.projection.input import ProjectionRequestInput
 from xah.toolsets.base.projection.output import ProjectionRequestOutput
 
 
-INLINE_OUTPUT_MAX_CHARS = 50_000
-
-
 class Status(StrEnum):
     IN_PROGRESS = auto()
     COMPLETED = auto()
@@ -62,7 +59,7 @@ class Output(InputOutputBase, dm.Base):
     def projection(self) -> AcpToolProjection:
         return AcpToolProjection(
             content=self.content,
-            locations=self.locations,
+            locations=self.projected_locations,
             title=self.title,
             status=self.status,
         )

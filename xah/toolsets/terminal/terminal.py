@@ -14,7 +14,6 @@ from corio.function import cp
 from corio.shell.dsl.expression import Expression
 
 
-TERMINAL_INLINE_OUTPUT_MAX_CHARS = 10_000
 
 
 class TerminalStatus(StrEnum):

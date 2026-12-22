@@ -17,8 +17,8 @@ from xah.toolsets.base.projection.base import ProjectionContent
 from xah.toolsets.base.input import Input as InputBase
 from xah.toolsets.base.tool import Kinds, Tool, ValidationAbort
 
+from xah.toolsets.base.threshold import Threshold
 from xah.toolsets.terminal.terminal import (
-    TERMINAL_INLINE_OUTPUT_MAX_CHARS,
     Terminal,
     TerminalStatus,
 )
@@ -72,7 +72,7 @@ class TerminalOutput(Output):
     @property
     def displayed_output(self) -> str:
         if self.show_full_output:
-            return self.terminal.read_output(TERMINAL_INLINE_OUTPUT_MAX_CHARS + 1)
+            return self.terminal.read_output(Threshold.TERMINAL_INLINE_CHARS + 1)
 
         return self.tail
 
@@ -96,8 +96,8 @@ class TerminalOutput(Output):
         if terminal.was_background:
             return True
 
-        output_prefix = terminal.read_output(TERMINAL_INLINE_OUTPUT_MAX_CHARS + 1)
-        return len(output_prefix) > TERMINAL_INLINE_OUTPUT_MAX_CHARS
+        output_prefix = terminal.read_output(Threshold.TERMINAL_INLINE_CHARS + 1)
+        return len(output_prefix) > Threshold.TERMINAL_INLINE_CHARS
 
     @property
     def output_location(self) -> str:
@@ -116,7 +116,7 @@ class TerminalOutput(Output):
 
         if self.output_requires_file_reference:
             return strings.trim(f"""
-                Output exceeded {TERMINAL_INLINE_OUTPUT_MAX_CHARS} characters.
+                Output exceeded {Threshold.TERMINAL_INLINE_CHARS} characters.
                 Full output is available at: `{self.path}` ({terminal.output_size} bytes).
                 Use the Files tools to inspect it.
             """)
@@ -283,8 +283,8 @@ class TerminalTool(TerminalToolBase):
                 terminal.on_status = self.notify
                 return self.output
 
-        output_text = terminal.read_output(TERMINAL_INLINE_OUTPUT_MAX_CHARS + 1)
-        if len(output_text) > TERMINAL_INLINE_OUTPUT_MAX_CHARS:
+        output_text = terminal.read_output(Threshold.TERMINAL_INLINE_CHARS + 1)
+        if len(output_text) > Threshold.TERMINAL_INLINE_CHARS:
             self.activate_output_tools()
             return self.output
 

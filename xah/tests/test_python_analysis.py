@@ -68,7 +68,7 @@ def test_inspect_projects_definition_and_observes_source_edits(workspace):
     assert result.agent.model_dump()['matches'][0]['documentation'] == 'Coat the bowl.'
 
     start = Python.project_start('Python-Inspect', cwd=workspace.project.parent, raw_input=args)
-    assert start.locations[0].path == str(workspace.project)
+    assert start.locations == []
     assert start.content
     end = Python.project_progress(
         'Python-Inspect', cwd=workspace.project.parent, raw_input=args,

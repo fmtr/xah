@@ -14,8 +14,8 @@ from xah.toolsets.shell.run import Run
 from xah.toolsets.shell.toolset import Shell
 from xah.toolsets.terminal.kill import Kill
 from xah.toolsets.terminal.status import Status
+from xah.toolsets.base.threshold import Threshold
 from xah.toolsets.terminal.terminal import (
-    TERMINAL_INLINE_OUTPUT_MAX_CHARS,
     TerminalStatus,
 )
 from xah.toolsets.terminal.toolset import Terminals
@@ -72,7 +72,7 @@ def test_terminal_output_at_inline_limit_stays_inline_through_toolset(tmp_path):
     result = asyncio.run(
         toolset.call_tool(
             tool_name,
-            {"script": f"printf '%0{TERMINAL_INLINE_OUTPUT_MAX_CHARS}d' 0", "timeout": 30},
+            {"script": f"printf '%0{Threshold.TERMINAL_INLINE_CHARS}d' 0", "timeout": 30},
             ctx,
             tools[tool_name],
         )
@@ -80,7 +80,7 @@ def test_terminal_output_at_inline_limit_stays_inline_through_toolset(tmp_path):
 
     terminal = runtime.deps.toolsets.all.cls[Terminals].terminals[0]
 
-    assert "0" * TERMINAL_INLINE_OUTPUT_MAX_CHARS in result
+    assert "0" * Threshold.TERMINAL_INLINE_CHARS in result
     assert terminal.output_path.name not in result
 
 
@@ -96,16 +96,16 @@ def test_large_quick_terminal_externalizes_output_and_activates_tools(tmp_path):
     tool = Run(
         ctx=context(runtime),
         toolset=toolsets.cls[Shell],
-        script=f"printf '%0{TERMINAL_INLINE_OUTPUT_MAX_CHARS + 1}d' 0",
+        script=f"printf '%0{Threshold.TERMINAL_INLINE_CHARS + 1}d' 0",
         timeout=30,
     )
 
     result = asyncio.run(tool.run())
     terminal = terminal_toolset.terminals[0]
 
-    captured_output = terminal.read_output(TERMINAL_INLINE_OUTPUT_MAX_CHARS + 1)
+    captured_output = terminal.read_output(Threshold.TERMINAL_INLINE_CHARS + 1)
 
-    assert len(captured_output) == TERMINAL_INLINE_OUTPUT_MAX_CHARS + 1
+    assert len(captured_output) == Threshold.TERMINAL_INLINE_CHARS + 1
     assert isinstance(result, TerminalOutput)
     assert not result.show_full_output
     assert terminal.output_path.name in result.agent

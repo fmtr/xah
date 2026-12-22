@@ -37,9 +37,6 @@ class PathAgent(dm.Base):
             self.home.mkdir(parents=True)
         self.agents = self.agents or self.home / self.agents_dir
 
-    def artifacts_dir(self, cwd: Path) -> Path:
-        return cwd / self.home.name / "artifacts"
-
     @cached_property
     def skills(self) -> Path:
         return self.agents / self.skills_dir

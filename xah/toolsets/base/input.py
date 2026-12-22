@@ -26,6 +26,6 @@ class Input(InputOutputBase, dm.Base):
     def projection(self) -> AcpToolProjection:
         return AcpToolProjection(
             content=self.content,
-            locations=self.locations,
+            locations=self.projected_locations,
             title=self.title,
         )

@@ -30,7 +30,7 @@ class HarnessAgentDeps(DeepAgentDeps):
 
     @cached_property
     def artifacts_dir(self) -> Path:
-        return self.settings.path.artifacts_dir(self.cwd_default)
+        return self.cwd_default / self.settings.path.home.name / "artifacts"
 
     @cached_property
     def auditions_dir(self) -> Path:

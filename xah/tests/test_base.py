@@ -319,22 +319,6 @@ def test_invalid_input_returns_fallback_projection():
     projected_input = projection.content[0].content.text
     assert "value" in projected_input
     assert "invalid" in projected_input
-def test_projected_locations_follow_configured_artifacts_dir(tmp_path):
-    cwd = Path(tmp_path)
-    runtime = harness(cwd)
-    runtime.settings = runtime.settings.model_copy(update={"path": PathAgent(home=cwd / ".custom")})
-    projections = compose_projection_maps(runtime.adapter_config.projection_maps)
-    args = {"path": ".custom/artifacts/result.json"}
-    start = projections.project_start("Files-Metadata", cwd=cwd, raw_input=args)
-    assert not start.locations
-    progress = projections.project_progress(
-        "Files-Metadata", cwd=cwd, raw_input=args, raw_output="sample",
-        serialized_output="sample", status="completed",
-    )
-    assert not progress.locations
-    assert progress.content[0].content.text == "sample"
-
-
 def test_harness_maps_are_available_without_deps_and_use_minimal_projections():
     harness_instance = harness()
 
@@ -343,7 +327,7 @@ def test_harness_maps_are_available_without_deps_and_use_minimal_projections():
     assert maps
     assert Files in maps
     assert "deps" not in harness_instance.__dict__
-    assert harness_instance.adapter_config.projection_maps[0].maps == tuple(maps)
+    assert harness_instance.adapter_config.projection_maps == maps
     assert harness_instance.adapter_config.tool_classifier.classify("Files-Write") == "move"
 
     projection_map = compose_projection_maps(maps)

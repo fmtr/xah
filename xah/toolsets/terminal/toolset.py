@@ -18,7 +18,7 @@ class Terminals(Toolset):
         super().__init__(settings=settings, cwd=cwd, activated=activated)
 
     async def get_instructions(self, ctx: RunContext) -> list[InstructionPart]:
-        from xah.toolsets.terminal.terminal import TERMINAL_INLINE_OUTPUT_MAX_CHARS
+        from xah.toolsets.base.threshold import Threshold
         from xah.toolsets.fs.toolset import Files
         from xah.toolsets.terminal.status import Status
         from xah.toolsets.terminal.send import Send
@@ -29,7 +29,7 @@ class Terminals(Toolset):
 
             Use `{self.get_name(Status)}` without a terminal ID to list current statuses.
 
-            Completed output up to {TERMINAL_INLINE_OUTPUT_MAX_CHARS} characters is shown in full.
+            Completed output up to {Threshold.TERMINAL_INLINE_CHARS} characters is shown in full.
             Larger output and background terminal runs use a log file and show a short tail.
             Use the relevant tools to inspect output or manage a running process.
 

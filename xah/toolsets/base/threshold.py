@@ -1,0 +1,8 @@
+from enum import IntEnum
+
+
+class Threshold(IntEnum):
+    INLINE_OUTPUT_CHARS = 50_000
+    LOCATION_FILE_BYTES = INLINE_OUTPUT_CHARS * 4
+    READ_LINE_CHARS = 20_000
+    TERMINAL_INLINE_CHARS = 10_000

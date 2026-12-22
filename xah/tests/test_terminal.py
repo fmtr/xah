@@ -15,8 +15,8 @@ from xah.toolsets.shell.run import Run
 from xah.toolsets.terminal.base import TerminalOutput, TerminalStatuses, TerminalTool
 from xah.toolsets.terminal.send import RunningTerminal, Send as SendTool
 from xah.toolsets.terminal.status import Status as StatusTool
+from xah.toolsets.base.threshold import Threshold
 from xah.toolsets.terminal.terminal import (
-    TERMINAL_INLINE_OUTPUT_MAX_CHARS,
     Terminal,
     TerminalInput,
     TerminalStatus,
@@ -33,10 +33,8 @@ class RecordingTool(Tool):
 
 
 def test_output_directories_are_under_cwd_default(tmp_path):
-    from xah.settings import PathAgent
-
     deps = HarnessAgentDeps(
-        settings=SimpleNamespace(path=PathAgent(home=Path(tmp_path) / ".workspace")),
+        settings=SimpleNamespace(path=SimpleNamespace(home=Path("~/.workspace"))),
         cwd_default=Path(tmp_path),
     )
 
@@ -65,9 +63,9 @@ def test_terminal_statuses_format_paths_relative_to_cwd_default(tmp_path):
 @pytest.mark.parametrize(
     ("output_text", "status", "was_background", "shows_path"),
     [
-        ("a" * TERMINAL_INLINE_OUTPUT_MAX_CHARS, TerminalStatus.COMPLETED, False, False),
-        ("é" * (TERMINAL_INLINE_OUTPUT_MAX_CHARS // 2 + 1), TerminalStatus.COMPLETED, False, False),
-        ("b" * (TERMINAL_INLINE_OUTPUT_MAX_CHARS + 1), TerminalStatus.COMPLETED, False, True),
+        ("a" * Threshold.TERMINAL_INLINE_CHARS, TerminalStatus.COMPLETED, False, False),
+        ("é" * (Threshold.TERMINAL_INLINE_CHARS // 2 + 1), TerminalStatus.COMPLETED, False, False),
+        ("b" * (Threshold.TERMINAL_INLINE_CHARS + 1), TerminalStatus.COMPLETED, False, True),
         ("small", TerminalStatus.COMPLETED, True, True),
         ("small", TerminalStatus.RUNNING, False, True),
     ],

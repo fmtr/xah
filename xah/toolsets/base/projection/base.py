@@ -1,4 +1,5 @@
-from pathlib import Path
+from contextlib import suppress
+from stat import S_ISREG
 from typing import Any
 
 from acp.schema import (
@@ -10,13 +11,27 @@ from acp.schema import (
     ToolCallLocation,
 )
 
-from corio import jsn, strings
+from corio import Path, jsn, strings
+from xah.toolsets.base.threshold import Threshold
 
 
 type ProjectionContent = ContentToolCallContent | FileEditToolCallContent | TerminalToolCallContent
 
 
 class InputOutputBase:
+    @staticmethod
+    def is_navigable(path: Path) -> bool:
+        # New files can be advertised before the write completes.
+        with suppress(FileNotFoundError):
+            info = path.stat()
+            return S_ISREG(info.st_mode) and info.st_size <= Threshold.LOCATION_FILE_BYTES
+        return True
+
+    @property
+    def projected_locations(self) -> list[ToolCallLocation]:
+        # An explicit empty list prevents ACP from inferring paths from raw input.
+        return [loc for loc in self.locations or [] if self.is_navigable(Path(loc.path))]
+
     @property
     def serialized(self) -> Any:
         return self.model_dump(mode="json")
