@@ -196,7 +196,7 @@ def test_harness_tools_have_semantic_kinds():
         "Terminals-Kill": "other",
         "Shell-Run": "other",
         "Python-Run": "other",
-        "Python-RunCode": "other",
+        "Python-REPL": "other",
         "Python-Test": "other",
         "Skills-Load": "read",
         "Todo-Read": "think",

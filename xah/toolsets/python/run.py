@@ -59,9 +59,9 @@ class ValidArguments(Run):
             )
 
         if "-c" in self.args:
-            from xah.toolsets.python.run_code import RunCode
+            from xah.toolsets.python.repl import REPL
 
-            run_code_name = self.toolset.get_name(RunCode)
-            message = f"Use {run_code_name} for a short Python code fragment. Write longer code to a .py file and run that file."
+            repl_name = self.toolset.get_name(REPL)
+            message = f"Start a session with {repl_name} and send code through the terminal tools, or run a .py file."
             raise ValidationAbort(message)
 

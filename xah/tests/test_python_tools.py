@@ -9,13 +9,13 @@ from pydantic_ai.usage import RunUsage
 from corio import Path
 from corio.iterator import ilist
 from xah.options.path import PathCwd, PathRead
-from xah.toolsets.base.tool import Messages, Validation
+from xah.toolsets.base.tool import Validation
 from xah.toolsets.python.pip import Pip
 from xah.toolsets.python.inspect import Inspect
 from xah.toolsets.python.references import References
 from xah.toolsets.python.symbols import Symbols
 from xah.toolsets.python.run import Run
-from xah.toolsets.python.run_code import RunCode
+from xah.toolsets.python.repl import REPL
 from xah.toolsets.python.test import Test as PythonTest
 from xah.toolsets.python.toolset import Python
 
@@ -113,11 +113,7 @@ def test_basic_python_tool_expressions(tmp_path):
         "install",
         "example",
     ]
-    assert make(RunCode, ctx, code="print(1)").expression.tokens(args_only=False) == [
-        "python",
-        "-c",
-        "print(1)",
-    ]
+    assert make(REPL, ctx).expression.tokens(args_only=False) == ["python", "-i"]
     assert make(PythonTest, ctx).expression.tokens(args_only=False) == ["python", "-m", "pytest"]
 
 
@@ -127,7 +123,7 @@ def test_python_tools_run_from_selected_project(tmp_path):
     ctx = context(tmp_path)
     tools = [
         make(Run, ctx, args=["script.py"], project="workspace"),
-        make(RunCode, ctx, code="pass", project="workspace"),
+        make(REPL, ctx, project="workspace"),
         make(Inspect, ctx, symbol="sample_package.module", project="workspace"),
         make(PythonTest, ctx, tests=["tests/test_example.py"], project="workspace"),
     ]
@@ -154,11 +150,3 @@ def test_python_run_rejects_missing_arguments(tmp_path):
 
     assert tool.validation.abort
     assert len(tool.validation.messages.errors) == 1
-
-
-def test_run_code_has_no_length_limit(tmp_path):
-    ctx = context(tmp_path)
-    tool = make(RunCode, ctx, code="x" * 1001)
-    tool.validation = Validation()
-    asyncio.run(tool.validate())
-    assert tool.validation.messages == Messages()

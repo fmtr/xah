@@ -18,7 +18,8 @@ from xah.toolsets.web.base import FetchResult
 from xah.toolsets.python.inspect import Inspect, InspectOutput
 from xah.toolsets.python.pip import Pip, PipOutput
 from xah.toolsets.python.run import PythonRunOutput, Run as PythonRun
-from xah.toolsets.python.run_code import RunCode, RunCodeOutput
+from xah.toolsets.python.repl import REPL
+from xah.toolsets.terminal.base import TerminalOutput
 from xah.toolsets.python.test import Test as PythonTest, TestOutput as PythonTestOutput
 from xah.toolsets.shell.run import Run as ShellRun, ShellOutput
 from xah.toolsets.terminal.kill import Kill, KillOutput
@@ -288,7 +289,7 @@ def test_terminal_tools_select_specific_output_subclasses():
     assert Inspect.Output is InspectOutput
     assert Pip.Output is PipOutput
     assert PythonRun.Output is PythonRunOutput
-    assert RunCode.Output is RunCodeOutput
+    assert REPL.Output is TerminalOutput
     assert PythonTest.Output is PythonTestOutput
     assert ShellRun.Output is ShellOutput
     assert Kill.Output is KillOutput
@@ -300,25 +301,25 @@ def test_terminal_output_projects_terminal_summary_and_status_title(tmp_path):
     output_path.write_text("printed")
     terminal = Terminal(
         id="abcd",
-        expression=ex.python(-arg.c + "print('ok')"),
+        expression=ex.python(-arg.i),
         cwd=str(tmp_path),
         output_path=output_path,
         status=TerminalStatus.COMPLETED,
         output_size=7,
         exit_code=0,
     )
-    input_model = RunCode.input.model_validate({"code": "print('ok')"})
-    request = projection_request(input_model, "Python-RunCode")
-    output = RunCodeOutput(terminal=terminal, cwd_default=Path(tmp_path))
+    input_model = REPL.input.model_validate({})
+    request = projection_request(input_model, "Python-REPL")
+    output = TerminalOutput(terminal=terminal, cwd_default=Path(tmp_path))
     output.request = request
 
     result = output.projection
 
-    assert RunCode.Output is RunCodeOutput
+    assert REPL.Output is TerminalOutput
     assert len(result.content) == 4
     assert result.content[0].type == "content"
     assert "Terminal `abcd`" in result.content[0].content.text
-    assert result.content[1].content.text == "```python\nprint('ok')\n```"
+    assert result.content[1].content.text == "```bash\npython -i\n```"
     assert result.content[2].type == "diff"
     assert result.content[2].path == str(output_path)
     assert result.content[3].type == "content"
