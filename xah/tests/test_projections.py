@@ -301,7 +301,7 @@ def test_terminal_output_projects_terminal_summary_and_status_title(tmp_path):
     output_path.write_text("printed")
     terminal = Terminal(
         id="abcd",
-        expression=ex.python(-arg.i),
+        expression=ex.python(-arg.iq),
         cwd=str(tmp_path),
         output_path=output_path,
         status=TerminalStatus.COMPLETED,
@@ -319,7 +319,7 @@ def test_terminal_output_projects_terminal_summary_and_status_title(tmp_path):
     assert len(result.content) == 4
     assert result.content[0].type == "content"
     assert "Terminal `abcd`" in result.content[0].content.text
-    assert result.content[1].content.text == "```bash\npython -i\n```"
+    assert result.content[1].content.text == "```bash\npython -iq\n```"
     assert result.content[2].type == "diff"
     assert result.content[2].path == str(output_path)
     assert result.content[3].type == "content"

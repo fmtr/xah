@@ -113,7 +113,7 @@ def test_basic_python_tool_expressions(tmp_path):
         "install",
         "example",
     ]
-    assert make(REPL, ctx).expression.tokens(args_only=False) == ["python", "-i"]
+    assert make(REPL, ctx).expression.tokens(args_only=False) == ["python", "-iq"]
     assert make(PythonTest, ctx).expression.tokens(args_only=False) == ["python", "-m", "pytest"]
 
 

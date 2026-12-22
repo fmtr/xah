@@ -24,6 +24,10 @@ class REPL(PythonProjectTool, Input):
 
     """
 
+    @property
+    def launcher(self) -> Expression:
+        return ex.python
+
     @cached_property
     def expression(self) -> Expression:
-        return ex.python(-arg.i)
+        return self.launcher(-arg.iq)
