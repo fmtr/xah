@@ -53,6 +53,9 @@ class InteractiveClient(Client):
     async def connect(self, url: str, workspace: Path):
         self.remote = await connect_remote_agent(self, url)
         self.connection = self.remote.connection
+        await self.open_session(workspace)
+
+    async def open_session(self, workspace: Path):
         from acp.schema import (
             BooleanConfigOptionCapabilities, ClientCapabilities, ClientSessionCapabilities,
             SessionConfigOptionsCapabilities,

@@ -392,14 +392,22 @@ class Harness(HarnessBase[AgentDepsT], Generic[AgentDepsT]):
 
         return SessionAgentSource
 
-    @classmethod
-    def launch(cls):
-        from xah.harness.base import HarnessAcp
-
+    @ccp
+    def Runtime(cls):
         class HarnessRuntime(cls, HarnessAcp):
             NAME = cls.name
 
-        return HarnessRuntime.launch_sync()
+        return HarnessRuntime
+
+    @classmethod
+    def launch(cls):
+        return cls.Runtime.launch_sync()
+
+    @classmethod
+    async def spawn(cls, parent: HarnessAgentDeps, **kwargs):
+        from xah.harness.controller import Controller
+
+        return await Controller.start(cls.Runtime, parent, **kwargs)
 
 
 class HarnessAcp(Harness[DepsT], Generic[DepsT]):

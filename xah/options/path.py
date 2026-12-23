@@ -1,6 +1,8 @@
 import os
 from typing import ClassVar
 
+from acp.schema import SessionConfigSelectOption
+from pydantic import Field
 from corio import Path
 from xah.options import base as options
 from corio.paths import PackagePaths
@@ -47,9 +49,22 @@ class SelectPath(options.Select):
             cwd=cwd.resolve(),
         )
 
+    delegation: tuple[SelectPath, Path] | None = Field(default=None, exclude=True, repr=False)
+
+    def delegate(self, parent: SelectPath, root: Path):
+        self.delegation = parent, root
+        self.current_value = str(root)
+        self.options = [SessionConfigSelectOption(name=str(root), value=str(root))]
+
     @property
     def value(self) -> Path:
-        return (self.cwd / self.current_value).resolve()
+        root = (self.cwd / self.current_value).resolve()
+        if self.delegation is None:
+            return root
+        parent, grant = self.delegation
+        if not root.is_relative_to(grant) or not root.is_relative_to(parent.value):
+            raise ValueError(f'{root} is outside the delegated {self.name} permission')
+        return root
 
 
 class PathCwd(SelectPath):

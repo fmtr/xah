@@ -164,17 +164,7 @@ class Tool(dm.Base):
         else:
             cwd = self.ctx.deps.options.cls[PathCwd].value
 
-        path = path or cwd
-        path = (Path(cwd) / Path(path)).resolve()
-        allowed = self.ctx.deps.options.name[metadata.permission.__name__].value
-        if not path.is_relative_to(allowed):
-            permission = metadata.permission.__name__
-            msg = f'Path "{path}" requires {permission} permission, but is outside "{allowed}".'
-            raise ValueError(msg)
-        if metadata.must_exist and not path.exists():
-            raise ValueError(f'Path "{path}" does not exist.')
-
-        return path
+        return metadata.resolve(self.ctx.deps, Path(cwd) / Path(path or cwd))
 
     @cached_property
     def name(self) -> str:
