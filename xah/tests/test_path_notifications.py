@@ -1,5 +1,3 @@
-from types import SimpleNamespace
-
 import pytest
 from pydantic_acp.runtime.prompts import dump_message_history, load_message_history
 from pydantic_ai import Agent
@@ -10,7 +8,8 @@ from pydantic_ai.models.openai import OpenAIChatModel, OpenAIResponsesModel
 from pydantic_ai.providers.openai import OpenAIProvider
 
 from xah.caps.paths import PathNotifications
-from xah.options.path import PathCwd, PathRead, PathWrite
+from xah.harness.deps import HarnessDeps
+from xah.options.path import PathWrite
 
 
 @pytest.mark.asyncio
@@ -19,8 +18,8 @@ async def test_snapshot_delivery_and_provider_prefix(tmp_path):
 
     root = Path(tmp_path)
     (root / 'output').mkdir()
-    options = {key: key.from_cwd(cwd=root) for key in (PathCwd, PathRead, PathWrite)}
-    deps = SimpleNamespace(options=SimpleNamespace(cls=options))
+    deps = HarnessDeps(cwd_default=root)
+    options = deps.options.cls
     requests = []
     instructions = []
 
@@ -35,7 +34,7 @@ async def test_snapshot_delivery_and_provider_prefix(tmp_path):
 
     @agent.tool_plain
     async def change() -> str:
-        options[PathWrite].current_value = 'output'
+        options[PathWrite].set_value('output', deps)
         return 'Changed'
 
     first = await agent.run('Start', deps=deps)

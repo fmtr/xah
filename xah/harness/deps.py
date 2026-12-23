@@ -85,7 +85,7 @@ class HarnessAgentDeps(DeepAgentDeps):
         return ilist(options)
 
     def set_config_value(self, config_id, value):
-        self.options.id[config_id].set_value(value)
+        self.options.id[config_id].set_value(value, self)
 
     @staticmethod
     def get_toolset(ctx):

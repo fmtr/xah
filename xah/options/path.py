@@ -61,4 +61,8 @@ class PathRead(SelectPath):
 
 
 class PathWrite(SelectPath):
-    pass
+    def set_value(self, value, deps):
+        super().set_value(value, deps)
+        read = deps.options.cls[deps.PathRead]
+        if read.value.is_relative_to(self.value):
+            read.set_value(value, deps)

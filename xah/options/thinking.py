@@ -17,7 +17,7 @@ class ThinkingEffort(Select):
         ]
         option = cls.from_choices(choices, entry.get('default_reasoning_level'))
         if previous and option.supports(previous.value):
-            option.set_value(previous.value)
+            option.current_value = previous.value
         return option
 
     @classmethod
@@ -31,10 +31,10 @@ class ThinkingEffort(Select):
     def supports(self, value):
         return any(choice.value == value for choice in self.options)
 
-    def set_value(self, value):
+    def set_value(self, value, deps):
         if not self.supports(value):
             raise RequestError.invalid_params({'configId': self.id, 'value': value})
-        super().set_value(value)
+        super().set_value(value, deps)
 
     @property
     def model_settings(self):

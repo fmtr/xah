@@ -463,12 +463,14 @@ def test_subagent_clone_has_independent_options(tmp_path):
 
     deps.toolsets.all.cls[Python].options.cls[options.Policy].current_value = options.Policies.FULL
     clone.toolsets.all.cls[Python].options.cls[options.Policy].current_value = options.Policies.DISABLED
-    clone.options.name["PathWrite"].current_value = "/"
+    clone.options.name["PathWrite"].set_value("/", clone)
 
     assert deps.toolsets.all.cls[Python].options.cls[options.Policy].value == options.Policies.FULL
     assert clone.toolsets.all.cls[Python].options.cls[options.Policy].value == options.Policies.DISABLED
     assert deps.options.name["PathWrite"].current_value == "."
     assert clone.options.name["PathWrite"].current_value == "/"
+    assert clone.options.name["PathRead"].current_value == "/"
+    assert deps.options.name["PathRead"].current_value == "."
 
 
 def test_deps_update_config_sends_current_visible_options():
