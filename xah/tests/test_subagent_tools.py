@@ -37,13 +37,18 @@ def test_background_and_followup(tmp_path, monkeypatch):
     monkeypatch.setattr(Start, 'Harness', CountingHarness)
     notifications = []
     monkeypatch.setattr(Start, 'feedback', lambda self, message: notifications.append(message))
-    deps = HarnessAgentDeps(cwd_default=Path(tmp_path), toolsets_classes=[Subagent])
+    from xah.toolsets.utils.toolset import Utils
+
+    deps = HarnessAgentDeps(cwd_default=Path(tmp_path), toolsets_classes=[Subagent, Utils])
+    utils = deps.toolsets.all.cls[Utils]
+    utils.activated = False
     ctx = RunContext(deps=deps, model=None, usage=RunUsage(), tool_call_id='sample-call')
     registry = deps.toolsets.all.name['Subagent']
 
     async def run():
         start = Start(ctx=ctx, toolset=registry, prompt='7', wait=0)
         response = from_json(await start.run())
+        assert utils.activated
         key = response['id']
         args = dict(ctx=ctx, toolset=registry, id=key)
         assert key == get_hash_readable(ctx.tool_call_id, length=4)

@@ -53,9 +53,8 @@ class Toolset(ToolsetBase, FunctionToolset[AgentDepsT], Generic[AgentDepsT]):
     def tool_names(self) -> list[str]:
         return [tool_class.suffix for tool_class in self.Tools]
 
-    async def get_instructions(self, ctx: RunContext[AgentDepsT]) -> list[InstructionPart] | None:
-        del ctx
-        return None
+    async def get_instructions(self, ctx: RunContext[AgentDepsT]) -> list[InstructionPart]:
+        return [part for tool in self.Tools for part in tool.get_instructions(self)]
 
     @classes
     def Tools(cls) -> list[type[Tool]]:

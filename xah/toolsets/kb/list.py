@@ -33,10 +33,6 @@ class List(Tool, Input):
     KIND = Kinds.READ
 
     async def run(self) -> KnowledgeCollectionsOutput:
-        history = self.toolset.history
-        research = [
-            ResearchHistory.model_validate(entry.model_dump())
-            for entry in history
-        ]
+        research = self.toolset.history
         fixed = [collection.history for collection in self.toolset.Collections]
         return KnowledgeCollectionsOutput(collections=research + fixed)

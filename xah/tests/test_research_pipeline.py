@@ -73,31 +73,10 @@ def test_research_output_rejects_non_https_urls():
         ResearchOutput(urls=["http://example.com"])
 
 
-def test_research_id_is_generated_or_preserved():
-    context = RunContext(deps=SimpleNamespace(), model=None, usage=RunUsage())
-    generated = Research(
-        ctx=context,
-        toolset=Web(),
-        prompt="question",
-        depth=Depth.QUICK,
-    )
-    preserved = Research(
-        ctx=context,
-        toolset=Web(),
-        prompt="question",
-        depth=Depth.QUICK,
-        id="research-1",
-    )
-    deep = Research(
-        ctx=context,
-        toolset=Web(),
-        prompt="question",
-        depth=Depth.THOROUGH,
-    )
-
-    assert generated.id is None
-    assert preserved.id == "research-1"
-    assert len(deep.id) == 4
+def test_research_cannot_reopen_a_collection():
+    fields = Research.model_json_schema()['properties']
+    assert 'id' not in fields
+    assert 'collection_id' not in fields
 
 
 @pytest.mark.parametrize("depth", [Depth.QUICK, Depth.STANDARD])
@@ -112,23 +91,7 @@ async def test_shallow_research_does_not_access_or_create_knowledgebase(
         answer="A concise answer.",
         desc="Research summary.",
     )
-    prompts = []
     feedback = []
-
-    class Agent:
-        async def run(self, prompt, deps):
-            prompts.append(prompt)
-            return SimpleNamespace(output=output)
-
-    class Harness:
-        agent = Agent()
-        deps = object()
-
-        @classmethod
-        def from_parent(cls, parent):
-            return cls()
-
-    monkeypatch.setattr(Research, "Harness", Harness)
     monkeypatch.setattr(Research, "feedback", lambda self, message: feedback.append(message))
     research = Research(
         ctx=context,
@@ -137,11 +100,10 @@ async def test_shallow_research_does_not_access_or_create_knowledgebase(
         depth=depth,
     )
 
-    result = await research.run()
+    result = await research.process_result(output)
 
     assert result is output
-    assert research.id is None
-    assert "question" in prompts[0]
+    assert "question" in research.agent_request
     assert feedback == []
 
 
@@ -168,7 +130,7 @@ async def test_fetch_indexes_raw_markdown_when_fit_markdown_is_empty(monkeypatch
             )
 
     monkeypatch.setattr(web_base, "AsyncWebCrawler", Crawler)
-    research = Research.model_construct(id="research-1")
+    research = Research.model_construct()
 
     pages = [page async for page in research.fetch(["https://example.com"])]
 
@@ -203,7 +165,7 @@ async def test_fetch_skips_anti_bot_pages(monkeypatch):
             )
 
     monkeypatch.setattr(web_base, "AsyncWebCrawler", Crawler)
-    research = Research.model_construct(id="research-1")
+    research = Research.model_construct()
 
     pages = [page async for page in research.fetch(["https://example.com"])]
 
@@ -227,7 +189,7 @@ async def test_fetch_skips_timed_out_urls(monkeypatch):
 
     monkeypatch.setattr(web_base, "AsyncWebCrawler", Crawler)
     monkeypatch.setattr(Research, "FETCH_TIMEOUT", 0.01)
-    research = Research.model_construct(id="research-1")
+    research = Research.model_construct()
 
     pages = [page async for page in research.fetch(["https://example.com"])]
 
@@ -273,23 +235,7 @@ async def test_research_indexes_with_parent_knowledgebase_client(monkeypatch, bu
     )
     captured = {}
 
-    class Agent:
-        async def run(self, prompt, deps):
-            captured["prompt"] = prompt
-            return SimpleNamespace(
-                output=ResearchOutput(
-                    urls=["https://example.com"],
-                    desc="Initial research",
-                )
-            )
-
-    class Harness:
-        agent = Agent()
-        deps = object()
-
-        @classmethod
-        def from_parent(cls, parent):
-            return cls()
+    initial = ResearchOutput(urls=['https://example.com'], desc='Initial research')
 
     async def fetch(self, urls):
         yield FetchResult(
@@ -304,11 +250,11 @@ async def test_research_indexes_with_parent_knowledgebase_client(monkeypatch, bu
         if busy:
             raise EmbeddingBusyError
 
-    monkeypatch.setattr(Research, "Harness", Harness)
     monkeypatch.setattr(WebTool, "fetch", fetch)
     monkeypatch.setattr(WebPage, "build", classmethod(build))
 
-    output = await research.run()
+    captured['prompt'] = research.agent_request
+    output = await research.process_result(initial)
 
     assert output.urls == ['https://example.com']
     assert len(entries) == (0 if busy else 1)
@@ -341,25 +287,12 @@ async def test_research_returns_initial_results_when_all_fetches_fail(monkeypatc
     )
     output = ResearchOutput(urls=["https://example.com"], desc="Initial research")
 
-    class Agent:
-        async def run(self, prompt, deps):
-            return SimpleNamespace(output=output)
-
-    class Harness:
-        agent = Agent()
-        deps = object()
-
-        @classmethod
-        def from_parent(cls, parent):
-            return cls()
-
     async def fetch(self, urls):
         yield FetchResult(url=urls[0], error="The request timed out.")
 
-    monkeypatch.setattr(Research, "Harness", Harness)
     monkeypatch.setattr(WebTool, "fetch", fetch)
 
-    assert await research.run() is output
+    assert await research.process_result(output) is output
 
 
 @pytest.mark.asyncio
@@ -372,9 +305,6 @@ async def test_thorough_research_returns_summary_when_user_agent_data_is_unavail
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     output = ResearchOutput(urls=["https://example.com"], desc="Initial research")
-    agent = SimpleNamespace(run=AsyncMock(return_value=SimpleNamespace(output=output)))
-    monkeypatch.setattr(Research, "harness", SimpleNamespace(agent=agent, deps=None))
-    monkeypatch.setattr(Research, "history_entry", None)
     monkeypatch.setattr(
         user_agent_resources,
         "ilr",
@@ -387,7 +317,7 @@ async def test_thorough_research_returns_summary_when_user_agent_data_is_unavail
     monkeypatch.setattr(web_base, "AsyncWebCrawler", Mock(return_value=crawler))
     research = Research.model_construct(depth=Depth.THOROUGH, prompt="question")
 
-    assert await research.run() is output
+    assert await research.process_result(output) is output
 
 
 @pytest.mark.asyncio

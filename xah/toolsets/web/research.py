@@ -4,25 +4,25 @@ from functools import cached_property
 from typing import ClassVar
 from uuid import uuid4
 
-from cached_classproperty import cached_classproperty
 from corio import Constants, strings
 from corio.enums import MapEnum
 from corio.db.search.client import Client
 from corio.db.search.embedder import EmbeddingBusyError
 from pydantic import Field, field_validator
+from pydantic_ai.messages import InstructionPart
+from xah.toolsets.base.toolset import Toolset
 
 from corio.function import cp
 from corio.hash import get_hash_readable
 from xah.class_collections import classes
 from xah.harness.base import Harness
 from xah.toolsets.kb.db import WebPage
-from xah.toolsets.kb.query import Query
 from xah.toolsets.kb.history import ResearchHistory
-from xah.toolsets.kb.toolset import Knowledgebase
 
 from xah.toolsets.base.output import Output
 from xah.toolsets.base.input import Input as InputBase
 from xah.toolsets.base.tool import Kinds
+from xah.toolsets.subagent.base import SubagentTool, Wait
 from xah.toolsets.web.base import WebTool
 from xah.toolsets.web.search import Search
 from xah.toolsets.web.option import ResearchModel
@@ -61,6 +61,10 @@ class ResearchOutput(Output):
             if not url.startswith("https://"):
                 raise ValueError(cls.MSG_HTTPS)
         return urls
+
+
+class IndexedResearch(ResearchOutput):
+    collection_id: str
 
 
 class Depth(MapEnum):
@@ -166,12 +170,9 @@ class HarnessResearch(Harness):
 
 
 class Input(InputBase):
+    wait: Wait = 5
     depth: Depth = Field(description=Depth.descriptions)
     prompt: str = Field(description="Research request, including detailed instructions for what to investigate.")
-    id: str | None = Field(
-        default=None,
-        description="Collection ID. Leave empty for entirely new research, or provide an existing ID to extend existing research.",
-    )
 
     @property
     def title(self):
@@ -183,16 +184,20 @@ class Input(InputBase):
         return [self.content_block(text)]
 
 
-class Research(WebTool, Input):
-    """Search, fetch, and index web pages for the user's research request."""
+class Research(SubagentTool, WebTool, Input):
+    """
+
+    Start a new web investigation and return its agent ID.
+
+    """
 
     KIND = Kinds.SEARCH
 
     FETCH_TIMEOUT: ClassVar[int] = 60
 
-    def model_post_init(self, __context) -> None:
-        if self.id is None and self.depth in {Depth.THOROUGH, Depth.INTENSIVE}:
-            self.id = get_hash_readable(str(uuid4()), length=4)
+    @cached_property
+    def collection_id(self) -> str:
+        return get_hash_readable(str(uuid4()), length=4)
 
     @cached_property
     def knowledgebase(self):
@@ -204,118 +209,63 @@ class Research(WebTool, Input):
     def client(self) -> Client:
         return self.knowledgebase.client
 
-    @cp
-    def Harness(self):
-        return HarnessResearch
+    Harness = HarnessResearch
 
-    @cached_property
-    def harness(self):
-        harness = self.Harness.from_parent(self.ctx.deps)
-        model_id = self.toolset.options.cls[ResearchModel].value
-        if model_id == ResearchModel.DEFAULT:
-            return harness
+    @classmethod
+    def get_instructions(cls, toolset: Toolset) -> list[InstructionPart]:
+        from xah.toolsets.kb.query import Query
+        from xah.toolsets.kb.toolset import Knowledgebase
+        from xah.toolsets.subagent.send import Send
+        from xah.toolsets.subagent.toolset import Subagent
 
-        model = self.ctx.deps.models.model_id[model_id].override
-        harness.model = model
-        harness.deps.model = model
-        return harness
+        text = strings.trim(f"""
+            # {toolset.name}
 
-    @cp
-    def history_entry(self):
-        if self.depth in {Depth.QUICK, Depth.STANDARD}:
-            return None
-        return self.knowledgebase.history.id.get(self.id)
+            - Use `{toolset.get_name(cls)}` to start a new investigation.
+            - Wait for research to finish. Don't try to bypass it with other web tools.
+            - Keep the researcher open and use `{Subagent.get_name(Send)}` with its agent ID for follow-ups.
+            - Not every investigation creates a collection. Only use `{Knowledgebase.get_name(Query)}` to search indexed sources if the result includes `collection_id`.
+        """)
+        return [InstructionPart(content=text)]
 
-    @cp
-    def requested_depth_section(self) -> str:
-        return strings.trim(
-            f"""
-            # Requested Depth {self.depth}
-
-            {self.depth.description}
-            """
-        )
-
-    @cp
-    def historical_prompt_section(self) -> str:
-        if self.history_entry is None:
-            return ""
-
-        prompts = "\n".join(f"- {prompt}" for prompt in self.history_entry.prompts)
-        return strings.trim(
-            f"""
-            # Historical prompts
-            {prompts}
-            """
-        )
-
-    @cp
-    def current_prompt_section(self) -> str:
-        return strings.trim(
-            f"""
-            # Latest/current prompt
-            {self.prompt}
-            """
-        )
+    @property
+    def model_id(self):
+        selected = self.toolset.options.cls[ResearchModel].value
+        if selected == ResearchModel.DEFAULT:
+            return self.ctx.deps.models.current.model_id
+        return selected
 
     @cp
     def agent_request(self) -> str:
-        return strings.trim(
-            self.requested_depth_section,
-            self.historical_prompt_section,
-            self.current_prompt_section,
-        )
+        return strings.trim(f'# Requested Depth {self.depth}', self.depth.description, self.prompt)
 
-    async def run(self) -> ResearchOutput:
-        result = await self.harness.agent.run(
-            self.agent_request,
-            deps=self.harness.deps,
-        )
+    async def run(self):
+        agent = await self.start()
+        await agent.configure({'model': self.model_id})
+        agent.process_result = self.process_result
+        return await self.submit(agent, self.agent_request, self.wait)
+
+    async def process_result(self, output: ResearchOutput) -> ResearchOutput:
         if self.depth in {Depth.QUICK, Depth.STANDARD}:
-            return result.output
+            return output
 
-        history_entry = self.history_entry
-        urls = result.output.urls
-        fetch_results = [result async for result in super().fetch(urls)]
-        documents = [
-            WebPage(
-                id=get_hash_readable(result.url + result.text, length=8),
-                collection_id=self.id,
-                title=result.title,
-                url=result.url,
-                text=result.text,
-            )
-            for result in fetch_results
-            if result.succeeded
-        ]
+        documents = [page async for page in self.fetch(output.urls)]
         if not documents:
-            return result.output
+            return output
 
         try:
             await WebPage.build(data=documents, client=self.client)
         except EmbeddingBusyError:
             self.feedback('Embedding is busy. Use the returned sources directly; indexing did not complete.')
-            return result.output
+            return output
 
-        if history_entry is None:
-            history_entry = ResearchHistory.Prompts(
-                id=self.id,
-                desc=result.output.desc,
-                prompts=[self.prompt],
-            )
-            self.knowledgebase.history.append(history_entry)
+        history = self.knowledgebase.history
+        if entry := history.id.get(self.collection_id):
+            entry.desc = output.desc
         else:
-            history_entry.prompts.append(self.prompt)
-            history_entry.desc = result.output.desc
+            history.append(ResearchHistory(id=self.collection_id, desc=output.desc))
 
-        feedback = f"""
-            The research tool has provided a provisional answer, based on summaries only.
-            A research knowledgebase has also been compiled for this question, containing the full sources, so you can perform deeper research yourself.
-            Use the {Knowledgebase.name} tools with Collection ID `{self.id}` to query and page through its contents.
-            """
-        self.feedback(feedback)
-
-        return result.output
+        return IndexedResearch(collection_id=self.collection_id, urls=output.urls, answer=output.answer, desc=output.desc)
 
     async def fetch(self, urls: list[str]) -> AsyncIterator[WebPage]:
         async for result in super().fetch(urls):
@@ -323,7 +273,7 @@ class Research(WebTool, Input):
                 continue
             yield WebPage(
                 id=get_hash_readable(result.url + result.text, length=8),
-                collection_id=self.id,
+                collection_id=self.collection_id,
                 title=result.title,
                 url=result.url,
                 text=result.text,

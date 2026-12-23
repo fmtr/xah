@@ -2,14 +2,17 @@ from __future__ import annotations
 
 from enum import StrEnum, auto
 from functools import cached_property
-from typing import ClassVar, Self
+from typing import TYPE_CHECKING, ClassVar, Self
+
+if TYPE_CHECKING:
+    from xah.toolsets.base.toolset import Toolset
 
 from cached_classproperty import cached_classproperty
 from pydantic import Field, InstanceOf, model_validator
 from pydantic.json_schema import SkipJsonSchema
 
 from pydantic_ai import RunContext
-from pydantic_ai.messages import SystemPromptPart
+from pydantic_ai.messages import InstructionPart, SystemPromptPart
 from pydantic_ai.toolsets import FunctionToolset
 
 from corio import Path, dm, strings
@@ -121,6 +124,10 @@ class Tool(dm.Base):
             if description := get_docstring(base):
                 return description
         return None
+
+    @classmethod
+    def get_instructions(cls, toolset: Toolset) -> list[InstructionPart]:
+        return []
 
     @classes
     def Validators(cls) -> list[type[Tool]]:

@@ -33,7 +33,7 @@ def test_catalogue_refresh_preserves_valid_pin_and_resets_missing_model():
     deps.set_config_value(option.id, extra.model_id)
     ctx = RunContext(deps=deps, model=deps.model, usage=RunUsage())
     research = Research(ctx=ctx, toolset=web, depth=Depth.QUICK, prompt='lookup')
-    assert research.harness.model is extra.override
+    assert research.model_id == extra.model_id
     assert deps.model is main.override
     choices = option.options
     assert deps.options.id[option.id] is option
@@ -44,4 +44,4 @@ def test_catalogue_refresh_preserves_valid_pin_and_resets_missing_model():
     asyncio.run(deps.refresh_models(provider))
     assert option.value == 'default'
     research = Research(ctx=ctx, toolset=web, depth=Depth.QUICK, prompt='lookup')
-    assert research.harness.model is main.override
+    assert research.model_id == main.model_id

@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import asyncio
-from collections.abc import Callable
+from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 from functools import cached_property
 from typing import Self
@@ -39,7 +39,7 @@ class Execution(ThinkingPromptExecution):
         return outcome
 
 
-class Controller(InteractiveClient):
+class Controller[T](InteractiveClient):
     """
 
     Own one in-process ACP session. Only completed turns publish native outputs.
@@ -53,6 +53,7 @@ class Controller(InteractiveClient):
         self.events = []
         self.worker: asyncio.Task | None = None
         self.notify: Callable[[Turn], None] | None = None
+        self.process_result: Callable[[T], Awaitable[T]] | None = None
         self.closed = False
 
     @classmethod
@@ -138,7 +139,10 @@ class Controller(InteractiveClient):
         self.execution.output = None
         response = await super().prompt(turn.message)
         if response.stop_reason == 'end_turn':
-            turn.output = self.execution.output
+            output = self.execution.output
+            if self.process_result:
+                output = await self.process_result(output)
+            turn.output = output
             turn.status = Status.COMPLETED
         else:
             turn.status = Status.CANCELLED

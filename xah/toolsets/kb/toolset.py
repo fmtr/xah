@@ -26,7 +26,7 @@ class Knowledgebase(Toolset):
         return []
 
     @cp
-    def history(self) -> ilist[ResearchHistory.Prompts]:
+    def history(self) -> ilist[ResearchHistory]:
         return ilist()
 
     @cached_property

@@ -61,15 +61,9 @@ def test_read_tools_require_approval_for_protected_collections(tool_type, argume
     assert len(tool.validation.messages.approval) == 1
     assert ProtectedPage.name in tool.validation.messages.approval[0]
 @pytest.mark.asyncio
-async def test_list_converts_prompt_history_to_research_history():
+async def test_list_includes_research_collection_metadata():
     knowledgebase = Knowledgebase()
-    knowledgebase.history.append(
-        ResearchHistory.Prompts(
-            id="research-1",
-            desc="A completed investigation.",
-            prompts=["first prompt"],
-        )
-    )
+    knowledgebase.history.append(ResearchHistory(id="research-1", desc="A completed investigation."))
 
     result = await List.model_construct(toolset=knowledgebase).run()
 

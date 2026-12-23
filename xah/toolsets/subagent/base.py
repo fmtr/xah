@@ -39,8 +39,13 @@ class AgentTool(Tool):
         if done:
             data.update(output=turn.output)
         else:
+            from xah.toolsets.subagent.result import Result
+            from xah.toolsets.utils.toolset import Utils
+
+            self.ctx.deps.toolsets.all.name[Utils.name].activated = True
+
             def notify(completed):
-                self.feedback(f'Subagent {agent.id} turn {completed.number}: {completed.status}. Use Subagent-Result.')
+                self.feedback(f'{self.registry.name} {agent.id} turn {completed.number}: {completed.status}. Use {self.registry.get_name(Result)}.')
 
             agent.notify = notify
         return to_json(data).decode()
@@ -63,5 +68,7 @@ class Managed(AgentTool):
     @property
     def controller(self) -> Controller:
         if self.id not in self.registry.agents.id:
-            raise ModelRetry('Unknown subagent ID. List agents with Subagent-Status.')
+            from xah.toolsets.subagent.status import Status as ListAgents
+
+            raise ModelRetry(f'Unknown subagent ID. List agents with {self.registry.get_name(ListAgents)}.')
         return self.registry.agents.id[self.id]

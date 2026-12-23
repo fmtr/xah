@@ -1,6 +1,9 @@
 import asyncio
 
+from corio import strings
 from corio.function import cp
+from pydantic_ai import RunContext
+from pydantic_ai.messages import InstructionPart
 from corio.iterator import ilist
 
 from xah.class_collections import classes
@@ -14,6 +17,26 @@ class Subagent(Toolset):
     Delegate work to persistent agents. Wait for completion feedback rather than polling.
 
     """
+
+    async def get_instructions(self, ctx: RunContext) -> list[InstructionPart]:
+        from xah.toolsets.subagent.close import Close
+        from xah.toolsets.subagent.inspect import Inspect
+        from xah.toolsets.subagent.result import Result
+        from xah.toolsets.subagent.send import Send
+        from xah.toolsets.subagent.status import Status
+        from xah.toolsets.utils.sleep import Sleep
+        from xah.toolsets.utils.toolset import Utils
+
+        text = strings.trim(f"""
+            # {self.name}
+
+            - Continue other work while waiting for completion feedback. Don't duplicate delegated work.
+            - Use `{Utils.get_name(Sleep)}` if there's nothing else to do. Don't repeatedly poll `{self.get_name(Status)}`.
+            - Use `{self.get_name(Result)}` for answers and `{self.get_name(Inspect)}` for activity or history.
+            - Keep the agent open for follow-ups. Use `{self.get_name(Send)}` with the same ID to retain context.
+            - Use `{self.get_name(Close)}` only when finished. A closed conversation cannot be resumed.
+        """)
+        return [InstructionPart(content=text)]
 
     @cp
     def agents(self) -> ilist[Controller]:

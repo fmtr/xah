@@ -5,17 +5,8 @@ from corio.function import ccp
 
 
 class ResearchHistory(dm.Base):
-    """A research collection and the prompts that created it."""
-
     id: str
     desc: str
-
-    @ccp
-    def Prompts(cls):
-        class ResearchHistoryPrompts(cls):
-            prompts: list[str]
-
-        return ResearchHistoryPrompts
 
 
 class ApprovalMixin(dm.Base):
