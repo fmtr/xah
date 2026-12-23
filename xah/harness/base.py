@@ -92,10 +92,8 @@ class HarnessModelsProvider:
         runtime = self.source.get_runtime(session)
         models = runtime.deps.models
         model = models.model_id[model_id]
-        models.current = model
-        runtime.deps.model = model.override
+        runtime.deps.select_model(model)
         agent.model = model.override
-        runtime.deps.on_model_selected(model)
         return ModelSelectionState(
             available_models=list(models),
             current_model_id=model.model_id,
@@ -308,7 +306,9 @@ class Harness(HarnessBase[AgentDepsT], Generic[AgentDepsT]):
         from xah.commands.policy import Policy
         from xah.commands.test import Test
 
-        commands = [Policy, Test]
+        from xah.commands.profile import ProfileCommand
+
+        commands = [Policy, ProfileCommand, Test]
         for component in [*cls.Providers, *cls.Toolsets]:
             if component.Command is not None:
                 commands.append(component.Command)
@@ -493,7 +493,14 @@ class HarnessAcp(Harness[DepsT], Generic[DepsT]):
 
     @cached_property
     def provider_startup(self):
-        return asyncio.gather(*(provider.startup(self.deps) for provider in self.providers))
+        return asyncio.create_task(self.start_session())
+
+    async def start_session(self):
+        await asyncio.gather(*(provider.startup(self.deps) for provider in self.providers))
+        if profile := self.settings.profiles.name.get('default'):
+            self.deps.apply_profile(profile)
+            self.agent.model = self.deps.model
+        self.restore_session()
 
     def restore_session(self):
         for config_id, value in self.session.config_values.items():

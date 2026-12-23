@@ -6,11 +6,14 @@ from functools import cached_property
 from typing import Any, Self, Sequence
 
 from corio import Path
-from corio.iterator import ilist
+from corio.iterator import IterDiffer, ilist
+from corio.strings import join_natural
 from pydantic_acp import AdapterModel
 from pydantic_deep import DeepAgentDeps
 
 from xah.caps.context import AgentSummaryContextManager
+from xah.obs import logger
+from xah.options.profile import Profile
 from xah.settings import Settings
 from xah.options import path
 from xah.toolsets.base.common import ToolsetBase
@@ -127,11 +130,37 @@ class HarnessDeps(HarnessAgentDeps):
         await self.update_config()
         return len(set(names))
 
+    def apply_profile(self, profile: Profile) -> None:
+        values = profile.options.copy()
+        model_id = values.pop('model', None)
+        if model_id is not None:
+            if model := self.models.model_id.get(model_id):
+                self.select_model(model)
+            else:
+                logger.warning(f'Profile {profile.name}: skipping unavailable model {model_id}')
+
+        options = {Profile.key(option.id): option for option in self.options}
+        if unknown := IterDiffer(options, values).added:
+            names = join_natural(sorted(unknown))
+            logger.warning(f'Profile {profile.name}: skipping unknown options {names}')
+        for key, value in values.items():
+            if key in unknown:
+                continue
+            options[key].set_value(value, self)
+
+    def select_model(self, model: AdapterModel) -> None:
+        self.models.current = model
+        self.model = model.override
+        self.on_model_selected(model)
+
     @property
     def thinking(self):
-        if not self.models.current:
+        return self.thinking_for(self.models.current)
+
+    def thinking_for(self, model):
+        if not model:
             return None
-        provider_name, _, name = self.models.current.model_id.partition(':')
+        provider_name, _, name = model.model_id.partition(':')
         providers = self.providers.name
         if provider_name in providers:
             return providers[provider_name].thinking_option(name)

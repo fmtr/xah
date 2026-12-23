@@ -196,7 +196,6 @@ class SessionAgentSource(ilist[HarnessAcp[DepsT]], Generic[DepsT]):
         if self.client_info is not None:
             message += f" (client: {self.client_info.name} {self.client_info.version})"
         logger.info(message)
-        runtime.restore_session()
         if self.projection_maps is not None and not self.projection_maps:
             # AdapterConfig is created before ACP supplies a session and keeps
             # this same list. Populate it in place once tools can be built.

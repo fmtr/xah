@@ -3,6 +3,13 @@ import pytest
 from xah.options import base as options
 
 
+def test_select_ignores_unsupported_values():
+    policy = options.Policy.from_value('Example')
+    assert policy.set_value('disabled', None) is True
+    assert policy.set_value('invalid', None) is False
+    assert not policy.enabled
+
+
 def test_policy_select_exposes_all_values_and_defaults_to_approval():
     policy = options.Policy.from_value("Files")
 

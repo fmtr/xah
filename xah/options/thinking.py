@@ -1,4 +1,3 @@
-from acp.exceptions import RequestError
 from acp.schema import SessionConfigSelectOption
 
 from xah.options.base import Select
@@ -27,14 +26,6 @@ class ThinkingEffort(Select):
             choices.insert(0, SessionConfigSelectOption(value=current, name='Provider default'))
         name = cls.get_name()
         return cls(id=name, name=name, category='model', type='select', options=choices, current_value=current)
-
-    def supports(self, value):
-        return any(choice.value == value for choice in self.options)
-
-    def set_value(self, value, deps):
-        if not self.supports(value):
-            raise RequestError.invalid_params({'configId': self.id, 'value': value})
-        super().set_value(value, deps)
 
     @property
     def model_settings(self):

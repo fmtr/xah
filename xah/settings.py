@@ -5,7 +5,9 @@ from typing import ClassVar, Self
 
 from acpremote import TransportOptions
 from cached_classproperty import cached_classproperty
-from pydantic import NonNegativeInt, SecretStr
+from pydantic import NonNegativeInt, SecretStr, field_validator
+from corio.iterator import ilist
+from xah.options.profile import Profile
 from pydantic_settings import CliSubCommand
 
 from corio import Path, PackagePaths, dm, env, sets
@@ -93,11 +95,19 @@ class Settings(sets.Base, cli_parse_args=True):
     trello: Trello = Trello()
     google_workspace: GoogleWorkspace = GoogleWorkspace()
     path: PathAgent = PathAgent()
+    profiles: ilist[Profile] = []
     port: int|None = None
     host: str='localhost'
     is_stacktrace_private_default: bool = True
     shell: Path = Path(shutil.which("bash") or env.get("SHELL", "/bin/sh"))
     harness_type: ClassVar
+
+    @field_validator('profiles', mode='before')
+    @classmethod
+    def load_profiles(cls, profiles):
+        if isinstance(profiles, dict):
+            return [Profile(name=name, options=options) for name, options in profiles.items()]
+        return profiles
 
     def model_post_init(self, __context):
         self.port = self.port or self.paths.metadata.port + 8000 + (int(paths.is_dev) * 1000)

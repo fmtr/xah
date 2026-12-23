@@ -4,7 +4,13 @@ weight: -6
 
 # Settings
 
-Server settings control how `xah` starts and where it stores its data. They are separate from ACP session options such as the selected model and the directories a tool can read or write.
+Server settings control how `xah` starts and where it stores its data. Use profiles to supply presets for ACP session options, including the selected model and tool permissions.
+
+## Profiles
+
+Set `profiles.default` to pin startup choices, for example `XAH__PROFILES__DEFAULT__SHELL_POLICY=requestable`. See [Profiles](profiles.md) for model selection, composition and the `/profile` command.
+
+## Server settings
 
 To start on a different port, run `xah --port 8120` (or `XAH__PORT=8120 xah`) and point your [ACP client](acp.md) at the new address. Nested settings use double underscores, as in `XAH__PATH__HOME`.
 

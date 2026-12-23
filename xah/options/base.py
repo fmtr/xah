@@ -3,6 +3,7 @@ from typing import Any, ClassVar
 
 from acp.schema import SessionConfigOptionSelect, SessionConfigSelectOption
 from corio.enums import MapEnum
+from xah.obs import logger
 
 
 class Policies(MapEnum):
@@ -24,8 +25,15 @@ class Select(SessionConfigOptionSelect):
     def value(self) -> str:
         return self.current_value
 
-    def set_value(self, value, deps):
+    def supports(self, value: str) -> bool:
+        return any(choice.value == value for choice in self.options)
+
+    def set_value(self, value: str, deps) -> bool:
+        if not self.supports(value):
+            logger.warning(f'Skipping unsupported value for {self.id}: {value}')
+            return False
         self.current_value = value
+        return True
 
     def on_models_changed(self, models):
         pass
