@@ -108,9 +108,6 @@ class Gmail(ToolsetMCP):
 
     Command = GmailCommand
     URL: ClassVar[str] = "https://gmailmcp.googleapis.com/mcp/v1self"
-    SCOPES: ClassVar[list[str]] = [
-        "https://www.googleapis.com/auth/gmail.readonly",
-    ]
 
     @cp
     def google_workspace_dir(self) -> Path:
@@ -130,7 +127,10 @@ class Gmail(ToolsetMCP):
         if token_key is None:
             return MemoryStore()
 
-        token_directory = self.gmail_dir / "tokens"
+        # Do not reuse a token granted for a different set of scopes.
+        scopes = self.settings.google_workspace.scopes
+        scope_key = "+".join(sorted({scope.name.lower() for scope in scopes}))
+        token_directory = self.gmail_dir / "tokens" / scope_key
         token_directory.mkdir(parents=True, exist_ok=True)
         storage = FileTreeStore(
             data_directory=token_directory,
@@ -157,7 +157,7 @@ class Gmail(ToolsetMCP):
             client_secret=(
                 client_secret.get_secret_value() if client_secret is not None else None
             ),
-            scopes=self.SCOPES,
+            scopes=[scope.value for scope in settings.scopes],
             callback_port=settings.callback_port,
             callback_timeout=settings.callback_timeout,
             token_storage=self.token_storage,

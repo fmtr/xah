@@ -12,19 +12,19 @@ from key_value.aio.stores.memory import MemoryStore
 from pydantic import SecretStr
 
 from xah.toolsets.gw.gmail import Gmail
-from xah.toolsets.gw.settings import GoogleWorkspace
+from xah.toolsets.gw.settings import GmailScope, GoogleWorkspace
 
 
-def settings(tmp_path, *, token: str | None = None):
+def settings(tmp_path, **workspace_options):
     return SimpleNamespace(
         path=SimpleNamespace(home=tmp_path),
         paths=SimpleNamespace(name="synthetic-agent"),
-        google_workspace=SimpleNamespace(
+        google_workspace=GoogleWorkspace(
             client_id=SecretStr("synthetic-client-id"),
             client_secret=SecretStr("synthetic-client-secret"),
-            token_encryption_key=SecretStr(token) if token else None,
             callback_port=32145,
             callback_timeout=90,
+            **workspace_options,
         ),
     )
 
@@ -40,7 +40,7 @@ def test_google_workspace_settings_keep_oauth_credentials_secret():
     assert configured.callback_port is None
 
 
-def test_gmail_uses_static_google_oauth_and_the_read_only_endpoint(tmp_path):
+def test_gmail_uses_static_google_oauth_with_modify_by_default(tmp_path):
     toolset = Gmail(settings=settings(tmp_path))
     auth = toolset.client.transport.auth
 
@@ -48,15 +48,18 @@ def test_gmail_uses_static_google_oauth_and_the_read_only_endpoint(tmp_path):
     assert toolset.URL == "https://gmailmcp.googleapis.com/mcp/v1self"
     assert auth._client_id == "synthetic-client-id"
     assert auth._client_secret == "synthetic-client-secret"
-    assert auth._scopes == Gmail.SCOPES
+    assert auth._scopes == ["https://www.googleapis.com/auth/gmail.modify"]
     assert auth._callback_port == 32145
     assert auth._callback_timeout == 90
-    assert "https://www.googleapis.com/auth/gmail.readonly" in Gmail.SCOPES
 
 
 @pytest.mark.asyncio
 async def test_login_requests_only_read_access_and_persists_session(tmp_path):
-    config = settings(tmp_path, token=Fernet.generate_key().decode())
+    config = settings(
+        tmp_path,
+        token_encryption_key=Fernet.generate_key().decode(),
+        scopes=[GmailScope.READONLY],
+    )
     target = Gmail(settings=config).Auth
     oauth = target.client.transport.auth
     client = AsyncMock(spec=Client)
@@ -82,6 +85,11 @@ async def test_login_requests_only_read_access_and_persists_session(tmp_path):
     assert query["state"] == ["a+b"]
     assert query["code_challenge"] == ["xyz"]
     assert await Gmail(settings=config).Auth.connected()
+    modify_config = settings(
+        tmp_path,
+        token_encryption_key=config.google_workspace.token_encryption_key,
+    )
+    assert not await Gmail(settings=modify_config).Auth.connected()
     assert oauth.show_url is None
 
 
@@ -98,7 +106,7 @@ async def test_login_rejects_success_without_tokens(tmp_path):
 
 
 def test_gmail_persists_tokens_encrypted_when_a_key_is_configured(tmp_path):
-    toolset = Gmail(settings=settings(tmp_path, token=Fernet.generate_key().decode()))
+    toolset = Gmail(settings=settings(tmp_path, token_encryption_key=Fernet.generate_key().decode()))
 
     async def store_and_load():
         key = "https://gmailmcp.googleapis.com/mcp/v1self/client_info"
