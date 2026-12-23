@@ -73,7 +73,7 @@ class OpenAI(dm.Base):
     base_url: str | None = None
 
 
-class ChatGPT(sets.Base):
+class ChatGPT(dm.Base):
     """ChatGPT authentication settings; relative credential paths use the agent home."""
 
     callback_port: int | None = None
