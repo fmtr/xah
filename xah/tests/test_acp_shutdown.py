@@ -176,7 +176,6 @@ def test_sigterm_saves_active_acp_history_to_real_session_file(tmp_path, capfd):
         session_id = asyncio.run(exercise())
         captured = capfd.readouterr()
         logs = captured.out + captured.err
-        assert "ACP shutdown: SIGTERM handler registered" in logs
         assert "ACP shutdown: SIGTERM received" in logs
         assert f"ACP prompt cancellation: persisted history for session {session_id}" in logs
         assert "ACP shutdown: server closed after active requests finished" in logs

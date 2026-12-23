@@ -13,7 +13,6 @@ async def serve_until_sigterm(server: Server) -> None:
     shutdown_requested = asyncio.Event()
     loop = asyncio.get_running_loop()
     loop.add_signal_handler(signal.SIGTERM, shutdown_requested.set)
-    logger.info("ACP shutdown: SIGTERM handler registered")
     try:
         async with server:
             await shutdown_requested.wait()
