@@ -5,7 +5,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from functools import cached_property
 from typing import Self
-from uuid import uuid4
+from corio.hash import get_hash_readable
 
 from acp.schema import DeniedOutcome, RequestPermissionResponse
 from corio import Path
@@ -48,7 +48,7 @@ class Controller(InteractiveClient):
 
     def __init__(self):
         super().__init__()
-        self.id = uuid4().hex[:10]
+        self.id: str
         self.turns: list[Turn] = []
         self.events = []
         self.worker: asyncio.Task | None = None
@@ -57,7 +57,7 @@ class Controller(InteractiveClient):
 
     @classmethod
     async def start(cls, runtime: type[HarnessAcp], parent: HarnessAgentDeps, *,
-                    read: Path | None = None, write: Path | None = None) -> Self:
+                    read: Path | None = None, write: Path | None = None, call_id: str | None = None) -> Self:
         cwd = parent.options.cls[PathCwd].value
         roots = {}
         for permission, requested in ((Permissions.Read, read), (Permissions.Write, write)):
@@ -101,6 +101,7 @@ class Controller(InteractiveClient):
         self.execution = Execution(self.connection._prompt_runtime)
         self.connection._prompt_runtime._execution = self.execution
         await self.open_session(cwd)
+        self.id = get_hash_readable(call_id or self.session_id, length=4)
         return self
 
     def record(self, kind: str, data: JsonValue):

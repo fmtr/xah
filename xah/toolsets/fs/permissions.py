@@ -11,6 +11,7 @@ class Permissions:
     permission: type[SelectPath]
     must_exist: bool | None = None
     resolve_project: bool = False
+    default_to_cwd: bool = True
 
     Read: ClassVar[type[SelectPath]] = PathRead
     Write: ClassVar[type[SelectPath]] = PathWrite

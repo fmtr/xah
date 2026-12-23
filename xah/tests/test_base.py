@@ -239,11 +239,10 @@ def test_execute_from_acp_projection_defaults_to_other():
 
 def test_optional_toolsets_have_semantic_kinds():
     from xah.toolsets.kb.toolset import Knowledgebase
-    from xah.toolsets.subagent.parent import Parent
     from xah.toolsets.subagent.toolset import Subagent
     from xah.toolsets.web.toolset import Web
 
-    toolsets = [Knowledgebase, Parent, Subagent, Web]
+    toolsets = [Knowledgebase, Subagent, Web]
     classifier = HarnessProjectionAwareToolClassifier(
         base_classifier=DefaultToolClassifier(),
         projection_maps=toolsets,
@@ -252,8 +251,7 @@ def test_optional_toolsets_have_semantic_kinds():
         "Knowledgebase-Query": "search",
         "Knowledgebase-Get": "read",
         "Knowledgebase-List": "read",
-        "Parent-Ask": "other",
-        "Subagent-Task": "other",
+        "Subagent-Start": "other",
         "Web-Fetch": "fetch",
         "Web-Research": "search",
         "Web-Request": "fetch",

@@ -146,7 +146,10 @@ class Tool(dm.Base):
             for metadata in field.metadata:
                 if not isinstance(metadata, Permissions):
                     continue
-                value = self.resolve(getattr(self, name), metadata)
+                raw = getattr(self, name)
+                if raw is None and not metadata.default_to_cwd:
+                    break
+                value = self.resolve(raw, metadata)
                 setattr(self, name, value)
                 break
         return self
