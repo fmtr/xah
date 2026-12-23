@@ -327,7 +327,32 @@ def test_agent_toolsets_manager_only_activates_management_initially():
     assert manager.agent == ilist([manager.all.name[Management.name]])
 
 
-def test_acp_toolsets_manager_applies_policy_after_activation():
+@pytest.mark.parametrize('manager_class', [ToolsetsManagerAgent, ToolsetsManager])
+def test_management_policy_toggle_preserves_activation(manager_class):
+    parent = SimpleNamespace(
+        settings=SimpleNamespace(),
+        cwd_default=Path.cwd(),
+        toolsets_classes=[Management, Files, Shell, Todo],
+    )
+    manager = manager_class(parent)
+    management, files, shell, todo = manager.all
+    files.activated = True
+    shell.activated = True
+    shell.options.cls[options.Policy].current_value = options.Policies.DISABLED
+    policy = management.options.cls[options.Policy]
+    original = policy.current_value
+    assert manager.agent == [management, files]
+
+    policy.current_value = options.Policies.DISABLED
+    assert not manager.is_managed
+    assert manager.agent == [files, todo]
+
+    policy.current_value = original
+    assert manager.is_managed
+    assert manager.agent == [management, files]
+
+
+def test_acp_toolsets_manager_applies_policy_without_management():
     parent = SimpleNamespace(
         settings=SimpleNamespace(),
         cwd_default=Path.cwd(),
@@ -343,8 +368,11 @@ def test_acp_toolsets_manager_applies_policy_after_activation():
     assert manager.permitted == manager.all
     assert {type(toolset) for toolset in manager.agent} == {Files, Shell}
 
-    manager.all.name[Files.name].activated = False
-    assert manager.agent == ilist([shell])
+    files = manager.all.name[Files.name]
+    files.activated = False
+    assert manager.agent == [files, shell]
+    files.options.cls[options.Policy].current_value = options.Policies.DISABLED
+    assert manager.agent == [shell]
 
 
 def test_mcp_toolsets_use_the_shared_activation_and_policy_contract(mcp_server):

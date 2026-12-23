@@ -4,9 +4,13 @@ import sys
 import pytest
 from corio import Path
 from pydantic_ai import ModelRetry, RunContext, RunUsage
-from pydantic_core import from_json
+from xah.toolsets.subagent.configure import Configure
 
+from xah.class_collections import classes
 from xah.harness.deps import HarnessAgentDeps
+from xah.options.base import Policies, Policy
+from xah.toolsets.management.toolset import Management
+from xah.toolsets.utils.toolset import Utils
 from xah.tests.test_acp_structured import CountingHarness
 from corio.hash import get_hash_readable
 from pydantic import ValidationError
@@ -32,14 +36,63 @@ def test_read_grant_validation(tmp_path):
         Start(**args, read='.')
 
 
+def test_inherited_toolsets(tmp_path, monkeypatch):
+    from xah.toolsets.todo.toolset import Todo
+
+    class Parent(CountingHarness):
+        @classes
+        def Toolsets(cls):
+            return [Management, Subagent, Utils, Todo]
+
+    monkeypatch.setattr(sys, 'argv', [sys.argv[0]])
+
+    async def run():
+        parent = await Parent.spawn(HarnessAgentDeps(cwd_default=Path(tmp_path)))
+        deps = parent.harness.agent_source[0].deps
+        registry = deps.toolsets.all.cls[Subagent]
+        deps.toolsets.all.cls[Todo].options.cls[Policy].current_value = Policies.DISABLED
+        deps.toolsets.all.cls[Utils].options.cls[Policy].current_value = Policies.APPROVAL
+        ctx = RunContext(deps=deps, model=None, usage=RunUsage(), tool_call_id='delegate')
+        assert 'toolsets' not in Start.model_fields
+        await Start(ctx=ctx, toolset=registry).run()
+        child = registry.agents[0]
+        tools = child.harness.agent_source[0].deps.toolsets
+        assert [item.name for item in tools.permitted] == ['Management', 'Subagent', 'Utils']
+        assert tools.agent == [tools.all.cls[Management]]
+        assert tools.all.cls[Subagent] is not registry
+        assert tools.all.cls[Utils].options.cls[Policy].value == Policies.APPROVAL
+        args = dict(ctx=ctx, toolset=registry, id=child.id)
+        change = Configure(**args, options={'Utils/Policy': 'disabled', 'Management/Policy': 'disabled'})
+        result = await change.run()
+        assert result.options == change.options
+        config = await Inspect(**args, view='config').run()
+        assert config.options['Utils/Policy'] == 'disabled'
+        assert 'approval' in config.choices['Utils/Policy']
+        assert 'full' not in config.choices['Utils/Policy']
+        assert Utils not in tools.permitted.cls
+        assert not tools.is_managed
+        with pytest.raises(ModelRetry):
+            await Configure(**args, options={'Utils/Policy': 'full'}).run()
+        with pytest.raises(ModelRetry):
+            await Configure(**args, options={'Todo/Policy': 'auto'}).run()
+        await Configure(**args, options={'Utils/Policy': 'approval'}).run()
+        assert Utils in tools.permitted.cls
+        assert deps.toolsets.permitted == deps.toolsets.all[:3]
+        await child.close()
+        await parent.close()
+
+    asyncio.run(run())
+
+
 def test_background_and_followup(tmp_path, monkeypatch):
     monkeypatch.setattr(sys, 'argv', [sys.argv[0]])
-    monkeypatch.setattr(Start, 'Harness', CountingHarness)
+    class Parent(CountingHarness):
+        @classes
+        def Toolsets(cls):
+            return [Subagent, Utils]
     notifications = []
     monkeypatch.setattr(Start, 'feedback', lambda self, message: notifications.append(message))
-    from xah.toolsets.utils.toolset import Utils
-
-    deps = HarnessAgentDeps(cwd_default=Path(tmp_path), toolsets_classes=[Subagent, Utils])
+    deps = Parent(cwd_default=Path(tmp_path), settings=HarnessAgentDeps().settings, model=None).deps
     utils = deps.toolsets.all.cls[Utils]
     utils.activated = False
     ctx = RunContext(deps=deps, model=None, usage=RunUsage(), tool_call_id='sample-call')
@@ -47,9 +100,9 @@ def test_background_and_followup(tmp_path, monkeypatch):
 
     async def run():
         start = Start(ctx=ctx, toolset=registry, prompt='7', wait=0)
-        response = from_json(await start.run())
+        response = await start.run()
         assert utils.activated
-        key = response['id']
+        key = response.id
         args = dict(ctx=ctx, toolset=registry, id=key)
         assert key == get_hash_readable(ctx.tool_call_id, length=4)
         agent = registry.agents.id[key]
@@ -57,12 +110,35 @@ def test_background_and_followup(tmp_path, monkeypatch):
         assert len(notifications) == 1
         assert key in notifications[0]
         reply = await Send(**args, message='5').run()
-        assert from_json(reply)['output'] == {'value': 12}
-        assert from_json(await Result(**args, turn=1).run())['output'] == {'value': 7}
-        assert from_json(await Inspect(**args).run())['total'] == 2
+        assert reply.output == {'value': 12}
+        assert (await Result(**args, turn=1).run()).output == {'value': 7}
+        assert (await Inspect(**args).run()).total == 2
+        config = await Inspect(**args, view='config').run()
+        assert config.options['model'] == 'test:sum'
+        assert config.choices['model'] == ['test:sum']
+        change = dict(id=key, options={'Utils/Policy': 'disabled', 'model': 'test:sum'})
+        configured = await Configure(ctx=ctx, toolset=registry, **change).run()
+        updates = [event['data']['config_options'] for event in agent.events if event['kind'] == 'configured']
+        assert len(updates) == 2
+        assert next(item for item in updates[0] if item['id'] == 'Utils/Policy')['current_value'] != 'disabled'
+        assert configured.options == change['options']
+        for tool, inputs, output in [
+            (Start, dict(prompt='7', wait=0), response),
+            (Send, dict(id=key, message='5'), reply),
+            (Configure, change, configured),
+        ]:
+            name = registry.get_name(tool)
+            assert registry.project_start(name, raw_input=inputs).title
+            projection = registry.project_progress(
+                name, raw_input=inputs, raw_output=output,
+                serialized_output=output.serialized_text, status='completed',
+            )
+            assert key in projection.title
+            assert projection.status == 'completed'
+            assert projection.content
         assert len(notifications) == 1
         await Close(**args).run()
-        assert not from_json(await Status(ctx=ctx, toolset=registry).run())
+        assert not (await Status(ctx=ctx, toolset=registry).run()).agents
         with pytest.raises(ModelRetry):
             await Result(**args).run()
 

@@ -11,10 +11,12 @@ from acp.schema import DeniedOutcome, RequestPermissionResponse
 from corio import Path
 from corio.iterator import ilist
 from pydantic import JsonValue
+from pydantic_ai import ModelRetry
 from pydantic_acp import MemorySessionStore
 
 from xah.harness.base import HarnessAcp
 from xah.harness.deps import HarnessAgentDeps
+from xah.options.base import Policies, Policy
 from xah.options.path import PathCwd, SelectPath
 from xah.server.acp.client import InteractiveClient, Options
 from xah.server.acp.thinking import ThinkingPromptExecution
@@ -58,7 +60,9 @@ class Controller[T](InteractiveClient):
 
     @classmethod
     async def start(cls, runtime: type[HarnessAcp], parent: HarnessAgentDeps, *,
-                    read: Path | None = None, write: Path | None = None, call_id: str | None = None) -> Self:
+                    read: Path | None = None, write: Path | None = None, call_id: str | None = None,
+                    policies: dict[str, str] | None = None) -> Self:
+        model_id = parent.model_id
         cwd = parent.options.cls[PathCwd].value
         roots = {}
         for permission, requested in ((Permissions.Read, read), (Permissions.Write, write)):
@@ -82,6 +86,14 @@ class Controller[T](InteractiveClient):
             @cached_property
             def deps(self):
                 deps = super().deps
+                deps.runtime = runtime
+                for toolset in deps.toolsets.all:
+                    policy = toolset.options.cls[Policy]
+                    if policies is not None:
+                        policy.current_value = policies.get(toolset.name, Policies.DISABLED)
+                    ceiling = Policy.VALUES.index(policy.value)
+                    allowed = Policy.VALUES[:ceiling + 1]
+                    policy.options = [choice for choice in policy.options if choice.value in allowed]
                 for option in deps.options:
                     if isinstance(option, SelectPath) and option.name in roots:
                         option.delegate(parent.options.name[option.name], roots[option.name])
@@ -90,10 +102,13 @@ class Controller[T](InteractiveClient):
             async def start_session(self):
                 # No user profile or restored session may override the delegated grants.
                 await asyncio.gather(*(provider.startup(self.deps) for provider in self.providers))
-                selected = next((m for m in self.models if m.override is parent.model), None)
-                if selected:
-                    self.deps.select_model(selected)
-                    self.agent.model = self.deps.model
+                if model_id is None:
+                    return
+                selected = self.models.model_id.get(model_id)
+                if selected is None:
+                    raise ValueError(f'Parent model {model_id} is unavailable to the subagent')
+                self.deps.select_model(selected)
+                self.agent.model = self.deps.model
 
         self = cls()
         self.harness = Child(usage_reporters=UsageReporterRegistry())
@@ -121,9 +136,26 @@ class Controller[T](InteractiveClient):
 
     async def configure(self, options: Options):
         if self.status != Status.READY:
-            raise ValueError('Configure between turns')
-        if options.keys() - {'model'}:
-            raise ValueError('Only model selection is mutable; path grants are fixed at spawn')
+            raise ModelRetry('Wait for the current turn to finish before configuring the agent.')
+        if 'model' in options:
+            options = options.copy()
+            await self._apply_options({'model': options.pop('model')})
+        if options:
+            await self._apply_options(options)
+
+    async def _apply_options(self, options: Options):
+        advertised = {option.id: option for option in self.config}
+        for key, value in options.items():
+            option = advertised.get(key)
+            if option is None or key in {Permissions.Read.__name__, Permissions.Write.__name__, PathCwd.__name__}:
+                raise ModelRetry(f'Cannot set {key}. Use Inspect with view=config for available options.')
+            if option.type == 'select':
+                choices = [choice.value for choice in option.options]
+                if value not in choices:
+                    allowed = ', '.join(choices)
+                    raise ModelRetry(f'Invalid {key}: {value}. Allowed: {allowed}.')
+            elif not isinstance(value, bool):
+                raise ModelRetry(f'{key} requires a boolean.')
         await super().configure(options)
 
     def send(self, message: str) -> Turn:

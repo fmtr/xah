@@ -1,15 +1,28 @@
-from pydantic_core import to_json
+from xah.toolsets.base.input import Input as InputBase
+from xah.toolsets.base.output import Output
+from xah.toolsets.subagent.base import AgentTool, Summary
 
-from xah.toolsets.subagent.base import AgentTool
+
+class Input(InputBase):
+    @property
+    def title(self):
+        return 'List subagents'
 
 
-class Status(AgentTool):
+class StatusOutput(Output):
+    agents: list[Summary]
+
+    @property
+    def title(self):
+        return f'Subagents · {len(self.agents)}'
+
+
+class Status(AgentTool, Input):
     """
 
     List active sessions and their most recent turn statuses.
 
     """
 
-    async def run(self):
-        summaries = [self.summary(agent) for agent in self.registry.agents]
-        return to_json(summaries).decode()
+    async def run(self) -> StatusOutput:
+        return StatusOutput(agents=[self.summary(agent) for agent in self.registry.agents])

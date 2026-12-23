@@ -1,9 +1,12 @@
 import asyncio
 from typing import Annotated, ClassVar
 
-from pydantic import Field
+from pydantic import Field, JsonValue
 from pydantic_ai import ModelRetry
-from pydantic_core import to_json
+from pydantic_core import to_jsonable_python
+
+from xah.toolsets.base.input import Input
+from xah.toolsets.base.output import Output
 
 from xah.harness.base import Harness
 from xah.harness.controller import Controller
@@ -15,7 +18,26 @@ from xah.toolsets.subagent.toolset import Subagent
 Wait = Annotated[float, Field(ge=0, le=120, description='Seconds to wait before returning a background ID.')]
 
 
-# TODO: Give each subagent tool dedicated Input/Output models and ACP projections.
+class AgentInput(Input):
+    id: str
+
+
+class Summary(Output):
+    id: str
+    state: Status
+    turns: int
+    latest: Status | None = None
+    error: str = ''
+    output: JsonValue = None
+
+    @property
+    def title(self):
+        title = self.request.input.title
+        if not isinstance(self.request.input, AgentInput):
+            title = f'{title} → agent `{self.id}`'
+        return f'{title} · {self.latest or self.state}'
+
+
 class AgentTool(Tool):
     @property
     def registry(self) -> Subagent:
@@ -23,11 +45,12 @@ class AgentTool(Tool):
 
     @staticmethod
     def summary(agent: Controller):
-        data = dict(id=agent.id, status=agent.status, turns=len(agent.turns))
+        summary = Summary(id=agent.id, state=agent.status, turns=len(agent.turns))
         if agent.turns:
             turn = agent.turns[-1]
-            data.update(latest=turn.status, error=turn.error)
-        return data
+            summary.latest = turn.status
+            summary.error = turn.error
+        return summary
 
     async def submit(self, agent: Controller, prompt: str, wait: float):
         if agent.status != Status.READY:
@@ -37,7 +60,7 @@ class AgentTool(Tool):
         done, _ = await asyncio.wait([agent.worker], timeout=wait)
         data = self.summary(agent)
         if done:
-            data.update(output=turn.output)
+            data.output = to_jsonable_python(turn.output)
         else:
             from xah.toolsets.subagent.result import Result
             from xah.toolsets.utils.toolset import Utils
@@ -48,23 +71,23 @@ class AgentTool(Tool):
                 self.feedback(f'{self.registry.name} {agent.id} turn {completed.number}: {completed.status}. Use {self.registry.get_name(Result)}.')
 
             agent.notify = notify
-        return to_json(data).decode()
+        return data
 
 
 class SubagentTool(AgentTool):
-    Harness: ClassVar[type[Harness]]
+    Harness: ClassVar[type[Harness] | None] = None
 
     async def start(self, **grants) -> Controller:
         registry = self.registry
         registry.activated = True
-        agent = await self.Harness.spawn(self.ctx.deps, call_id=self.call_id, **grants)
+        parent = self.ctx.deps
+        runtime = self.Harness.Runtime if self.Harness else parent.runtime
+        agent = await Controller.start(runtime, parent, call_id=self.call_id, **grants)
         registry.agents.append(agent)
         return agent
 
 
 class Managed(AgentTool):
-    id: str
-
     @property
     def controller(self) -> Controller:
         if self.id not in self.registry.agents.id:

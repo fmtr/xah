@@ -13,7 +13,7 @@ class Context(Toolset):
 
     COMPACTION_REQUIRED_MESSAGE: ClassVar[str] = strings.trim("""
         URGENT: Context usage is {usage:.0%}. Stop the current task.
-        Activate the {toolset_name} toolset. Carefully read the {tool_name} tool definition and
+        Activate {toolset_name} if needed. Carefully read the {tool_name} tool definition and
         follow its summary requirements exactly. Then call {tool_name}. Do not continue until
         compaction is complete.
     """)

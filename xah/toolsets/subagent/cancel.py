@@ -1,15 +1,19 @@
-from pydantic_core import to_json
-
-from xah.toolsets.subagent.base import Managed
+from xah.toolsets.subagent.base import AgentInput, Managed, Summary
 
 
-class Cancel(Managed):
+class Input(AgentInput):
+    @property
+    def title(self):
+        return f'Cancel turn for agent `{self.id}`'
+
+
+class Cancel(Managed, Input):
     """
 
     Interrupt the active turn without closing the session.
 
     """
 
-    async def run(self):
+    async def run(self) -> Summary:
         await self.controller.cancel()
-        return to_json(self.summary(self.controller)).decode()
+        return self.summary(self.controller)

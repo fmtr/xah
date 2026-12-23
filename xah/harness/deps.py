@@ -3,7 +3,10 @@ from __future__ import annotations
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
 from functools import cached_property
-from typing import Any, Self, Sequence
+from typing import TYPE_CHECKING, Any, Self, Sequence
+
+if TYPE_CHECKING:
+    from xah.harness.base import HarnessAcp
 
 from corio import Path
 from corio.iterator import IterDiffer, ilist
@@ -22,6 +25,7 @@ from xah.harness.manager import ToolsetsManager, ToolsetsManagerAgent
 
 @dataclass
 class HarnessAgentDeps(DeepAgentDeps):
+    runtime: type[HarnessAcp] | None = field(default=None, kw_only=True)
     settings: Any = field(default_factory=lambda: Settings.instance)
     cwd_default: Path = field(default_factory=Path.cwd)
     PathRead: type[path.PathRead] = field(default=path.PathRead, kw_only=True)
@@ -30,6 +34,11 @@ class HarnessAgentDeps(DeepAgentDeps):
     model: AdapterModel | None = None
     context_manager: AgentSummaryContextManager | None = field(default=None, kw_only=True)
     _config_update: Callable[[], Awaitable[None]] | None = field(default=None, kw_only=True)
+
+    @property
+    def model_id(self) -> str | None:
+        if self.model is not None:
+            return self.model.model_id
 
     @cached_property
     def artifacts_dir(self) -> Path:
@@ -152,6 +161,12 @@ class HarnessDeps(HarnessAgentDeps):
         self.models.current = model
         self.model = model.override
         self.on_model_selected(model)
+
+    @property
+    def model_id(self) -> str | None:
+        if self.models.current:
+            return self.models.current.model_id
+        return super().model_id
 
     @property
     def thinking(self):

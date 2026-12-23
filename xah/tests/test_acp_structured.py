@@ -5,6 +5,7 @@ from functools import cached_property
 import pytest
 from corio import Path, dm
 from corio.iterator import ilist
+from pydantic_ai import ModelRetry
 from pydantic_ai.messages import UserPromptPart
 from pydantic_ai.models.function import DeltaToolCall, FunctionModel
 
@@ -61,6 +62,31 @@ def parent(tmp_path, monkeypatch):
     return HarnessAgentDeps(cwd_default=Path(tmp_path))
 
 
+@pytest.mark.asyncio
+async def test_spawn_inherits_selected_catalogue_id(parent):
+    class MultipleModels(CountingHarness):
+        @cached_property
+        def models(self):
+            models = super().models
+            other = FunctionModel(stream_function=self.respond)
+            models.append(CatalogueModel(model_id='other:sum', name='Other', override=other))
+            return models
+
+    source = await MultipleModels.spawn(parent)
+    deps = source.harness.agent_source[0].deps
+    deps.select_model(deps.models.model_id['other:sum'])
+    child = await MultipleModels.spawn(deps)
+    session = child.harness.agent_source[0]
+    assert session.models.current.model_id == 'other:sum'
+    assert session.agent.model is session.models.current.override
+    assert session.agent.model is not deps.model
+    await child.close()
+
+    with pytest.raises(ValueError, match='other:sum'):
+        await CountingHarness.spawn(deps)
+    await source.close()
+
+
 def test_in_process_acp_retains_structured_turns(parent):
     async def run():
         child = await CountingHarness.spawn(parent)
@@ -112,7 +138,7 @@ def test_parent_grants(parent):
         deps = child.harness.agent_source[0].deps
         assert deps.options.name['PathRead'].value == folder
         assert deps.options.name['PathWrite'].value == cwd
-        with pytest.raises(ValueError):
+        with pytest.raises(ModelRetry):
             await child.configure({'PathRead': '/'})
         with pytest.raises(ValueError):
             Permissions(Permissions.Read).resolve(deps, cwd)

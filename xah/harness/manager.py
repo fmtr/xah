@@ -23,9 +23,10 @@ class ToolsetsManagerAgent:
 
     @cp
     def all(self) -> ilist[ToolsetBase]:
+        has_management = any(cls.IS_MANAGEMENT for cls in self.classes)
         toolsets = []
         for toolset_class in self.classes:
-            activated = not self.is_managed or toolset_class.IS_MANAGEMENT
+            activated = not has_management or toolset_class.IS_MANAGEMENT
             toolsets.append(
                 toolset_class(
                     settings=self.parent.settings,
@@ -44,9 +45,9 @@ class ToolsetsManagerAgent:
     def mcp(self) -> ilist[ToolsetMCP]:
         return ilist(toolset for toolset in self.all if isinstance(toolset, ToolsetMCP))
 
-    @cp
+    @property
     def is_managed(self) -> bool:
-        return any(toolset_class.IS_MANAGEMENT for toolset_class in self.classes)
+        return any(toolset.IS_MANAGEMENT for toolset in self.permitted)
 
     @property
     def activated(self) -> ilist[ToolsetBase]:
@@ -64,12 +65,10 @@ class ToolsetsManagerAgent:
 
     @property
     def agent(self) -> ilist[ToolsetBase]:
-        permitted_classes = self.permitted.cls.keys()
-        return ilist(
-            toolset
-            for toolset in self.activated
-            if type(toolset) in permitted_classes
-        )
+        permitted = self.permitted
+        if not self.is_managed:
+            return permitted
+        return ilist(toolset for toolset in permitted if toolset.activated)
 
     @property
     def regular_agent(self) -> ilist[Toolset]:

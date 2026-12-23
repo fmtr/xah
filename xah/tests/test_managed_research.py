@@ -8,7 +8,6 @@ from corio import Path
 from corio.iterator import ilist
 from pydantic_ai import RunContext, RunUsage
 from pydantic_ai.models.test import TestModel
-from pydantic_core import from_json
 
 from xah.class_collections import classes
 from xah.harness.deps import HarnessDeps
@@ -62,8 +61,8 @@ async def test_indexing_finishes_before_background_notification(tmp_path, monkey
     monkeypatch.setattr(WebTool, 'fetch', fetch)
     monkeypatch.setattr(WebPage, 'build', build)
     research = Research(ctx=ctx, toolset=deps.toolsets.all.cls[Web], depth=Depth.THOROUGH, prompt='first', wait=0)
-    response = from_json(await research.run())
-    agent = registry.agents.id[response['id']]
+    response = await research.run()
+    agent = registry.agents.id[response.id]
     async with asyncio.timeout(5):
         await started.wait()
     assert agent.status == Status.RUNNING
@@ -75,7 +74,7 @@ async def test_indexing_finishes_before_background_notification(tmp_path, monkey
     assert len(notices) == 1
     assert agent.turns[0].output.collection_id == research.collection_id
     reply = await Send(ctx=ctx, toolset=registry, id=agent.id, message='second').run()
-    assert from_json(reply)['output']['collection_id'] == research.collection_id
+    assert reply.output['collection_id'] == research.collection_id
     assert len(history) == 1
     assert history.id[research.collection_id].model_dump() == dict(id=research.collection_id, desc='sample')
     assert [turn.message for turn in agent.turns] == [research.agent_request, 'second']

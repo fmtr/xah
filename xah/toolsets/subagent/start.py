@@ -1,51 +1,46 @@
 from typing import Annotated
 
 from corio import Path
-from pydantic_core import to_json
 
-from xah.class_collections import classes
-from xah.harness.base import Harness
+from xah.options.base import Policy
+from xah.toolsets.base.input import Input as InputBase
 from xah.toolsets.fs.permissions import Permissions
-from xah.toolsets.subagent.base import SubagentTool, Wait
+from xah.toolsets.subagent.base import SubagentTool, Summary, Wait
 
 
-class Reader(Harness):
-    instructions = 'Investigate the requested files and report evidence with paths and line numbers.'
-
-    @classes
-    def Instructions(cls):
-        from xah.instructions.static import Static
-
-        return [Static]
-
-    @classes
-    def Toolsets(cls):
-        from xah.toolsets.fs.read import Read
-        from xah.toolsets.fs.search import Search
-        from xah.toolsets.fs.toolset import Files as FilesBase
-
-        class Files(FilesBase):
-            @classes
-            def Tools(cls):
-                return [Read, Search]
-
-        return [Files]
-
-
-class Start(SubagentTool):
-    """
-
-    Start a persistent read-only file investigator. Omit prompt to configure first.
-
-    """
-
-    Harness = Reader
+class Input(InputBase):
     prompt: str | None = None
+    # toolsets: list[str] | None = None
     read: Annotated[Path | None, Permissions(Permissions.Read, default_to_cwd=False)] = None
     wait: Wait = 5
 
-    async def run(self):
-        agent = await self.start(read=self.read)
+    @property
+    def title(self):
         if self.prompt is None:
-            return to_json(self.summary(agent)).decode()
+            return 'Start idle subagent'
+        return f'Start subagent · {self.preview(self.prompt, limit=48)}'
+
+    @property
+    def content(self):
+        if self.prompt:
+            return [self.content_block(self.prompt)]
+
+
+class Start(SubagentTool, Input):
+    """
+
+    Start a persistent agent with the parent's harness and permissions.
+    Omit prompt to configure first.
+
+    """
+
+    async def run(self) -> Summary:
+        policies = {
+            toolset.name: toolset.options.cls[Policy].value
+            for toolset in self.ctx.deps.toolsets.permitted
+            # if self.toolsets is None or toolset.name in self.toolsets
+        }
+        agent = await self.start(read=self.read, policies=policies)
+        if self.prompt is None:
+            return self.summary(agent)
         return await self.submit(agent, self.prompt, self.wait)

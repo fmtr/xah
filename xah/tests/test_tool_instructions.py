@@ -25,5 +25,5 @@ async def test_tool_instructions_follow_registration():
     general, specific = await catalogue.get_instructions(ctx)
     assert general.content == 'catalogue'
     assert catalogue.get_name(Investigation) in specific.content
-    search_only, = HarnessResearch.Toolsets
+    search_only, _ = HarnessResearch.Toolsets
     assert await search_only().get_instructions(ctx) == []

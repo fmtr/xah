@@ -159,6 +159,7 @@ class HarnessResearch(Harness):
 
     @classes
     def Toolsets(cls):
+        from xah.toolsets.context.toolset import Context
         from xah.toolsets.web.toolset import Web as WebBase
 
         class Web(WebBase):
@@ -166,7 +167,7 @@ class HarnessResearch(Harness):
             def Tools(cls):
                 return [Search]
 
-        return [Web]
+        return [Web, Context]
 
 
 class Input(InputBase):

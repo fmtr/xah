@@ -392,6 +392,10 @@ class Harness(HarnessBase[AgentDepsT], Generic[AgentDepsT]):
 
         return SessionAgentSource
 
+    @cached_property
+    def deps_kwargs(self):
+        return dict(runtime=self.Runtime)
+
     @ccp
     def Runtime(cls):
         class HarnessRuntime(cls, HarnessAcp):
@@ -464,6 +468,7 @@ class HarnessAcp(Harness[DepsT], Generic[DepsT]):
             toolsets_classes=self.Toolsets,
             PathRead=self.PathRead,
             PathWrite=self.PathWrite,
+            runtime=type(self),
             models=self.models,
             providers=self.providers,
             model=self.models.current.override if self.models.current else None,

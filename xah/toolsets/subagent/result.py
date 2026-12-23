@@ -1,24 +1,40 @@
-from pydantic import Field
+from pydantic import Field, JsonValue
 from pydantic_ai import ModelRetry
-from pydantic_core import to_json
+from pydantic_core import to_jsonable_python
 
 from xah.toolsets.audition.status import Status
-from xah.toolsets.subagent.base import Managed
+from xah.toolsets.base.output import Output
+from xah.toolsets.subagent.base import AgentInput, Managed
 
 
-class Result(Managed):
+class Input(AgentInput):
+    turn: int | None = Field(default=None, ge=1)
+
+    @property
+    def title(self):
+        return f'Result for agent `{self.id}`'
+
+
+class ResultOutput(Output):
+    turn: int
+    output: JsonValue
+
+    @property
+    def title(self):
+        return f'{self.request.input.title} · turn {self.turn}'
+
+
+class Result(Managed, Input):
     """
 
     Fetch a completed turn's result, defaulting to the latest completed turn.
 
     """
 
-    turn: int | None = Field(default=None, ge=1)
-
-    async def run(self):
+    async def run(self) -> ResultOutput:
         for turn in reversed(self.controller.turns):
             if self.turn is not None and turn.number != self.turn:
                 continue
             if turn.status == Status.COMPLETED:
-                return to_json(dict(turn=turn.number, output=turn.output)).decode()
+                return ResultOutput(turn=turn.number, output=to_jsonable_python(turn.output))
         raise ModelRetry('No matching completed turn.')

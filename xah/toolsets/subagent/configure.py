@@ -1,17 +1,38 @@
-from pydantic_core import to_json
+from xah.server.acp.client import Options
+from xah.toolsets.base.output import Output
+from xah.toolsets.base.tool import Kinds
+from xah.toolsets.subagent.base import AgentInput, Managed
 
-from xah.toolsets.subagent.base import Managed
+
+class Input(AgentInput):
+    options: Options
+
+    @property
+    def title(self):
+        keys = ', '.join(self.options)
+        return f'Configure agent `{self.id}` · {keys}'
 
 
-class Configure(Managed):
+class Configuration(Output):
+    options: Options
+
+    @property
+    def title(self):
+        return f'{self.request.input.title} · {len(self.options)} options'
+
+
+class Configure(Managed, Input):
     """
 
-    Select a model advertised in the agent's configuration between turns.
+    Set options between turns. Use Inspect with view=config for IDs and values.
+    Model changes take effect before the remaining options are validated.
 
     """
 
-    model: str
+    KIND = Kinds.SWITCH_MODE
 
-    async def run(self):
-        await self.controller.configure({'model': self.model})
-        return to_json(self.controller.config).decode()
+    async def run(self) -> Configuration:
+        agent = self.controller
+        await agent.configure(self.options)
+        applied = {item.id: item.current_value for item in agent.config if item.id in self.options}
+        return Configuration(options=applied)
