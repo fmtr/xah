@@ -68,6 +68,9 @@ class AgentTool(Tool):
             self.ctx.deps.toolsets.all.name[Utils.name].activated = True
 
             def notify(completed):
+                if completed.status == Status.CANCELLED:
+                    self.feedback(self.registry.cancellation_notice(agent))
+                    return
                 self.feedback(f'{self.registry.name} {agent.id} turn {completed.number}: {completed.status}. Use {self.registry.get_name(Result)}.')
 
             agent.notify = notify

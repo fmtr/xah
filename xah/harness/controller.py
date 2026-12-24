@@ -192,8 +192,10 @@ class Controller[T](InteractiveClient):
         if self.status == Status.RUNNING:
             self.worker.cancel()
             await asyncio.gather(self.worker, return_exceptions=True)
+        await self.connection.cancel_descendants(self.session_id)
 
     async def close(self):
+        self.notify = None
         await self.cancel()
         self.closed = True
         await self.connection.close_session(session_id=self.session_id)

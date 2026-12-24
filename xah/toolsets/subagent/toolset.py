@@ -42,6 +42,30 @@ class Subagent(Toolset):
     def agents(self) -> ilist[Controller]:
         return ilist()
 
+    @cp
+    def cancellations(self) -> list[str]:
+        return []
+
+    def cancellation_notice(self, agent: Controller) -> str:
+        from xah.toolsets.subagent.send import Send
+
+        turn = agent.turns[-1]
+        send = self.get_name(Send)
+        notice = strings.trim(f"""
+            Agent `{agent.id}` turn {turn.number} was cancelled. Its session remains open.
+            Use `{send}` to continue only if still needed.
+        """)
+        return notice
+
+    async def cancel_turns(self):
+        from xah.toolsets.audition.status import Status
+
+        for agent in self.agents:
+            if agent.status == Status.RUNNING:
+                agent.notify = None
+                self.cancellations.append(self.cancellation_notice(agent))
+        await asyncio.gather(*(agent.cancel() for agent in self.agents))
+
     async def close_session(self):
         await asyncio.gather(*(agent.close() for agent in self.agents))
         self.agents.clear()

@@ -84,6 +84,66 @@ def test_inherited_toolsets(tmp_path, monkeypatch):
     asyncio.run(run())
 
 
+@pytest.mark.asyncio
+@pytest.mark.parametrize('wait', [0, 60])
+async def test_parent_stop_cancels_descendants_and_reports_on_next_turn(tmp_path, monkeypatch, wait):
+    monkeypatch.setattr(sys, 'argv', [sys.argv[0]])
+    started = asyncio.Event()
+    requests = []
+
+    class Parent(CountingHarness):
+        @classes
+        def Toolsets(cls):
+            return [Subagent, Utils]
+
+        @staticmethod
+        async def respond(messages, info):
+            requests.append(info.instructions or '')
+            async for chunk in CountingHarness.respond(messages, info):
+                yield chunk
+
+    async def hold(output):
+        started.set()
+        await asyncio.Event().wait()
+
+    root = await Parent.spawn(HarnessAgentDeps(cwd_default=Path(tmp_path)))
+    deps = root.harness.agent_source[0].deps
+    registry = deps.toolsets.all.cls[Subagent]
+    ctx = RunContext(deps=deps, model=None, usage=RunUsage(), tool_call_id='child')
+    child = await Start(ctx=ctx, toolset=registry).start()
+    nested = child.harness.agent_source[0].deps.toolsets.all.cls[Subagent]
+    grandchild = await Parent.spawn(child.harness.agent_source[0].deps)
+    nested.agents.append(grandchild)
+    grandchild.process_result = hold
+    grandchild.send('3')
+    await asyncio.wait_for(started.wait(), 5)
+    started.clear()
+    child.process_result = hold
+    send = Send(ctx=ctx, toolset=registry, id=child.id, message='4', wait=wait)
+    pending = asyncio.create_task(send.run())
+    await asyncio.wait_for(started.wait(), 5)
+    if wait:
+        pending.cancel()
+    await asyncio.gather(pending, return_exceptions=True)
+    await root.connection.cancel(session_id=root.session_id)
+    for agent in (child, grandchild):
+        assert agent.turns[-1].status == 'cancelled'
+        assert agent.status == 'ready'
+    root.send('5')
+    await root.worker
+    assert child.id in requests[-1]
+    assert registry.get_name(Send) in requests[-1]
+    assert grandchild.id not in requests[-1]
+    child.process_result = None
+    child.send('6')
+    await child.worker
+    assert grandchild.id in requests[-1]
+    root.send('7')
+    await root.worker
+    assert child.id not in requests[-1]
+    await root.close()
+
+
 def test_background_and_followup(tmp_path, monkeypatch):
     monkeypatch.setattr(sys, 'argv', [sys.argv[0]])
     class Parent(CountingHarness):

@@ -321,6 +321,23 @@ class AgentAcp(PydanticAcpAgent):
         self._prompt_runtime._execution = ThinkingPromptExecution(self._prompt_runtime)
         self._adapter_prompt = _CancellationSnapshotPromptHandler(self)
 
+    async def cancel(self, session_id: str, **kwargs):
+        await super().cancel(session_id, **kwargs)
+        await self.cancel_descendants(session_id)
+
+    async def cancel_descendants(self, session_id: str):
+        from xah.server.acp.server import SessionAgentSource
+        from xah.toolsets.subagent.toolset import Subagent
+
+        if not isinstance(self._agent_source, SessionAgentSource):
+            return
+        runtime = self._agent_source.session_id.get(session_id)
+        if runtime is None:
+            return
+        for toolset in runtime.deps.toolsets.all:
+            if isinstance(toolset, Subagent):
+                await toolset.cancel_turns()
+
     async def publish_config(self, session, agent):
         surface = await self._build_session_surface(session, agent)
         await self._emit_session_state_updates(
@@ -357,6 +374,13 @@ class AgentAcp(PydanticAcpAgent):
         from xah.harness.deps import HarnessDeps
 
         deps = kwargs['deps']
+        if isinstance(deps, HarnessDeps):
+            from xah.toolsets.subagent.toolset import Subagent
+
+            for toolset in deps.toolsets.all:
+                if isinstance(toolset, Subagent) and toolset.cancellations:
+                    run_kwargs['instructions'] = '\n'.join(toolset.cancellations)
+                    toolset.cancellations.clear()
         if isinstance(deps, HarnessDeps) and (option := deps.thinking):
             settings = dict(run_kwargs.get('model_settings', {}))
             settings.update(option.model_settings)
