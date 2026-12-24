@@ -1,6 +1,16 @@
 # `xah`
 
-`xah` is an extensible agent harness for people who want to change how an agent works in Python, not just change what its prompt says. Run it as an ACP server and use it from an editor or another ACP client. Start with the built-in tooling, or subclass the harness for your own workflow, whether or not it involves coding.
+## Drive Codex, Claude Code, and other agents from one conversation
+
+**`xah` can run other agents for you.** Automate their work from one Python harness, using the same editor or terminal interface you already use with `xah`. Give it a task like this:
+
+> Ask Codex and Claude Code to review the same patch independently. Give each a fresh copy. Check their findings against the code and show me which bugs you can reproduce.
+
+`xah` can launch both agents, send the patch for review, follow up with each in its own conversation, and bring the results back to yours. You don't have to switch sessions or copy answers between windows. Each agent keeps its own tools, model settings, and slash commands.
+
+The [Agent Client Protocol (ACP)](https://agentclientprotocol.com/) connects your editor to `xah` **and** lets `xah` drive other agents. Enable the built-in `Acp` and `Subagent` toolsets and use an ACP adapter for each agent that needs one. [See how to run other agents from `xah`](https://fmtr.github.io/xah/agents/).
+
+`xah` is an extensible agent harness. You can change how it works in Python, not just what its prompt says.
 
 ## What you can change
 
@@ -11,7 +21,7 @@ Prompts, configuration, and plugins have their place. `xah` also lets you change
 - **Give users direct controls.** Expose session options and typed slash commands with flags, subcommands, and help. A command can update state that a tool reads later, without asking the model to interpret the command.
 - **Give the model and the user different views.** A tool can return a concise result to the model while showing the user a formatted preview or diff in the ACP client. The server log shows prompts, tool calls, and replies as they happen, without repeating the full conversation on every turn.
 
-`xah` is built on [Pydantic AI](https://ai.pydantic.dev/) and [Pydantic Deep Agents](https://vstorm-co.github.io/pydantic-deepagents/). The [Agent Client Protocol (ACP)](https://agentclientprotocol.com/) connects the server to the interactive client, so you don't have to build a separate interface for each harness.
+`xah` is built on [Pydantic AI](https://ai.pydantic.dev/) and [Pydantic Deep Agents](https://vstorm-co.github.io/pydantic-deepagents/).
 
 ## Who might find it useful?
 

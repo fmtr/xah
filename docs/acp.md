@@ -6,6 +6,8 @@ weight: -9
 
 `xah` separates the **agent server** from its **client**. The server runs the agent; an ACP client provides the interface where you start a session, send prompts, and read replies. Most clients are IDEs or code editors, but terminal and web interfaces are also available.
 
+Want `xah` to **run Codex or Claude Code for you**? Keep your editor connected to `xah` as usual. Follow [Run other agents](agents.md) to let the harness start and direct them from that same conversation.
+
 !!! info "The server and client are separate"
 
     Start the `xah` server first. An IDE's ACP configuration starts a small `xah acp` proxy that connects to that server; it does not start the server itself.

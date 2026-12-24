@@ -5,6 +5,7 @@ custom harness can enable the toolsets it needs through its `Toolsets` definitio
 
 ## Toolsets
 
+- **Acp** — [Run other agents](agents.md) through `Acp-Launch`. Pair it with **Subagent** to drive Codex, Claude Code, or another agent that speaks ACP over standard input and output.
 - **Context** — Manage the conversation context. When usage reaches the
   configured threshold, the agent is prompted to write a continuation summary.
   Before replacing older history, `xah` writes the full model-message history to
@@ -19,7 +20,7 @@ custom harness can enable the toolsets it needs through its `Toolsets` definitio
 - **Python** — Run Python code, manage packages, and run tests.
 - **Shell** — Execute shell commands.
 - **Skills** — Discover and load agent skills.
-- **Subagent** — Delegate tasks to subagents.
+- **Subagent** — Start local agents or manage agents launched by **Acp**. Send follow-ups, discover commands, answer permission requests, and collect results.
 - **Terminals** — Start and manage background shell commands.
 - **Todo** — Manage a todo list and its task statuses.
 - **Utils** — Check the local date, time and time zone with `Utils-Time`, or pause with `Utils-Sleep`.
