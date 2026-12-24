@@ -7,7 +7,7 @@ from pydantic_ai.messages import InstructionPart
 from corio.iterator import ilist
 
 from xah.class_collections import classes
-from xah.harness.controller import Controller
+from xah.harness.controller.base import Controller
 from xah.toolsets.base.toolset import Toolset
 
 
@@ -19,6 +19,7 @@ class Subagent(Toolset):
     """
 
     async def get_instructions(self, ctx: RunContext) -> list[InstructionPart]:
+        from xah.toolsets.subagent.approve import Approve
         from xah.toolsets.subagent.close import Close
         from xah.toolsets.subagent.inspect import Inspect
         from xah.toolsets.subagent.result import Result
@@ -33,6 +34,8 @@ class Subagent(Toolset):
             - Continue other work while waiting for completion feedback. Don't duplicate delegated work.
             - Use `{Utils.get_name(Sleep)}` if there's nothing else to do. Don't repeatedly poll `{self.get_name(Status)}`.
             - Use `{self.get_name(Result)}` for answers and `{self.get_name(Inspect)}` for activity or history.
+            - Discover advertised slash commands with `{self.get_name(Inspect)}` view=commands. Send `/name arguments` with `{self.get_name(Send)}`.
+            - Review permission requests with `{self.get_name(Inspect)}` view=pending and answer with `{self.get_name(Approve)}`.
             - Keep the agent open for follow-ups. Use `{self.get_name(Send)}` with the same ID to retain context.
             - Use `{self.get_name(Close)}` only when finished. A closed conversation cannot be resumed.
         """)
@@ -58,7 +61,7 @@ class Subagent(Toolset):
         return notice
 
     async def cancel_turns(self):
-        from xah.toolsets.audition.status import Status
+        from xah.harness.controller.status import Status
 
         for agent in self.agents:
             if agent.status == Status.RUNNING:
@@ -73,6 +76,7 @@ class Subagent(Toolset):
     @classes
     def Tools(cls):
         from xah.toolsets.subagent.cancel import Cancel
+        from xah.toolsets.subagent.approve import Approve
         from xah.toolsets.subagent.close import Close
         from xah.toolsets.subagent.configure import Configure
         from xah.toolsets.subagent.inspect import Inspect
@@ -81,4 +85,4 @@ class Subagent(Toolset):
         from xah.toolsets.subagent.start import Start
         from xah.toolsets.subagent.status import Status
 
-        return [Start, Send, Status, Inspect, Result, Configure, Cancel, Close]
+        return [Start, Send, Status, Inspect, Approve, Result, Configure, Cancel, Close]

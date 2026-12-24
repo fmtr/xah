@@ -10,9 +10,11 @@ from xah.toolsets.subagent.configure import Configuration
 
 
 class View(StrEnum):
+    COMMANDS = auto()
     CONFIG = auto()
     HISTORY = auto()
     EVENTS = auto()
+    PENDING = auto()
 
 
 class Input(AgentInput):
@@ -41,7 +43,8 @@ class Page(Output):
 class Inspect(Managed, Input):
     """
 
-    Inspect configuration, conversation history or recorded events, ten entries per page.
+    Inspect advertised slash commands, pending permissions, configuration, conversation history
+    or recorded events, ten entries per page. Use Send to run a command.
 
     """
 
@@ -58,6 +61,14 @@ class Inspect(Managed, Input):
                 else:
                     choices[item.id] = [False, True]
             return AvailableOptions(options=values, choices=choices)
-        items = agent.events if self.view == View.EVENTS else agent.turns
+        if self.view == View.COMMANDS:
+            items = agent.commands
+        elif self.view == View.PENDING:
+            items = [
+                dict(request_id=key, **permission.details)
+                for key, permission in agent.pending.items() if not permission.answer.done()
+            ]
+        else:
+            items = agent.events if self.view == View.EVENTS else agent.turns
         page = items[self.cursor:self.cursor + 10]
         return Page(items=to_jsonable_python(page), cursor=self.cursor + len(page), total=len(items))

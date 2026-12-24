@@ -9,8 +9,9 @@ from xah.toolsets.base.input import Input
 from xah.toolsets.base.output import Output
 
 from xah.harness.base import Harness
-from xah.harness.controller import Controller
-from xah.toolsets.audition.status import Status
+from xah.harness.controller.base import Controller
+from xah.harness.controller.local import LocalController
+from xah.harness.controller.status import Status
 from xah.toolsets.base.tool import Tool
 from xah.toolsets.subagent.toolset import Subagent
 
@@ -37,6 +38,17 @@ class Summary(Output):
             title = f'{title} → agent `{self.id}`'
         return f'{title} · {self.latest or self.state}'
 
+    @property
+    def content(self):
+        blocks = list(self.request.input.content or [])
+        if self.error:
+            blocks.append(self.content_block(self.error))
+        elif isinstance(self.output, str):
+            blocks.append(self.content_block(self.output))
+        elif self.output is not None:
+            blocks.extend(super().content)
+        return blocks
+
 
 class AgentTool(Tool):
     @property
@@ -56,10 +68,24 @@ class AgentTool(Tool):
         if agent.status != Status.READY:
             raise ModelRetry('Agent is busy; wait for completion or cancel the current turn.')
         agent.notify = None
+        pending = asyncio.get_running_loop().create_future()
+
+        def permission(request_id: int):
+            from xah.toolsets.subagent.approve import Approve
+            from xah.toolsets.subagent.inspect import Inspect
+
+            if not pending.done():
+                pending.set_result(None)
+            self.feedback(
+                f'Agent `{agent.id}` needs permission #{request_id}. '
+                f'Use {self.registry.get_name(Inspect)} with view=pending, then {self.registry.get_name(Approve)}.'
+            )
+
+        agent.on_permission = permission
         turn = agent.send(prompt)
-        done, _ = await asyncio.wait([agent.worker], timeout=wait)
+        await asyncio.wait([agent.worker, pending], timeout=wait, return_when=asyncio.FIRST_COMPLETED)
         data = self.summary(agent)
-        if done:
+        if agent.worker.done():
             data.output = to_jsonable_python(turn.output)
         else:
             from xah.toolsets.subagent.result import Result
@@ -85,7 +111,7 @@ class SubagentTool(AgentTool):
         registry.activated = True
         parent = self.ctx.deps
         runtime = self.Harness.Runtime if self.Harness else parent.runtime
-        agent = await Controller.start(runtime, parent, call_id=self.call_id, **grants)
+        agent = await LocalController.start(runtime, parent, call_id=self.call_id, **grants)
         registry.agents.append(agent)
         return agent
 

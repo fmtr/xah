@@ -12,7 +12,7 @@ from pydantic_ai.models.test import TestModel
 from xah.class_collections import classes
 from xah.harness.deps import HarnessDeps
 from xah.models import CatalogueModel
-from xah.toolsets.audition.status import Status
+from xah.harness.controller.status import Status
 from xah.toolsets.kb.db import WebPage
 from xah.toolsets.subagent.send import Send
 from xah.toolsets.subagent.toolset import Subagent

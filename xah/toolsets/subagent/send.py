@@ -17,7 +17,8 @@ class Input(AgentInput):
 class Send(Managed, Input):
     """
 
-    Continue an idle agent's conversation. Wait for background completion feedback rather than polling.
+    Continue an idle agent's conversation or send an advertised slash command as the message.
+    Wait for background completion feedback rather than polling.
 
     """
 

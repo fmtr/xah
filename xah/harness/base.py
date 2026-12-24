@@ -255,7 +255,7 @@ class Harness(HarnessBase[AgentDepsT], Generic[AgentDepsT]):
 
     @ccp
     def TOOLSETS(cls):
-        from xah.toolsets.audition.toolset import Audition as AuditionToolset
+        from xah.toolsets.acp.toolset import Acp as AcpToolset
         from xah.toolsets.context.toolset import Context as ContextToolset
         from xah.toolsets.fs.toolset import Files as FilesToolset
         from xah.toolsets.kb.toolset import Knowledgebase as KnowledgebaseToolset
@@ -270,7 +270,7 @@ class Harness(HarnessBase[AgentDepsT], Generic[AgentDepsT]):
         from xah.toolsets.management.toolset import Management as ManagementToolset
 
         class Catalogue:
-            Audition = AuditionToolset
+            Acp = AcpToolset
             Context = ContextToolset
             Files = FilesToolset
             Knowledgebase = KnowledgebaseToolset
@@ -409,9 +409,9 @@ class Harness(HarnessBase[AgentDepsT], Generic[AgentDepsT]):
 
     @classmethod
     async def spawn(cls, parent: HarnessAgentDeps, **kwargs):
-        from xah.harness.controller import Controller
+        from xah.harness.controller.local import LocalController
 
-        return await Controller.start(cls.Runtime, parent, **kwargs)
+        return await LocalController.start(cls.Runtime, parent, **kwargs)
 
 
 class HarnessAcp(Harness[DepsT], Generic[DepsT]):
@@ -609,16 +609,18 @@ class HarnessAcp(Harness[DepsT], Generic[DepsT]):
     async def serve(self):
         if local_run:
             local_run.prepare_instructions(self.settings.path.agents_dir)
+        if self.settings.stdio:
+            from acp import run_agent
+
+            return await run_agent(self.acp_agent)
+
         server = await serve_acp(
             self.agent_factory,
-            host='127.0.0.1' if local_run else self.settings.host,
-            port=0 if local_run else self.settings.port,
-            options=TransportOptions(ping_timeout=600.0, use_unstable_protocol=bool(local_run)),
+            host=self.settings.host,
+            port=self.settings.port,
+            options=TransportOptions(ping_timeout=600.0),
         )
-        if local_run:
-            local_run.ready(server.sockets[0].getsockname()[1])
-        else:
-            logger.info(f"{self.launch_message} at {self.url}")
+        logger.info(f"{self.launch_message} at {self.url}")
         await serve_until_sigterm(server)
 
     @classmethod

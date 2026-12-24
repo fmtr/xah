@@ -1,0 +1,120 @@
+import asyncio
+from typing import Annotated
+
+from corio import Path
+from corio.hash import get_hash_readable
+from corio.shell import ex
+from corio.shell.dsl.expression import Expression
+from pydantic import Field, model_validator
+from pydantic_ai import ModelRetry
+
+from xah.harness.controller.external import ExternalController
+from xah.server.acp.local import LocalRun
+from xah.toolsets.base.input import Input
+from xah.toolsets.base.output import Output
+from xah.toolsets.base.tool import Kinds
+from xah.toolsets.fs.permissions import Permissions
+from xah.toolsets.subagent.base import AgentTool
+
+
+class LaunchInput(Input):
+    workspace: Annotated[Path | None, Permissions(Permissions.Read, default_to_cwd=False)] = Field(
+        default=None, description='Existing session directory to use in place. Omit for a fresh workspace.'
+    )
+    workspace_template: Annotated[Path | None, Permissions(Permissions.Read, default_to_cwd=False)] = Field(
+        default=None, description='Copy this directory into a fresh workspace instead of using workspace.'
+    )
+
+    @model_validator(mode='after')
+    def check_workspace(self):
+        if self.workspace and self.workspace_template:
+            raise ValueError('Choose workspace or workspace_template, not both.')
+        return self
+
+    @property
+    def content(self):
+        if self.workspace:
+            workspace = f'Use in place: {self.inline_code(str(self.workspace))}'
+        elif self.workspace_template:
+            workspace = f'Copy from: {self.inline_code(str(self.workspace_template))}'
+        else:
+            workspace = 'Fresh workspace'
+        return [self.content_block(workspace)]
+
+
+class Launched(Output):
+    id: str
+    workspace: Path
+    log: Path
+    transcript: Path
+
+    @property
+    def title(self):
+        return f'{self.request.input.title} → agent `{self.id}`'
+
+
+    @property
+    def content(self):
+        details = [
+            f'- **Workspace:** {self.inline_code(str(self.workspace))}',
+            f'- **Log:** {self.inline_code(str(self.log))}',
+            f'- **Transcript:** {self.inline_code(str(self.transcript))}',
+        ]
+        return [self.content_block('\n'.join(details))]
+
+    @property
+    def locations(self):
+        return [self.tool_location(self.log), self.tool_location(self.transcript)]
+
+
+class LaunchBase(AgentTool):
+    KIND = Kinds.EXECUTE
+
+    @property
+    def approval(self):
+        return True
+
+    async def run(self):
+        registry = self.registry
+        command = self.expression.tokens()
+        if self.workspace:
+            self.resolve(self.workspace, Permissions(Permissions.Write))
+        root = self.resolve(self.ctx.deps.agents_dir, Permissions(Permissions.Write))
+        run = LocalRun(root / get_hash_readable(self.call_id, length=4))
+        run.directory.mkdir(mode=0o700, parents=True)
+        workspace = self.workspace or run.workspace
+        try:
+            if not self.workspace:
+                workspace.mkdir()
+                if self.workspace_template:
+                    await asyncio.to_thread(run.copy, self.workspace_template, workspace)
+            async with asyncio.timeout(60):
+                agent = await ExternalController.start(command, workspace, cwd=self.cwd, call_id=self.call_id, run=run)
+        except Exception as error:
+            raise ModelRetry(f'{error!r}; see {run.log}') from error
+        registry.agents.append(agent)
+        registry.activated = True
+        return Launched(id=agent.id, workspace=workspace, log=run.log, transcript=run.transcript)
+
+
+class ExpressionInput(LaunchInput):
+    executable: str
+    args: list[str] = Field(default_factory=list)
+
+    @property
+    def title(self):
+        return f'Launch ACP agent {self.inline_code(str(self.expression))}'
+
+    @property
+    def expression(self) -> Expression:
+        return ex(self.executable)(*self.args)
+
+
+class Launch(LaunchBase, ExpressionInput):
+    """
+
+    Launch a trusted ACP stdio application. Supply each argument separately without
+    shell quoting. This is not a sandbox. Use Subagent-Inspect and Subagent-Send
+    with the returned ID. No prompt is sent at launch.
+
+    """

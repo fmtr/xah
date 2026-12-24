@@ -1,11 +1,15 @@
-# Operate another ACP agent
+# Managing external ACP agents
 
-Register `cls.TOOLSETS.Audition` in the parent harness. Launch a trusted editable project with `Audition-Launch(project="../example")`. The parent resolves paths against the session cwd. `path.venv` selects the target environment relative to the project (default `.venv`); install the project-named console script there. The target's `xah` harness serves loopback ACP, and reads its own settings, including `path.agents_dir`. A template containing that directory replaces the project instruction snapshot.
+Register `cls.TOOLSETS.Acp` alongside `cls.TOOLSETS.Subagent` in the parent harness. `Acp-Launch` starts an independent process and opens an ACP session without sending a prompt. Pass `executable="example"` and `args=["--stdio"]`. Each argument is one literal token, including any spaces. No shell quoting is needed. The child must speak ACP on stdin and stdout. Ordinary `xah` launches still serve WebSocket clients unless started with `--stdio`.
 
-The workspace and transcript live under the parent's session cwd, in the directory named after `path.home`, under `auditions/<id>`. These are separate processes, not sandboxes. Use synthetic inputs and trusted programs only. Credentials, provider access and network are not isolated.
+!!! warning "Trusted applications only"
 
-1. Use `Audition-Configure` with the returned id for current values and choices. Apply options in order between turns.
-2. Send `Audition-Prompt` with a message. Use `wait=0` to enqueue without waiting. Messages run FIFO.
-3. Use `Audition-Inspect` without an id to list runs. With an id select summary, history, tools, events or config. Reuse the returned cursor in the same view. Specify a turn and wait to await completion.
-4. Review pending permissions and select the exact advertised option with `Audition-Respond`, or omit the choice to dismiss. `Audition-Cancel` interrupts one turn; queued work continues.
-5. `Audition-Close` stops the process and discards queued messages. Inspect preserved evidence with Files.
+    Approving a launch permits code execution with the parent's OS privileges. A workspace is not a sandbox. The application can access credentials, files and the network.
+
+By default the child gets a fresh workspace. Use `workspace_template` to copy an existing directory without symlinks. In fresh workspaces, `xah` copies the project's instructions unless the template already supplies them. Alternatively, `workspace` points the session at an existing directory **in place**. The launch result includes the agent ID, workspace, stderr log and event transcript.
+
+1. Use `Subagent-Inspect` with `view="config"` to see current values and choices. Change settings between turns with `Subagent-Configure`.
+2. Use `Subagent-Inspect` with `view="commands"` to discover advertised slash commands and argument hints. Send a command such as `/status` or a normal message with `Subagent-Send`. Set `wait=0` to return immediately. Wait for feedback before collecting the answer with `Subagent-Result`.
+3. When asked for permission, inspect `view="pending"`. With `Subagent-Approve`, select the advertised `option_id` for approval or rejection, or omit it to dismiss the request.
+4. Review `history` and `events` with `Subagent-Inspect`. Cancel a running turn with `Subagent-Cancel` before sending another message.
+5. `Subagent-Close` releases the process and conversation. The workspace, log and transcript remain available on disk.

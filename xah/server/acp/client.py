@@ -2,13 +2,14 @@ from __future__ import annotations
 
 import asyncio
 from abc import abstractmethod
+from collections.abc import Callable
 from dataclasses import dataclass
 
 from acp import PROTOCOL_VERSION
 from acp.helpers import SessionUpdate, text_block
 from acp.interfaces import Client
 from acp.schema import (
-    AllowedOutcome, ConfigOptionUpdate, DeniedOutcome, PermissionOption,
+    AllowedOutcome, AvailableCommandsUpdate, ConfigOptionUpdate, DeniedOutcome, PermissionOption,
     RequestPermissionResponse, SessionConfigOptionBoolean, SessionConfigOptionSelect,
     ToolCallUpdate, UsageUpdate,
 )
@@ -42,7 +43,9 @@ class InteractiveClient(Client):
 
     def __init__(self):
         self.config: list[SessionConfigOptionSelect | SessionConfigOptionBoolean] = []
+        self.commands: list[dict[str, JsonValue]] = []
         self.pending: dict[int, Permission] = {}
+        self.on_permission: Callable[[int], None] | None = None
         self.requests = 0
         self.session_id: str | None = None
         self.remote = None
@@ -81,9 +84,12 @@ class InteractiveClient(Client):
         return await self.connection.prompt(session_id=self.session_id, prompt=[text_block(message)])
 
     async def session_update(self, session_id: str, update: SessionUpdate | ConfigOptionUpdate | UsageUpdate, **kwargs):
+        data = update.model_dump(mode='json', exclude_none=True)
         if isinstance(update, ConfigOptionUpdate):
             self.config = update.config_options
-        self.record(update.session_update, update.model_dump(mode='json', exclude_none=True))
+        elif isinstance(update, AvailableCommandsUpdate):
+            self.commands = data['available_commands']
+        self.record(update.session_update, data)
 
     async def request_permission(self, session_id: str, tool_call: ToolCallUpdate, options: list[PermissionOption], **kwargs):
         self.requests += 1
@@ -92,6 +98,8 @@ class InteractiveClient(Client):
         self.pending[key] = permission
         self.record('permission', dict(request=key, **permission.details))
         try:
+            if self.on_permission:
+                self.on_permission(key)
             choice = await permission.answer
         finally:
             del self.pending[key]

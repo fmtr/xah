@@ -13,7 +13,7 @@ from xah.class_collections import classes
 from xah.harness.base import Harness
 from xah.harness.deps import HarnessAgentDeps
 from xah.models import CatalogueModel
-from xah.toolsets.audition.status import Status
+from xah.harness.controller.status import Status
 from xah.toolsets.fs.permissions import Permissions
 
 

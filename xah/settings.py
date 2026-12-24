@@ -8,7 +8,7 @@ from cached_classproperty import cached_classproperty
 from pydantic import NonNegativeInt, SecretStr, field_validator
 from corio.iterator import ilist
 from xah.options.profile import Profile
-from pydantic_settings import CliSubCommand
+from pydantic_settings import CliImplicitFlag, CliSubCommand
 
 from corio import Path, PackagePaths, dm, env, sets
 from corio.logs import logger
@@ -90,6 +90,7 @@ class Providers(dm.Base):
 class Settings(sets.Base, cli_parse_args=True):
     paths = paths
     acp: CliSubCommand[Acp]
+    stdio: CliImplicitFlag[bool] = False
     providers: Providers = Providers()
     ha: HomeAssistant = HomeAssistant()
     trello: Trello = Trello()
