@@ -1,3 +1,6 @@
+import asyncio
+import time
+
 from pydantic import Field
 
 from corio import strings
@@ -93,7 +96,16 @@ class SendBase(TerminalManagementTool):
             log=f"\n[{package_name} INPUT {self.input_id}] {log_text}\n",
             newline=self.append_newline,
         )
-        await self.terminal.send(terminal_input)
+        terminal = self.terminal
+        sent_at = time.monotonic()
+        await terminal.send(terminal_input)
+        deadline = time.monotonic() + 2
+        while not terminal.process.done():
+            now = time.monotonic()
+            idle = terminal.output_idle
+            if now >= deadline or 0.1 <= idle < now - sent_at:
+                break
+            await asyncio.sleep(min(0.02, deadline - now))
         return self.output
 
 

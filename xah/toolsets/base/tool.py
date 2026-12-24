@@ -174,7 +174,10 @@ class Tool(dm.Base):
         else:
             cwd = self.ctx.deps.options.cls[PathCwd].value
 
-        return metadata.resolve(self.ctx.deps, Path(cwd) / Path(path or cwd))
+        checked = metadata.resolve(self.ctx.deps, Path(cwd) / Path(path or cwd))
+        if metadata.preserve_input and path is not None:
+            return path
+        return checked
 
     @cached_property
     def name(self) -> str:

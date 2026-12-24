@@ -17,10 +17,11 @@ from jedi.api.environment import Environment
 from pydantic import Field, field_validator
 
 from corio import Path, dm, strings
+from xah.class_collections import classes
 from xah.options.path import PathRead
 from xah.toolsets.base.output import Output
 from xah.toolsets.base.tool import Kinds, Tool
-from xah.toolsets.python.project import ProjectInput
+from xah.toolsets.python.project import EnsureVenv, ProjectInput
 
 
 class AnalysisInput(ProjectInput):
@@ -218,6 +219,10 @@ ANALYSIS_LOCK = Lock()
 class AnalysisTool(Tool):
     KIND = Kinds.SEARCH
     MAX_MATCHES: ClassVar[int] = 30
+
+    @classes
+    def Validators(cls):
+        return [EnsureVenv]
 
     @property
     def cwd(self) -> Path:

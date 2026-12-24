@@ -41,9 +41,9 @@ def workspace(tmp_path):
             def glaze(self): pass
         Tile().glaze()
     '''))
-    env = EnvBuilder()
-    env.create(project / '.venv')
-    sites, = (project / '.venv').glob('lib/python*/site-packages')
+    environment = project / '.venv'
+    EnvBuilder().create(environment)
+    sites, = environment.glob('lib/python*/site-packages')
     metadata = sites / 'pottery-1.0.dist-info'
     metadata.mkdir()
     (metadata / 'direct_url.json').write_text(f'{{"url": "{editable.as_uri()}", "dir_info": {{"editable": true}}}}')
@@ -54,6 +54,31 @@ def workspace(tmp_path):
 
 def analyze(workspace, tool, **inputs):
     return asyncio.run(make(tool, workspace.ctx, project='garden', **inputs).run())
+
+
+@pytest.mark.parametrize('state', ['missing', 'empty-directory', 'redirect'])
+@pytest.mark.parametrize(('tool', 'inputs'), [
+    (Inspect, {'symbol': 'display.Tile'}),
+    (Symbols, {'symbol': 'Tile'}),
+    (References, {'symbol': 'display.Tile'}),
+    (Definition, {'file': 'display.py', 'line': 2, 'column': 0}),
+])
+def test_analysis_reports_unusable_environment(tmp_path, state, tool, inputs):
+    project = tmp_path / 'garden'
+    project.mkdir()
+    (project / 'display.py').write_text('class Tile: pass\nTile()\n')
+    marker = project / '.venv'
+    if state == 'empty-directory':
+        marker.mkdir()
+    if state == 'redirect':
+        external = tmp_path / 'external'
+        EnvBuilder().create(external)
+        marker.write_text(f'{external}\n')
+    request = make(tool, context(Path(tmp_path)), project='garden', **inputs)
+    asyncio.run(request.validate())
+    message, = request.validation.messages.errors
+    assert str(marker) in message
+    assert not request.validation.abort
 
 
 def test_inspect_projects_definition_and_observes_source_edits(workspace):

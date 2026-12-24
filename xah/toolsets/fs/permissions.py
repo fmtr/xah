@@ -12,19 +12,21 @@ class Permissions:
     must_exist: bool | None = None
     resolve_project: bool = False
     default_to_cwd: bool = True
+    preserve_input: bool = False
 
     Read: ClassVar[type[SelectPath]] = PathRead
     Write: ClassVar[type[SelectPath]] = PathWrite
 
     def resolve(self, deps, path: Path) -> Path:
-        path = path.resolve()
+        resolved = path.resolve()
         permission = self.permission.__name__
         allowed = deps.options.name[permission].value
-        if not path.is_relative_to(allowed):
+        entry = path.parent.resolve() / path.name
+        if not resolved.is_relative_to(allowed) or not entry.is_relative_to(allowed):
             raise ValueError(f'Path "{path}" requires {permission} permission, but is outside "{allowed}".')
         if self.must_exist and not path.exists():
             raise ValueError(f'Path "{path}" does not exist.')
-        return path
+        return resolved if path.name == '..' else entry
 
     def __post_init__(self) -> None:
         if self.must_exist is None:

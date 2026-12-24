@@ -44,7 +44,10 @@ class Remove(Tool, Input):
 
     async def run(self) -> RemoveOutput:
         item_type = "Directory" if self.path.is_dir() else "File"
-        if self.path.exists():
+        if self.path.is_symlink():
+            item_type = 'Symlink'
+            self.path.unlink()
+        elif self.path.exists():
             if self.path.is_dir():
                 self.path.rmtree()
             else:

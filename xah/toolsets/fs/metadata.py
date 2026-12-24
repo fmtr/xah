@@ -17,6 +17,7 @@ from xah.toolsets.fs.permissions import Permissions
 class FileType(StrEnum):
     DIRECTORY = auto()
     FILE = auto()
+    SYMLINK = auto()
     OTHER = auto()
 
 
@@ -67,6 +68,8 @@ class Metadata(Tool, Input):
 
     @property
     def file_type(self) -> FileType:
+        if self.path.is_symlink():
+            return FileType.SYMLINK
         if self.path.is_dir():
             return FileType.DIRECTORY
         if self.path.is_file():
@@ -74,7 +77,7 @@ class Metadata(Tool, Input):
         return FileType.OTHER
 
     async def run(self) -> MetadataOutput:
-        metadata = self.path.stat()
+        metadata = self.path.lstat()
         owner = pwd.getpwuid(metadata.st_uid)
         group = grp.getgrgid(metadata.st_gid)
         modified_at = datetime.fromtimestamp(metadata.st_mtime, tz=timezone.utc)

@@ -87,7 +87,9 @@ class ReadLine(FileTool, Input):
                 text = raw_line.rstrip("\r\n")
 
                 if len(text) < Threshold.READ_LINE_CHARS / 2:
+                    from xah.toolsets.fs.read import Read
                     from xah.toolsets.fs.toolset import Files
+
                     msg=strings.trim(f"""
                         The selected line is {len(text)} chars long. 
                         This tool is for reading extremely long lines.

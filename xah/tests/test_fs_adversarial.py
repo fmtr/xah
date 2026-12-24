@@ -573,7 +573,7 @@ def test_search_returns_expected_workspace_relative_results(
             context(filesystem_tree),
             path=".",
             regex=regex,
-            glob=glob,
+            include=[glob] if glob else [],
         ).run()
     )
 
@@ -586,7 +586,7 @@ def test_search_returns_expected_workspace_relative_results(
 @pytest.mark.parametrize("glob", ["../outside/**", "../../**/credentials.json", "/etc/**"])
 def test_file_listing_globs_cannot_escape_the_selected_root(filesystem_tree, glob):
     result = asyncio.run(
-        make(Search, context(filesystem_tree), path=".", glob=glob).run()
+        make(Search, context(filesystem_tree), path=".", include=[glob] if glob else []).run()
     )
 
     assert result.files == []

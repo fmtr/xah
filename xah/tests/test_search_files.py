@@ -81,7 +81,7 @@ def test_file_listing_globs_are_root_relative(
         search_path = search_tree.resolve()
 
     result = asyncio.run(
-        SearcherFiles(search_path, None, glob, lambda message: None).run()
+        SearcherFiles(search_path, None, [glob] if glob else [], [], lambda message: None).run()
     )
 
     assert {str(file.path) for file in result.files} == expected_paths
@@ -97,7 +97,7 @@ def test_content_search_glob_is_root_relative(search_tree):
             toolset=ctx.deps.toolsets.cls[Files],
             path=relative_root,
             regex="needle",
-            glob="docs/**/*.md",
+            include=["docs/**/*.md"],
         ).run()
     )
 
@@ -110,7 +110,7 @@ def test_search_title_includes_path_glob_and_regex(search_tree):
         ctx=ctx,
         toolset=ctx.deps.toolsets.cls[Files],
         path=search_tree,
-        glob="*.py",
+        include=["*.py"],
         regex="tool_kind",
     )
 

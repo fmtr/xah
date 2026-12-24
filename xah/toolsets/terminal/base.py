@@ -1,4 +1,5 @@
 import asyncio
+from enum import StrEnum
 from functools import cached_property
 from typing import ClassVar
 
@@ -211,6 +212,11 @@ class TerminalToolBase(Tool):
         return self.ctx.deps.toolsets.all.cls[Terminals].terminals
 
 
+class VirtualEnvironmentVariable(StrEnum):
+    UV_PROJECT_ENVIRONMENT = 'UV_PROJECT_ENVIRONMENT'
+    VIRTUAL_ENV = 'VIRTUAL_ENV'
+
+
 class TerminalTool(TerminalToolBase):
     """Run a DSL subprocess expression as a managed background terminal."""
 
@@ -251,7 +257,10 @@ class TerminalTool(TerminalToolBase):
 
     @property
     def env(self) -> dict[str, str]:
-        return env.get_dict()
+        environment = env.get_dict()
+        for variable in VirtualEnvironmentVariable:
+            environment.pop(variable, None)
+        return environment
 
     @cached_property
     def output_path(self) -> Path:

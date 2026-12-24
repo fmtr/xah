@@ -101,10 +101,11 @@ class SearcherBase:
     MAX_RESULTS = 100
     SEARCH_TIMEOUT = 30
 
-    def __init__(self, path: Path, pattern: str | None, glob: str | None, feedback):
+    def __init__(self, path: Path, pattern: str | None, include: list[str], exclude: list[str], feedback):
         self.path = path
         self.pattern = pattern
-        self.glob = glob
+        self.include = include
+        self.exclude = exclude
         self.feedback = feedback
 
     @cached_property
@@ -116,16 +117,17 @@ class SearcherBase:
     @cached_property
     def search_kwargs(self):
         search_kwargs = dict(no_ignore=True, hidden=True)
-        if self.glob and self.glob != "*":
-            glob = self.glob if "/" in self.glob else f"**/{self.glob}"
-            root = self.search_root.resolve()
-            absolute_root = root.as_posix().lstrip("/")
-            relative_root = root.relative_to(Path.cwd(), walk_up=True).as_posix()
-            absolute_glob = f"**/{absolute_root}/{glob}"
-            if not absolute_root:
-                absolute_glob = f"**/{glob}"
-            relative_glob = glob if relative_root == "." else f"**/{relative_root}/{glob}"
-            search_kwargs |= dict(globs=[absolute_glob, relative_glob])
+        root = self.search_root.resolve()
+        roots = [root.as_posix().lstrip('/'), root.relative_to(Path.cwd(), walk_up=True).as_posix()]
+        globs = []
+        for prefix, patterns in [('', self.include), ('!', self.exclude)]:
+            for pattern in patterns:
+                glob = pattern if '/' in pattern else f'**/{pattern}'
+                for base in roots:
+                    scoped = glob if base in ('', '.') else f'**/{base}/{glob}'
+                    globs.append(prefix + scoped)
+        if globs:
+            search_kwargs['globs'] = globs
         return search_kwargs
 
     def report_result_cap(self) -> None:
@@ -225,7 +227,22 @@ class SearcherContent(SearcherBase):
 
 
 class Input(InputBase):
-    glob: str | None = Field(default=None, description="Glob to filter search paths/filenames.")
+    include: list[str] = Field(
+        default_factory=list,
+        description=strings.trim("""
+            Include files matching any of these globs (not regex). Omit for all files.
+            ["*.py", "*.pyi"] matches filenames at any depth. Globs with / start at the search path:
+            src/*.py matches direct children, while src/**/*.py also searches subdirectories.
+        """),
+    )
+    exclude: list[str] = Field(
+        default_factory=list,
+        description=strings.trim("""
+            Exclude files matching any of these globs, even if included. Omit for no exclusions.
+            Do not prefix with !. Use ["*.tmp", "build/**", "**/.venv/**"] to skip temporary files
+            anywhere, the top-level build directory and virtual environments at any depth.
+        """),
+    )
     regex: str | None = Field(
         default=None,
         min_length=1,
@@ -238,20 +255,20 @@ class Input(InputBase):
 
     @property
     def title(self):
-        glob = self.preview(self.glob or "", limit=20)
+        glob = self.preview(', '.join(self.include), limit=20)
         regex = self.preview(self.regex or "", limit=20)
 
-        if self.path and self.glob and self.regex:
+        if self.path and self.include and self.regex:
             mask = "Searching `{path}` for `{glob}` containing `{regex}`"
-        elif self.path and self.glob:
+        elif self.path and self.include:
             mask = "Searching `{path}` for `{glob}`"
         elif self.path and self.regex:
             mask = "Searching `{path}` for `{regex}`"
         elif self.path:
             mask = "Listing `{path}`"
-        elif self.glob and self.regex:
+        elif self.include and self.regex:
             mask = "Searching for `{glob}` containing `{regex}`"
-        elif self.glob:
+        elif self.include:
             mask = "Searching for `{glob}`"
         elif self.regex:
             mask = "Searching for `{regex}`"
@@ -272,5 +289,5 @@ class Search(Tool, Input):
 
     async def run(self) -> SearchOutput:
         searcher_class = SearcherContent if self.regex else SearcherFiles
-        searcher = searcher_class(self.path, self.regex, self.glob, self.feedback)
+        searcher = searcher_class(self.path, self.regex, self.include, self.exclude, self.feedback)
         return await searcher.run()

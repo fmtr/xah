@@ -41,7 +41,7 @@ class Run(PythonProjectTool, Input):
 
     @classes
     def Validators(cls):
-        return [ValidArguments]
+        return [*super().Validators, ValidArguments]
 
     @cached_property
     def expression(self):

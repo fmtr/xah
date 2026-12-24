@@ -149,4 +149,6 @@ def test_python_run_rejects_missing_arguments(tmp_path):
     asyncio.run(tool.validate())
 
     assert tool.validation.abort
-    assert len(tool.validation.messages.errors) == 1
+    environment, arguments = tool.validation.messages.errors
+    assert str(tmp_path / '.venv') in environment
+    assert arguments != environment

@@ -247,6 +247,7 @@ async def test_terminal_send_tool_writes_input_to_stdin_and_log(tmp_path):
     await terminal.start()
     await asyncio.sleep(0.05)
     output = await tool.run()
+    assert 'received:synthetic command' in output.agent
     final_tool = SendWithTerminalStore.model_construct(
         ctx=SimpleNamespace(deps=deps, tool_call_id="synthetic-call-final"),
         terminal_id=terminal.id,
@@ -334,7 +335,10 @@ async def test_terminal_runs_with_a_full_environment_snapshot(tmp_path, monkeypa
 def test_python_test_adds_coverage_options_to_terminal_environment():
     tool = PythonTest.model_construct(coverage=True)
 
-    assert tool.env == os.environ | {
+    from xah.toolsets.terminal.base import VirtualEnvironmentVariable
+
+    inherited = {k: v for k, v in os.environ.items() if k not in VirtualEnvironmentVariable}
+    assert tool.env == inherited | {
         "PYTEST_ADDOPTS": "--cov . --cov-report term-missing:skip-covered",
     }
 
@@ -342,7 +346,10 @@ def test_python_test_adds_coverage_options_to_terminal_environment():
 def test_python_test_inherits_terminal_environment_without_coverage():
     tool = PythonTest.model_construct(coverage=False)
 
-    assert tool.env == os.environ
+    from xah.toolsets.terminal.base import VirtualEnvironmentVariable
+
+    inherited = {k: v for k, v in os.environ.items() if k not in VirtualEnvironmentVariable}
+    assert tool.env == inherited
 
 
 @pytest.mark.asyncio
