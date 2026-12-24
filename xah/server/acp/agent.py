@@ -4,7 +4,7 @@ from acp.schema import AgentThoughtChunk
 from pydantic_acp.runtime import PydanticAcpAgent
 from pydantic_ai import UsageLimits
 
-from xah.server.acp.thinking import ThinkingPromptExecution
+from xah.server.acp.prompt_execution import PromptExecution
 
 
 class AgentAcp(PydanticAcpAgent):
@@ -16,7 +16,7 @@ class AgentAcp(PydanticAcpAgent):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self._prompt_runtime._execution = ThinkingPromptExecution(self._prompt_runtime)
+        self._prompt_runtime._execution = PromptExecution(self._prompt_runtime)
 
     def _build_run_kwargs(self, **kwargs):
         run_kwargs = super()._build_run_kwargs(**kwargs)

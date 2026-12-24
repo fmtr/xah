@@ -58,8 +58,12 @@ from xah.server.acp.projection import (
 )
 
 
-class ThinkingPromptExecution(_PromptExecution):
-    """Forward Pydantic AI thinking events as native ACP thought chunks."""
+class PromptExecution(_PromptExecution):
+    """
+
+    Run prompts and project model and tool events into ACP session updates.
+
+    """
 
     async def run_prompt(
         self,
@@ -318,7 +322,7 @@ class AgentAcp(PydanticAcpAgent):
         super().__init__(*args, **kwargs)
         self.usage_reporters = usage_reporters
         self._agent_source.publish_config = self.publish_config
-        self._prompt_runtime._execution = ThinkingPromptExecution(self._prompt_runtime)
+        self._prompt_runtime._execution = PromptExecution(self._prompt_runtime)
         self._adapter_prompt = _CancellationSnapshotPromptHandler(self)
 
     async def cancel(self, session_id: str, **kwargs):

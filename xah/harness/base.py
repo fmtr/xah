@@ -35,7 +35,7 @@ from pydantic_acp import AdapterModel
 from xah.obs import logger
 from xah.options.provider import ConfigOptionsProvider
 from xah.server.acp.shutdown import serve_until_sigterm
-from xah.server.acp.thinking import AgentAcp
+from xah.server.acp.prompt_execution import AgentAcp
 from xah.server.acp.usage import UsageReporterRegistry
 
 from xah.toolsets.base.common import ToolsetBase

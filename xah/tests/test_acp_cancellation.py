@@ -19,7 +19,7 @@ from pydantic_ai.models.function import FunctionModel
 from pydantic_ai.models.openai import OpenAIResponsesModel
 from pydantic_ai.providers.openai import OpenAIProvider
 
-from xah.server.acp.thinking import AgentAcp
+from xah.server.acp.prompt_execution import AgentAcp
 from xah.server.acp.usage import UsageReporterRegistry
 
 

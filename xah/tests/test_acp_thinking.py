@@ -6,13 +6,13 @@ from acp import update_agent_thought_text
 from acp.schema import AgentThoughtChunk
 from pydantic_ai.messages import PartDeltaEvent, PartStartEvent, ThinkingPart, ThinkingPartDelta
 
-from xah.server.acp.thinking import AgentAcp, ThinkingPromptExecution
+from xah.server.acp.prompt_execution import AgentAcp, PromptExecution
 
 
 def test_thinking_part_start_becomes_acp_thought_chunk():
     event = PartStartEvent(index=0, part=ThinkingPart(content="Plan first"))
 
-    update = ThinkingPromptExecution.thought_update_from_event(event)
+    update = PromptExecution.thought_update_from_event(event)
 
     assert update.session_update == "agent_thought_chunk"
     assert update.content.text == "Plan first"
@@ -21,7 +21,7 @@ def test_thinking_part_start_becomes_acp_thought_chunk():
 def test_thinking_part_delta_becomes_acp_thought_chunk():
     event = PartDeltaEvent(index=0, delta=ThinkingPartDelta(content_delta=" then act"))
 
-    update = ThinkingPromptExecution.thought_update_from_event(event)
+    update = PromptExecution.thought_update_from_event(event)
 
     assert update.session_update == "agent_thought_chunk"
     assert update.content.text == " then act"
@@ -69,7 +69,7 @@ def test_thought_execution_uses_agent_update_hook():
         yield PartStartEvent(index=0, part=ThinkingPart(content="private reasoning"))
 
     runtime = Runtime()
-    execution = ThinkingPromptExecution(runtime)
+    execution = PromptExecution(runtime)
 
     with pytest.raises(RuntimeError):
         asyncio.run(

@@ -25,7 +25,7 @@ from pydantic_ai.messages import (
 from pydantic_ai.models.function import FunctionModel
 
 from xah.server.acp.shutdown import serve_until_sigterm
-from xah.server.acp.thinking import AgentAcp
+from xah.server.acp.prompt_execution import AgentAcp
 from xah.server.acp.usage import UsageReporterRegistry
 
 

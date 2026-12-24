@@ -19,7 +19,7 @@ from xah.harness.deps import HarnessAgentDeps
 from xah.options.base import Policies, Policy
 from xah.options.path import PathCwd, SelectPath
 from xah.server.acp.client import InteractiveClient, Options
-from xah.server.acp.thinking import ThinkingPromptExecution
+from xah.server.acp.prompt_execution import PromptExecution
 from xah.server.acp.usage import UsageReporterRegistry
 from xah.toolsets.audition.status import Status
 from xah.toolsets.fs.permissions import Permissions
@@ -34,7 +34,7 @@ class Turn[T]:
     error: str = ''
 
 
-class Execution(ThinkingPromptExecution):
+class Execution(PromptExecution):
     async def run_prompt(self, **kwargs):
         outcome = await super().run_prompt(**kwargs)
         self.output = outcome.result.output
