@@ -69,6 +69,10 @@ configured token without including it in the tool preview or outgoing log entry.
 After the server replies `auth_ok`, use the generic WebSocket sender from the
 Web toolset. Include a `type` and an increasing integer `id` in each command.
 
+## Interactive Python
+
+`Python-REPL` starts a persistent interpreter in the project's `.venv`. Pass its terminal ID to `Terminals-Send` to reuse imports, variables and functions across calls. End an indented block with a blank line. If the result isn't visible yet, check `Terminals-Status` rather than sending the code again. Send `exit()` when finished. Start a new interpreter to test changes to modules you've already imported.
+
 ## Python code navigation
 
 Select a `project` relative to the working directory, or omit it to use that
@@ -90,7 +94,11 @@ resolution into installed dependencies; it does not scan all of site-packages
 for uses. References are best-effort: Jedi may miss dynamic dispatch and limits
 how many files it searches.
 
-## File metadata
+## File search and metadata
+
+`Files-Search` returns paths relative to the working directory, even when you search a subdirectory. Use `exclude` to skip generated files or directories. For example, `exclude=["*.tmp", "build/**"]` skips temporary files at any depth and the build directory at the search root.
+
+For symbolic links, both the directory entry and its resolved target must be within the permitted root. `Files-Metadata` describes the link itself. `Files-Remove` removes the link, leaving its target intact.
 
 The Files toolset's read-only `Metadata` tool accepts a path relative to the
 working directory. It reports the file or directory type, size, owner and group

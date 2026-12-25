@@ -14,7 +14,7 @@ When a call starts, `xah` parses its arguments into the input model for presenta
 
 - **`title`**: a short description of what the tool is about to do, rather than a generic rendering of its name and arguments.
 - **`content`**: the details worth showing up front. `self.code_block(text, language='text')` formats Markdown; `self.content_block(...)` wraps it in an ACP content block. To show a proposed edit instead, return a `FileEditToolCallContent` block with the path and before/after text.
-- **`locations`**: files the client can associate with the call. `self.tool_location(path, line=...)` builds a location and uses the request’s working directory for relative paths when available.
+- **`locations`**: files the client can associate with the call. `self.tool_location(path, line=...)` builds a location and uses the request’s working directory for relative paths when available. Some clients open every location automatically. Only point to files worth opening, not generated logs or archives. `xah` filters out existing files larger than 200,000 bytes and non-regular files, but allows paths for files about to be created.
 
 Override `projection` itself only if you need to assemble the projection differently. A preview is not permission to run the tool and does not perform the operation.
 

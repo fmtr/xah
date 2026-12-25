@@ -18,11 +18,55 @@ Keep your usual [editor connection](acp.md). In your [harness's toolset list](tu
 
 The other agent must speak the Agent Client Protocol (ACP) over standard input and output. For a CLI that doesn't speak ACP directly, launch its **adapter**, not the interactive CLI. Set up the agent's own authentication on the machine running `xah`.
 
-| Agent | What `xah` launches |
-| --- | --- |
-| Codex | [Codex ACP adapter](https://github.com/zed-industries/codex-acp), for example via `nix run nixpkgs#codex-acp` |
-| Claude Code | [Claude Agent ACP adapter](https://github.com/agentclientprotocol/claude-agent-acp), using its installed `claude-agent-acp` executable |
-| Another `xah` harness | Its console script with `--stdio` rather than the default WebSocket transport |
+## Choose a launch command
+
+Give `xah` **one** command from the tabs below. It passes the first word as `executable` and the remaining arguments as separate tokens. The process stays open for the conversation; you don't need to start it in another terminal.
+
+=== "npm"
+
+    Use Node.js and `npx` to run the [Codex adapter](https://github.com/agentclientprotocol/codex-acp) or the [Claude Code adapter](https://github.com/agentclientprotocol/claude-agent-acp).
+
+    ```bash
+    # Codex
+    npx -y @agentclientprotocol/codex-acp
+
+    # Claude Code
+    npx -y @agentclientprotocol/claude-agent-acp
+    ```
+
+=== "uv"
+
+    [Kimi CLI](https://moonshotai.github.io/kimi-cli/en/reference/kimi-acp.html) speaks ACP directly. Sign in first with `uvx --from kimi-cli kimi login`. For a second `xah` session, use `--stdio` instead of the default WebSocket transport.
+
+    ```bash
+    # Kimi
+    uvx --from kimi-cli kimi acp
+
+    # Another xah session
+    uvx xah --stdio
+    ```
+
+=== "Podman"
+
+    This example runs the npm Codex adapter inside the official Node.js image. Set `OPENAI_API_KEY` in the harness environment first. Use `workspace="/home/user/review"` and replace that path throughout with your own existing review directory. Mount it at the same absolute path because ACP sends the host workspace path to the agent.
+
+    ```bash
+    podman run --rm -i --env OPENAI_API_KEY -v /home/user/review:/home/user/review -w /home/user/review docker.io/library/node:22-bookworm npx -y @agentclientprotocol/codex-acp
+    ```
+
+    Keep stdin open with `-i` and omit `-t` so the terminal doesn't interfere with ACP messages. The container can write to the mounted directory and receives the API key.
+
+=== "Nix"
+
+    With flakes enabled, run Codex from Nixpkgs or Claude Code from [llm-agents.nix](https://github.com/numtide/llm-agents.nix).
+
+    ```bash
+    # Codex
+    nix run nixpkgs#codex-acp
+
+    # Claude Code
+    nix run github:numtide/llm-agents.nix#claude-agent-acp
+    ```
 
 !!! warning "Approve only trusted programs"
 
@@ -30,15 +74,15 @@ The other agent must speak the Agent Client Protocol (ACP) over standard input a
 
 ## Try it with Codex
 
-With Nix and Codex authentication available, ask `xah`:
+Once you're signed in to Codex, ask `xah`:
 
-> Launch Codex with `nix run nixpkgs#codex-acp` in a fresh workspace. Set it to read-only. Ask it to remember `lake-742` and reply only `READY`. In a second turn, ask it for the label without repeating it. Then close the session.
+> Launch Codex with `npx -y @agentclientprotocol/codex-acp` in a fresh workspace. Set it to read-only. Ask it to remember `lake-742` and reply only `READY`. In a second turn, ask it for the label without repeating it. Then close the session.
 
 You don't type tool calls into your editor. Here's what `xah` does for you, using the ID returned at launch. The replies below are from a live run with the Codex adapter.
 
 | Step | Tool and inputs | What happened |
 | --- | --- | --- |
-| Launch | `Acp-Launch` with `executable="nix"`, `args=["run", "nixpkgs#codex-acp"]` | Opened a session without sending a prompt. Each argument is a separate token, not a shell expression. |
+| Launch | `Acp-Launch` with `executable="npx"`, `args=["-y", "@agentclientprotocol/codex-acp"]` | Opened a session without sending a prompt. Each argument is a separate token, not a shell expression. |
 | Check settings | `Subagent-Inspect` with `view="config"` | Codex offered `read-only` as a choice for `mode`. |
 | Set the mode | `Subagent-Configure` with `options={"mode": "read-only"}` | Codex confirmed the new mode. |
 | Send the first prompt | `Subagent-Send` with the label and reply instructions | `READY` |
