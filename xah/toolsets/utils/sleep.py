@@ -17,11 +17,19 @@ class Input(InputBase):
 
 
 class Sleep(Tool, Input):
-    """Pause for the specified number of seconds."""
+    """
+
+    Pause for up to the specified duration. Return early when harness feedback arrives.
+
+    """
 
     KIND = Kinds.OTHER
 
     async def run(self) -> str:
-        await asyncio.sleep(self.seconds)
-        duration = humanize.precisedelta(self.seconds, format="%0.1f")
-        return f"Slept for {duration}."
+        try:
+            async with asyncio.timeout(self.seconds):
+                await self.ctx.deps.feedback.ready.wait()
+        except TimeoutError:
+            duration = humanize.precisedelta(self.seconds, format="%0.1f")
+            return f"Slept for {duration}."
+        return 'Woke for harness feedback.'

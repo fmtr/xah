@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
 from functools import cached_property
@@ -8,13 +9,15 @@ from typing import TYPE_CHECKING, Any, Self, Sequence
 if TYPE_CHECKING:
     from xah.harness.base import HarnessAcp
 
-from corio import Path
+from corio import Path, strings
 from corio.iterator import IterDiffer, ilist
 from corio.strings import join_natural
 from pydantic_acp import AdapterModel
+from pydantic_ai.messages import SystemPromptPart
 from pydantic_deep import DeepAgentDeps
 
 from xah.caps.context import AgentSummaryContextManager
+from xah.constants import HARNESS_FEEDBACK
 from xah.obs import logger
 from xah.options.profile import Profile
 from xah.settings import Settings
@@ -23,8 +26,41 @@ from xah.toolsets.base.common import ToolsetBase
 from xah.harness.manager import ToolsetsManager, ToolsetsManagerAgent
 
 
+class Feedback(list[SystemPromptPart]):
+    """
+
+    Harness messages queued for delivery to the next model request.
+
+    """
+
+    def __init__(self):
+        super().__init__()
+        self.ready = asyncio.Event()
+
+    def notify(self, message: str | SystemPromptPart):
+        """
+
+        Queue a message as harness feedback, skipping one already pending.
+
+        """
+        if isinstance(message, str):
+            message = SystemPromptPart(content=strings.trim(HARNESS_FEEDBACK, message))
+
+        if message.content not in {part.content for part in self}:
+            self.append(message)
+
+    def append(self, message: SystemPromptPart):
+        super().append(message)
+        self.ready.set()
+
+    def clear(self):
+        super().clear()
+        self.ready.clear()
+
+
 @dataclass
 class HarnessAgentDeps(DeepAgentDeps):
+    feedback: Feedback = field(default_factory=Feedback, init=False)
     runtime: type[HarnessAcp] | None = field(default=None, kw_only=True)
     settings: Any = field(default_factory=lambda: Settings.instance)
     cwd_default: Path = field(default_factory=Path.cwd)
@@ -64,6 +100,17 @@ class HarnessAgentDeps(DeepAgentDeps):
     def after_compress(self):
         for toolset in self.toolsets.all:
             toolset.after_compress()
+        for option in self.options:
+            option.after_compress(self)
+
+    def notify_options(self):
+        """
+
+        Announce the current value of every session option.
+
+        """
+        for option in self.options:
+            option.notify(self)
 
     @property
     def options(self):

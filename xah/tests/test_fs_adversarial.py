@@ -11,6 +11,7 @@ from pydantic_ai.usage import RunUsage
 
 from corio import Path, jsn, strings, toml
 from corio.iterator import ilist
+from xah.harness.deps import Feedback
 from xah.options.path import PathCwd, PathRead, PathWrite
 from xah.toolsets.fs.edit import Edit
 from xah.toolsets.fs.mkdir import Mkdir
@@ -156,6 +157,7 @@ def context(root, *, read_root=".", write_root="."):
     cwd = Path(root).resolve()
     toolset = Files()
     deps = SimpleNamespace(
+        feedback=Feedback(),
         toolsets=ilist([toolset]),
         approval_bridge=None,
         settings=SimpleNamespace(path=SimpleNamespace(secrets=["**/.env"])),

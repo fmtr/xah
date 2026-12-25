@@ -45,7 +45,7 @@ async def test_indexing_finishes_before_background_notification(tmp_path, monkey
     kb = SimpleNamespace(history=history, client=object())
     started = asyncio.Event()
     release = asyncio.Event()
-    notices = []
+    notices = deps.feedback
 
     async def fetch(self, urls):
         yield FetchResult(url=urls[0], title='sample', text='sample')
@@ -57,7 +57,6 @@ async def test_indexing_finishes_before_background_notification(tmp_path, monkey
 
     monkeypatch.setattr(Research, 'Harness', Researcher)
     monkeypatch.setattr(Research, 'knowledgebase', kb)
-    monkeypatch.setattr(Research, 'feedback', lambda self, message: notices.append(message))
     monkeypatch.setattr(WebTool, 'fetch', fetch)
     monkeypatch.setattr(WebPage, 'build', build)
     research = Research(ctx=ctx, toolset=deps.toolsets.all.cls[Web], depth=Depth.THOROUGH, prompt='first', wait=0)

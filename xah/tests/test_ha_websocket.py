@@ -9,6 +9,7 @@ from websockets.asyncio.server import serve
 from corio import Path, jsn
 from corio.iterator import ilist
 from corio.shell import ex
+from xah.harness.deps import Feedback
 from xah.toolsets.base.tool import ValidationAbort
 from xah.toolsets.ha.authenticate import Authenticate, RunningHomeAssistant
 from xah.toolsets.ha.settings import HomeAssistant as Settings
@@ -64,8 +65,8 @@ async def test_authenticate_rejects_a_generic_websocket(ctx, monkeypatch):
 @pytest.mark.asyncio
 async def test_home_assistant_auth_writes_token_to_socket_not_transcript(ctx, monkeypatch):
     token = ctx.deps.settings.ha.token.get_secret_value()
-    feedback = []
-    ctx.enqueue = feedback.append
+    feedback = Feedback()
+    ctx.deps.feedback = feedback
     toolset = HomeAssistant()
     received = asyncio.get_running_loop().create_future()
 

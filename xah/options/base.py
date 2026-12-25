@@ -33,7 +33,22 @@ class Select(SessionConfigOptionSelect):
             logger.warning(f'Skipping unsupported value for {self.id}: {value}')
             return False
         self.current_value = value
+        self.notify(deps)
         return True
+
+    def notify(self, deps) -> None:
+        """
+
+        Announce the current value to the model.
+
+        """
+
+    def after_compress(self, deps) -> None:
+        """
+
+        Restore what compaction dropped from the model's context.
+
+        """
 
     def on_models_changed(self, models):
         pass

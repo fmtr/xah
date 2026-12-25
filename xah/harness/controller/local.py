@@ -73,6 +73,7 @@ class LocalController[T](Controller[T]):
             async def start_session(self):
                 # No user profile or restored session may override the delegated grants.
                 await asyncio.gather(*(provider.startup(self.deps) for provider in self.providers))
+                self.deps.notify_options()
                 if model_id is None:
                     return
                 selected = self.models.model_id.get(model_id)

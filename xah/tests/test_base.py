@@ -27,9 +27,8 @@ from xah.toolsets.utils.time import Time
 from xah.toolsets.utils.toolset import Utils
 from xah.instructions.agent import Agent
 from xah.instructions.registry import Instructions as InstructionRegistry
-from xah.instructions.paths import Paths
 from xah.options.provider import ConfigOptionsProvider
-from xah.options.path import PathCwd, PathRead, PathWrite
+from xah.options.path import PathCwd
 from xah.paths import paths
 from xah.options import base as options
 from xah.toolsets.base.input import Input
@@ -76,14 +75,10 @@ def test_toolset_activation_and_info():
     assert not toolset.activated
 
 
-def test_instructions_load_agent_files_and_report_selected_paths(tmp_path):
+def test_instructions_load_agent_files(tmp_path):
     home = Path(tmp_path / "home")
     project = Path(tmp_path / "project")
-    read_root = project / "input"
-    write_root = project / "output"
     home.mkdirf()
-    read_root.mkdirf()
-    write_root.mkdirf()
     (home / ".agents").mkdirf()
     (project / ".agents").mkdirf()
     (home / ".agents" / "AGENTS.md").write_text("HOME-INSTRUCTION-49")
@@ -95,16 +90,6 @@ def test_instructions_load_agent_files_and_report_selected_paths(tmp_path):
             options=ilist(
                 [
                     PathCwd.from_cwd(cwd=project, description="Working directory."),
-                    PathRead.from_cwd(
-                        cwd=project,
-                        value="input",
-                        description="Read path.",
-                    ),
-                    PathWrite.from_cwd(
-                        cwd=project,
-                        value="output",
-                        description="Write path.",
-                    ),
                 ]
             ),
         ),
@@ -113,17 +98,10 @@ def test_instructions_load_agent_files_and_report_selected_paths(tmp_path):
     async def get_agent_instructions():
         return await InstructionRegistry.from_ctx(ctx, HarnessAcp, Agent)
 
-    async def get_path_instructions():
-        return await InstructionRegistry.from_ctx(ctx, HarnessAcp, Paths)
-
     agent_instructions = asyncio.run(get_agent_instructions())
-    path_instructions = asyncio.run(get_path_instructions())
 
     assert "HOME-INSTRUCTION-49" in agent_instructions
     assert "PROJECT-INSTRUCTION-50" in agent_instructions
-    assert str(project.resolve()) in path_instructions
-    assert str(read_root.resolve()) in path_instructions
-    assert str(write_root.resolve()) in path_instructions
 
 
 def test_agent_instruction_ignores_missing_files(tmp_path):

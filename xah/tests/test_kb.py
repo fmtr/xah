@@ -11,6 +11,7 @@ from corio.db.search.client import Client
 from xah.class_collections import classes
 from corio.db.search.query import Query as SearchQuery
 from corio.hash import get_hash_int
+from xah.harness.deps import Feedback
 
 from xah.toolsets.kb.db import WebPage, WebPageBuilder
 from xah.toolsets.kb.get import DocumentChunksOutput, Get
@@ -44,7 +45,7 @@ def test_read_tools_require_approval_for_protected_collections(tool_type, argume
 
     toolset = ProtectedKnowledgebase()
     ctx = RunContext(
-        deps=SimpleNamespace(toolsets=[toolset]),
+        deps=SimpleNamespace(toolsets=[toolset], feedback=Feedback()),
         model=None,
         usage=RunUsage(),
     )
@@ -88,7 +89,7 @@ def test_kb_tools_use_standard_identifier_names():
 def kb():
     toolset = Knowledgebase()
     ctx = RunContext(
-        deps=SimpleNamespace(toolsets=[toolset]),
+        deps=SimpleNamespace(toolsets=[toolset], feedback=Feedback()),
         model=None,
         usage=RunUsage(),
         pending_messages=[],

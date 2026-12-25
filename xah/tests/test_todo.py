@@ -4,6 +4,7 @@ import pytest
 from corio.iterator import ilist
 from pydantic_ai import RunContext
 from pydantic_ai.usage import RunUsage
+from xah.harness.deps import Feedback
 from xah.toolsets.base.tool import Messages, Validation
 from xah.toolsets.todo.constants import TodoStatus
 from xah.toolsets.todo.item import TodoItem
@@ -15,7 +16,7 @@ from xah.toolsets.todo.write import Write
 
 def context():
     toolset = Todo()
-    deps = SimpleNamespace(toolsets=ilist([toolset]), approval_bridge=None)
+    deps = SimpleNamespace(toolsets=ilist([toolset]), approval_bridge=None, feedback=Feedback())
     return RunContext(deps=deps, model=None, usage=RunUsage())
 
 

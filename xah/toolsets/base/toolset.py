@@ -7,7 +7,6 @@ from typing import Any, ClassVar, Generic, TypeVar
 from cached_classproperty import cached_classproperty
 from pydantic import ValidationError, ConfigDict
 from pydantic_ai import ModelRetry, RunContext, Tool as PydanticTool, ToolFailed
-from pydantic_ai.exceptions import UserError
 from pydantic_ai.messages import InstructionPart, SystemPromptPart
 from pydantic_ai.tools import ToolDefinition
 from acp.schema import ToolCallStatus
@@ -18,7 +17,6 @@ from corio.function import ccp, cp
 from corio.iterator import ilist
 from corio.tools import Empty
 from xah.class_collections import classes
-from xah.constants import HARNESS_FEEDBACK
 from xah.obs import logger
 from xah.toolsets.base.approval import ApprovalRequiredToolsetMetadata
 from xah.toolsets.base.common import ToolsetBase
@@ -200,17 +198,8 @@ class Toolset(ToolsetBase, FunctionToolset[AgentDepsT], Generic[AgentDepsT]):
             self.register(tool_class)
 
     @staticmethod
-    def feedback(ctx: RunContext, message: str | SystemPromptPart) -> str | None:
-        if isinstance(message, str):
-            message = strings.trim(HARNESS_FEEDBACK, message)
-            message = SystemPromptPart(content=message)
-
-        try:
-            return ctx.enqueue(message)
-        except UserError:
-            logger.warning(
-                f"Toolset feedback could not be enqueued: {message.content}"
-            )
+    def feedback(ctx: RunContext, message: str | SystemPromptPart) -> None:
+        ctx.deps.feedback.notify(message)
 
     async def raise_errors(
         self,

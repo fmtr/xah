@@ -39,9 +39,9 @@ def test_harness_base_is_directly_usable():
 
     assert isinstance(agent.deps, HarnessAgentDeps)
     assert agent.deps.toolsets.all == []
-    from xah.caps.paths import PathNotifications
+    from xah.caps.notifications import Notifications
 
-    assert isinstance(agent.agent_capabilities[0], PathNotifications)
+    assert isinstance(agent.agent_capabilities[0], Notifications)
     assert agent.agent_capabilities[1:] == [
         agent.stuck_loop_detection,
         agent.model_traffic_logger,

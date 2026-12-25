@@ -176,13 +176,10 @@ class HarnessBase(Generic[AgentDepsT]):
         return []
 
     @cached_property
-    def path_capabilities(self):
-        from xah.caps.paths import PathNotifications
-        from xah.instructions.paths import Paths
+    def notifications(self):
+        from xah.caps.notifications import Notifications
 
-        if Paths in self.Instructions:
-            return []
-        return [PathNotifications()]
+        return Notifications()
 
     @cached_property
     def stuck_loop_detection(self):
@@ -196,7 +193,7 @@ class HarnessBase(Generic[AgentDepsT]):
     def agent_capabilities(self):
         return strip_none(
             *self.capabilities,
-            *self.path_capabilities,
+            self.notifications,
             self.stuck_loop_detection,
             self.model_traffic_logger,
         )
@@ -246,6 +243,7 @@ class HarnessBase(Generic[AgentDepsT]):
             if parent_option is None:
                 continue
             option.current_value = parent_option.current_value
+        self.deps.notify_options()
         return self
 
 
@@ -360,7 +358,7 @@ class Harness(HarnessBase[AgentDepsT], Generic[AgentDepsT]):
     def agent_capabilities(self):
         return strip_none(
             *self.capabilities,
-            *self.path_capabilities,
+            self.notifications,
             # self.stuck_loop_detection,
             self.model_traffic_logger,
         )
@@ -514,6 +512,7 @@ class HarnessAcp(Harness[DepsT], Generic[DepsT]):
             self.deps.apply_profile(profile)
             self.agent.model = self.deps.model
         self.restore_session()
+        self.deps.notify_options()
 
     def restore_session(self):
         for config_id, value in self.session.config_values.items():

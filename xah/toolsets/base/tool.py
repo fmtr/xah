@@ -211,8 +211,7 @@ class Tool(dm.Base):
 
         return self.validation.messages.warnings
 
-    def feedback(self, message: str | SystemPromptPart) -> str | None:
-        """Enqueue harness feedback for the next model request."""
+    def feedback(self, message: str | SystemPromptPart) -> None:
         from xah.toolsets.base.toolset import Toolset
 
         feedback = message if isinstance(message, str) else message.content
@@ -220,7 +219,7 @@ class Tool(dm.Base):
             f"{self.name} ({self.ctx.tool_call_id}) reported:",
             feedback,
         )
-        return Toolset.feedback(self.ctx, feedback)
+        Toolset.feedback(self.ctx, feedback)
 
     async def validate(self):
         self.validation.approval = self.approval

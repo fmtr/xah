@@ -10,6 +10,7 @@ from websockets.asyncio.server import serve
 from corio import Path
 from corio.iterator import ilist
 from corio.shell import ex
+from xah.harness.deps import Feedback
 from xah.toolsets.base.tool import ValidationAbort
 from xah.toolsets.terminal.base import TerminalOutput
 from xah.toolsets.terminal.kill import Kill
@@ -181,8 +182,8 @@ async def test_websocket_round_trip_uses_terminal_transport(ctx, monkeypatch):
     class CustomWeb(Web):
         ID = "CustomWeb"
 
-    feedback = []
-    ctx.enqueue = feedback.append
+    feedback = Feedback()
+    ctx.deps.feedback = feedback
     async with serve(handler, "127.0.0.1", 0) as server:
         port = server.sockets[0].getsockname()[1]
         tool = WebSocket.model_construct(

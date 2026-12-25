@@ -3,13 +3,14 @@ from typing import ClassVar
 
 from acp.schema import SessionConfigSelectOption
 from pydantic import Field
-from corio import Path
-from xah.options import base as options
+from corio import Path, strings
 from corio.paths import PackagePaths
+from xah.options import base as options
 
 
 class SelectPath(options.Select):
     DEFAULT: ClassVar[str] = "."
+    PERMISSION: ClassVar[str]
     cwd: Path
 
     @classmethod
@@ -66,16 +67,25 @@ class SelectPath(options.Select):
             raise ValueError(f'{root} is outside the delegated {self.name} permission')
         return root
 
+    def notify(self, deps):
+        deps.feedback.notify(strings.trim(self.PERMISSION.format(value=self.value)))
+
+    def after_compress(self, deps):
+        self.notify(deps)
+
 
 class PathCwd(SelectPath):
     VISIBLE = False
+    PERMISSION = '## Working Directory\nThe current working directory/repo is "{value}".'
 
 
 class PathRead(SelectPath):
-    pass
+    PERMISSION = '## Read Access\nYou have read access to "{value}".'
 
 
 class PathWrite(SelectPath):
+    PERMISSION = '## Write Access\nYou have write access to "{value}".'
+
     def set_value(self, value: str, deps) -> bool:
         if not super().set_value(value, deps):
             return False

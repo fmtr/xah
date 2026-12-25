@@ -7,7 +7,7 @@ from xah.toolsets.utils.time import Time
 class Utils(Toolset):
     """
 
-    Check local time or pause execution for a fixed duration.
+    Check local time or pause until feedback arrives or the timer expires.
 
     """
 

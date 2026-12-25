@@ -4,7 +4,11 @@ import pytest
 from corio import Path
 from corio.iterator import ilist
 from pydantic_ai import ModelRetry, RunContext, ToolFailed
-from pydantic_ai.exceptions import UserError
+from pydantic_ai import Agent
+from pydantic_ai.messages import ModelResponse, SystemPromptPart, TextPart, ToolCallPart
+from pydantic_ai.models.function import FunctionModel
+from xah.caps.notifications import Notifications
+from xah.harness.deps import HarnessAgentDeps
 from pydantic_ai.models.test import TestModel
 from pydantic_ai.usage import RunUsage
 
@@ -154,44 +158,36 @@ async def test_management_instructions_list_toolsets_individually(tmp_path):
     assert await management.get_instructions(ctx) == instructions
 
 
-def test_feedback_logs_messages_without_active_run(monkeypatch):
-    logged = []
+@pytest.mark.asyncio
+async def test_session_feedback_survives_run_transition():
+    deps = HarnessAgentDeps()
+    requests = []
+    contexts = []
 
-    def enqueue(_message):
-        raise UserError("run ended")
+    def respond(messages, info):
+        parts = messages[-1].parts
+        requests.append([part.content for part in parts[1:]])
+        if len(requests) == 1:
+            return ModelResponse(parts=[ToolCallPart('start', {})])
+        return ModelResponse(parts=[TextPart('Done')])
 
-    monkeypatch.setattr(
-        "xah.toolsets.base.toolset.logger.warning",
-        lambda message: logged.append(message),
-    )
+    agent = Agent(FunctionModel(respond), capabilities=[Notifications()])
 
-    ctx = SimpleNamespace(enqueue=enqueue, pending_messages=None)
-    assert Toolset.feedback(ctx, "late feedback") is None
-    assert len(logged) == 1
-    assert "[HARNESS FEEDBACK]" in logged[0]
-    assert "late feedback" in logged[0]
+    @agent.tool
+    async def start(ctx: RunContext) -> str:
+        contexts.append(ctx)
+        return 'Started'
 
-
-def test_feedback_logs_user_errors_as_warnings_without_failing_the_run(monkeypatch):
-    logged_errors = []
-    logged_warnings = []
-
-    def enqueue(_message):
-        raise UserError("feedback cannot be queued")
-
-    monkeypatch.setattr(
-        "xah.toolsets.base.toolset.logger.error",
-        lambda message, **kwargs: logged_errors.append((message, kwargs)),
-    )
-    monkeypatch.setattr(
-        "xah.toolsets.base.toolset.logger.warning",
-        lambda message: logged_warnings.append(message),
-    )
-
-    ctx = SimpleNamespace(enqueue=enqueue, pending_messages=[])
-    assert Toolset.feedback(ctx, "sample follow-up") is None
-
-    assert logged_errors == []
-    assert len(logged_warnings) == 1
-    assert "[HARNESS FEEDBACK]" in logged_warnings[0]
-    assert "sample follow-up" in logged_warnings[0]
+    first = await agent.run('Start', deps=deps)
+    Toolset.feedback(contexts[0], 'late-17')
+    Toolset.feedback(contexts[0], SystemPromptPart(content='late-18'))
+    assert contexts[0].deps is deps
+    assert len(deps.feedback) == 2
+    await agent.run('Other session', deps=HarnessAgentDeps())
+    resumed = await agent.run('Continue', deps=deps, message_history=first.all_messages())
+    await agent.run('Again', deps=deps, message_history=resumed.all_messages())
+    assert requests[:3] == [[], [], []]
+    first_notice, second_notice = requests[3]
+    assert 'late-17' in first_notice
+    assert 'late-18' in second_notice
+    assert requests[4] == []

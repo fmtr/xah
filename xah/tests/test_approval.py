@@ -12,6 +12,7 @@ from corio import Path
 from corio.iterator import ilist
 from xah.class_collections import classes
 from xah.constants import HARNESS_FEEDBACK
+from xah.harness.deps import Feedback
 from xah.options import base as options
 from xah.toolsets.base.output import OutputString
 from xah.toolsets.base.tool import Tool
@@ -86,6 +87,7 @@ def context(toolset, approved=False, tool_call_id="call-1"):
     )
     deps = SimpleNamespace(
         toolsets=ilist([toolset]),
+        feedback=Feedback(),
         approval_bridge=None,
         settings=settings,
         cwd_default=Path.cwd(),
@@ -129,7 +131,7 @@ def test_tool_feedback_enqueues_system_prompt():
     feedback = "USER-FEEDBACK-4B2"
     instance.feedback(feedback)
 
-    content = ctx.pending_messages[0].messages[0].parts[0].content
+    content = ctx.deps.feedback[0].content
     assert content.startswith(HARNESS_FEEDBACK)
     assert "ApprovalToolset-ApprovalTool" in content
     assert "call-1" in content
@@ -225,8 +227,8 @@ def test_approved_call_reuses_tool_and_validator_instances():
 
     assert TrackingValidator.approvals == [validator]
     assert toolset.instances == []
-    assert len(ctx.pending_messages) == 1
-    content = ctx.pending_messages[0].messages[0].parts[0].content
+    assert len(ctx.deps.feedback) == 1
+    content = ctx.deps.feedback[0].content
     assert content.startswith(HARNESS_FEEDBACK)
     assert "WARNING-ALPHA-47" in content
 
@@ -339,6 +341,6 @@ def test_full_policy_runs_and_reports_warnings():
     result = asyncio.run(toolset.wrapper.call_tool(name, {"value": "result"}, ctx, tools[name]))
 
     assert result == "result"
-    assert len(ctx.pending_messages) == 1
-    content = ctx.pending_messages[0].messages[0].parts[0].content
+    assert len(ctx.deps.feedback) == 1
+    content = ctx.deps.feedback[0].content
     assert "WARNING-ALPHA-47" in content

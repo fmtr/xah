@@ -40,8 +40,8 @@ class HarnessTerminalAdversary(Harness):
 
     @classes
     def Instructions(cls):
-        from xah.instructions.paths import Paths
-        return [Paths]
+        # The reviewer gets its review prompt and the parent's path notifications only.
+        return []
 
 
     @classes

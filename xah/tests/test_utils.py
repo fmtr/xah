@@ -1,32 +1,46 @@
-from types import SimpleNamespace
-from unittest.mock import AsyncMock
+import asyncio
 
 import pytest
-from corio.iterator import ilist
-from pydantic_ai import RunContext
-from pydantic_ai.usage import RunUsage
+from pydantic_ai import RunContext, RunUsage
 
+from xah.harness.deps import HarnessAgentDeps
 from xah.toolsets.utils.sleep import Sleep
 from xah.toolsets.utils.toolset import Utils
 
 
-@pytest.mark.parametrize(
-    "seconds",
-    [3, 90],
-)
+@pytest.fixture
+def ctx():
+    return RunContext(deps=HarnessAgentDeps(), model=None, usage=RunUsage())
+
+
 @pytest.mark.asyncio
-async def test_sleep_waits_for_requested_duration(monkeypatch, seconds):
-    sleep = AsyncMock()
-    monkeypatch.setattr("xah.toolsets.utils.sleep.asyncio.sleep", sleep)
+async def test_sleep_wakes_for_feedback(ctx):
+    sleep = Sleep(ctx=ctx, toolset=Utils(), seconds=60)
+    async with asyncio.timeout(2):
+        waiting = asyncio.create_task(sleep.run())
+        await asyncio.sleep(0)
+        assert not waiting.done()
+        Utils.feedback(ctx, 'ready')
+        await waiting
+        await sleep.run()
+        assert len(ctx.deps.feedback) == 1
 
-    toolset = Utils()
-    ctx = RunContext(deps=SimpleNamespace(toolsets=ilist([toolset]), approval_bridge=None), model=None, usage=RunUsage())
-    result = await Sleep(ctx=ctx, toolset=toolset, seconds=seconds).run()
-
-    assert isinstance(result, str)
-    sleep.assert_awaited_once_with(float(seconds))
+    ctx.deps.feedback.clear()
+    start = asyncio.get_running_loop().time()
+    await Sleep(ctx=ctx, toolset=Utils(), seconds=0.05).run()
+    assert asyncio.get_running_loop().time() - start >= 0.045
 
 
-def test_sleep_rejects_negative_durations():
+@pytest.mark.asyncio
+async def test_sleep_propagates_cancel(ctx):
+    sleep = Sleep(ctx=ctx, toolset=Utils(), seconds=60)
+    waiting = asyncio.create_task(sleep.run())
+    await asyncio.sleep(0)
+    waiting.cancel()
+    with pytest.raises(asyncio.CancelledError):
+        await waiting
+
+
+def test_sleep_rejects_negative_durations(ctx):
     with pytest.raises(ValueError):
-        Sleep(seconds=-0.1)
+        Sleep(ctx=ctx, toolset=Utils(), seconds=-0.1)

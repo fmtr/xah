@@ -53,12 +53,11 @@ def test_message_boundaries():
 
 
 @pytest.mark.asyncio
-async def test_stdio_session(tmp_path, monkeypatch):
-    notices = []
-    monkeypatch.setattr(RunContext, 'enqueue', lambda ctx, message: notices.append(message))
+async def test_stdio_session(tmp_path):
     workspace = Path(tmp_path)
     deps = HarnessAgentDeps(cwd_default=workspace, toolsets_classes=[Subagent, Utils])
     registry = deps.toolsets.all.cls[Subagent]
+    notices = deps.feedback
     ctx = RunContext(deps=deps, model=None, usage=RunUsage())
     command = [sys.executable, '-m', 'xah.tests.audition_target', '--stdio']
     async with asyncio.timeout(30):

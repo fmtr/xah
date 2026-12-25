@@ -11,6 +11,7 @@ from qdrant_client.http import models
 
 from corio.db.search.client import Client
 from corio.db.search.embedder import Vectors
+from xah.harness.deps import Feedback
 from xah.toolsets.kb.db import WebPage
 from xah.toolsets.kb.query import Query
 from xah.toolsets.kb.toolset import Knowledgebase
@@ -217,6 +218,7 @@ async def test_research_indexes_with_parent_knowledgebase_client(monkeypatch, bu
         history=SimpleNamespace(id={}, append=entries.append),
     )
     deps = SimpleNamespace(
+        feedback=Feedback(),
         toolsets=SimpleNamespace(all=SimpleNamespace(name={Knowledgebase.name: knowledgebase}))
     )
     context = RunContext(
@@ -271,6 +273,7 @@ async def test_research_returns_initial_results_when_all_fetches_fail(monkeypatc
     )
     context = RunContext(
         deps=SimpleNamespace(
+            feedback=Feedback(),
             toolsets=SimpleNamespace(
                 all=SimpleNamespace(name={Knowledgebase.name: knowledgebase})
             )
@@ -337,7 +340,7 @@ async def test_research_documents_are_inserted_indexed_and_queryable(knowledgeba
     assert await knowledgebase.client.collection_exists(collection_name=WebPage.name)
 
     context = RunContext(
-        deps=SimpleNamespace(toolsets=[knowledgebase]),
+        deps=SimpleNamespace(toolsets=[knowledgebase], feedback=Feedback()),
         model=None,
         usage=RunUsage(),
         pending_messages=[],

@@ -23,12 +23,12 @@ custom harness can enable the toolsets it needs through its `Toolsets` definitio
 - **Subagent** — Start local agents or manage agents launched by **Acp**. Send follow-ups, discover commands, answer permission requests, and collect results.
 - **Terminals** — Start and manage background shell commands.
 - **Todo** — Manage a todo list and its task statuses.
-- **Utils** — Check the local date, time and time zone with `Utils-Time`, or pause with `Utils-Sleep`.
+- **Utils** — Check the local date, time and time zone with `Utils-Time`, or pause with `Utils-Sleep` until session feedback arrives or the timer expires.
 - **Web** — Research the web, make HTTP requests, and connect to WebSocket services.
 
 ## Keeping instructions stable
 
-The harness appends the working directory and read and write roots to conversation history. When a root changes, the next request includes a complete replacement snapshot. The latest notification supersedes earlier ones. This changes how the model learns about permissions, not how tools enforce them.
+The harness announces the working directory and each read and write root as feedback when a session starts, whenever a selection changes, and again after compaction. The latest announcement supersedes earlier ones. This changes how the model learns about permissions, not how tools enforce them.
 
 Keep changing state in tool results so providers can reuse a matching prompt prefix. Use `Todo-Read` for the current task list and `Terminals-Status` without an ID for terminal statuses. `Skills-Load` returns the selected texts without changing the catalogue of summaries. Activating a toolset still changes the tools sent to the model and can interrupt cache reuse.
 
