@@ -5,6 +5,12 @@ from xah.options.path import PathCwd
 
 
 class Agent(Instruction):
+    """
+
+    Load instructions from the agent instruction files in scope.
+
+    """
+
     async def run(self) -> list[str]:
         settings = self.ctx.deps.settings
         path = (settings.path.agents / settings.path.agents_name).resolve()

@@ -14,7 +14,11 @@ from xah.toolsets.base.common import ToolsetBase
 
 
 class ToolsetMCP(ToolsetBase, MCPToolset):
-    """An MCP toolset configured through harness settings."""
+    """
+
+    An MCP toolset configured through harness settings.
+
+    """
 
     model_config = ConfigDict(ignored_types=(cached_classproperty,))
     POLICY: ClassVar[str] = options.Policies.FULL
@@ -34,7 +38,7 @@ class ToolsetMCP(ToolsetBase, MCPToolset):
         settings: Any = None,
         cwd: Path | None = None,
         activated: bool = False,
-    ):
+    ) -> None:
         del cwd
         self.settings = settings
         super().__init__(

@@ -22,7 +22,7 @@ class Input(AgentInput):
     cursor: int = Field(default=0, ge=0)
 
     @property
-    def title(self):
+    def title(self) -> str:
         return f'Inspect agent `{self.id}` · {self.view}'
 
 
@@ -36,7 +36,7 @@ class Page(Output):
     total: int
 
     @property
-    def title(self):
+    def title(self) -> str:
         return f'{self.request.input.title} · {self.cursor}/{self.total}'
 
 
@@ -54,7 +54,7 @@ class Inspect(Managed, Input):
         agent = self.controller
         if self.view == View.CONFIG:
             values = {item.id: item.current_value for item in agent.config}
-            choices = {}
+            choices: dict[str, list[str | bool]] = {}
             for item in agent.config:
                 if item.type == 'select':
                     choices[item.id] = [choice.value for choice in item.options]

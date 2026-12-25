@@ -3,7 +3,7 @@ from __future__ import annotations
 from functools import partial
 from json import dumps
 from dataclasses import dataclass
-from typing import Any, Generic, TypeVar
+from typing import TYPE_CHECKING, Any, Generic, TypeVar
 from acp.exceptions import RequestError
 from acp.schema import ContentToolCallContent, TextContentBlock, ToolCallUpdate
 from corio import Path, Constants, strings
@@ -23,16 +23,38 @@ from xah.harness.base import HarnessAcp
 from xah.harness.deps import HarnessDeps
 from xah.toolsets.base.tool import Validation
 
+if TYPE_CHECKING:
+    from collections.abc import Sequence
+
+    from acp.interfaces import Client as AcpClient
+    from pydantic_acp.bridges import CapabilityBridge
+    from pydantic_acp.projection import ProjectionMap, ToolClassifier
+
+    from xah.settings import Settings
+    from xah.toolsets.base.common import ToolsetBase
+
 
 DepsT = TypeVar("DepsT", bound=HarnessDeps)
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class PermissionRequestContextMetadata(PermissionRequestContext):
+    """
+
+    Approval request context carrying the tool's validation messages.
+
+    """
+
     metadata: Validation
 
 
 class PermissionToolCallBuilderMetadata(DefaultPermissionToolCallBuilder):
+    """
+
+    Render an approval prompt with the tool's own explanation of the call.
+
+    """
+
     def build_tool_call_update(
         self,
         context: PermissionRequestContextMetadata,
@@ -56,6 +78,12 @@ class PermissionToolCallBuilderMetadata(DefaultPermissionToolCallBuilder):
 
 @dataclass(slots=True, kw_only=True)
 class ApprovalBridgeMetadata(NativeApprovalBridge):
+    """
+
+    Resolve deferred tool approvals using the toolset's validation metadata.
+
+    """
+
     source: SessionAgentSource
 
     async def after_decline(
@@ -65,6 +93,11 @@ class ApprovalBridgeMetadata(NativeApprovalBridge):
         tool_name: str,
         tool_args: dict[str, Any],
     ) -> None:
+        """
+
+        Let the owning toolset clean up state for a declined tool call.
+
+        """
         toolsets = self.source.get_runtime(session).deps.toolsets
         toolset = toolsets.for_tool(tool_name)
         await toolset.after_decline(tool_call_id)
@@ -72,12 +105,17 @@ class ApprovalBridgeMetadata(NativeApprovalBridge):
     async def resolve_deferred_approvals(
         self,
         *,
-        client,
+        client: AcpClient,
         session: AcpSessionContext,
         requests: DeferredToolRequests,
-        classifier,
-        projection_map=None,
-    ):
+        classifier: ToolClassifier,
+        projection_map: ProjectionMap | None = None,
+    ) -> ApprovalResolution:
+        """
+
+        Ask the client about each pending approval and collect the deferred results.
+
+        """
         deferred_results = DeferredToolResults(metadata=dict(requests.metadata))
         for tool_call in requests.approvals:
             raw_input = tool_call.args_as_dict()
@@ -168,11 +206,11 @@ class SessionAgentSource(ilist[HarnessAcp[DepsT]], Generic[DepsT]):
     def __init__(
         self,
         harness_type: type[HarnessAcp[DepsT]],
-        settings,
+        settings: Settings,
         usage_reporters: UsageReporterRegistry,
-        capability_bridges=(),
-        projection_maps=None,
-    ):
+        capability_bridges: Sequence[CapabilityBridge] = (),
+        projection_maps: ilist[type[ToolsetBase]] | None = None,
+    ) -> None:
         super().__init__()
         self.harness_type = harness_type
         self.settings = settings
@@ -183,6 +221,11 @@ class SessionAgentSource(ilist[HarnessAcp[DepsT]], Generic[DepsT]):
         self.publish_config = None
 
     def get_runtime(self, session: AcpSessionContext) -> HarnessAcp[DepsT]:
+        """
+
+        Return the harness for a session, starting one on first use.
+
+        """
         runtime = self.session_id.get(session.session_id)
         if runtime is not None:
             return runtime
@@ -211,7 +254,12 @@ class SessionAgentSource(ilist[HarnessAcp[DepsT]], Generic[DepsT]):
             runtime.deps._config_update = partial(self.publish_config, session, runtime.agent)
         return runtime.agent
 
-    async def close_session(self, session: AcpSessionContext):
+    async def close_session(self, session: AcpSessionContext) -> None:
+        """
+
+        Close the session's toolsets and drop its harness.
+
+        """
         runtime = self.session_id.get(session.session_id)
         if runtime is None:
             return

@@ -7,6 +7,12 @@ from corio import Path
 
 @dataclass(kw_only=True)
 class Skill(UpstreamSkill):
+    """
+
+    One skill entry in the catalogue, with its content and location.
+
+    """
+
     root: Path | None = None
 
     @property

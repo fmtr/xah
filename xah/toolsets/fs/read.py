@@ -1,4 +1,6 @@
-from typing import Annotated, ClassVar
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, Annotated, ClassVar
 
 from acp.schema import FileEditToolCallContent
 from pydantic import Field
@@ -13,6 +15,11 @@ from xah.toolsets.base.input import Input as InputBase
 from xah.toolsets.base.tool import Kinds
 from xah.toolsets.fs.file import FileTool
 from xah.toolsets.fs.permissions import Permissions
+
+if TYPE_CHECKING:
+    from acp.schema import ToolCallLocation
+
+    from xah.toolsets.base.projection.base import ProjectionContent
 
 
 class ReadLineData(dm.Base):
@@ -38,7 +45,7 @@ class FileReadOutput(Output):
         return f"{self.request.input.title} {Constants.ARROW_RIGHT} {preview} {Constants.ARROW_RIGHT} {self.inline_code(str(self.status))}"
 
     @property
-    def content(self):
+    def content(self) -> list[ProjectionContent]:
         return [
             FileEditToolCallContent(
                 type="diff",
@@ -49,7 +56,7 @@ class FileReadOutput(Output):
         ]
 
     @property
-    def locations(self):
+    def locations(self) -> list[ToolCallLocation]:
         return [self.tool_location(self.path, line=self.first_line)]
 
     @property
@@ -88,7 +95,7 @@ class Line(dm.Base):
 
 class Input(InputBase):
     @property
-    def title(self):
+    def title(self) -> str:
         line_count = strings.suffix_plural(self.limit, "line")
         return f"Reading {line_count} from `{self.path.name}`"
 
@@ -97,7 +104,7 @@ class Input(InputBase):
         return self.offset if self.offset >= 0 else None
 
     @property
-    def locations(self):
+    def locations(self) -> list[ToolCallLocation]:
         return [self.tool_location(self.path, line=self.location_line)]
 
     path: Annotated[Path, Permissions(Permissions.Read)] = Field(
@@ -116,7 +123,11 @@ class Input(InputBase):
 
 
 class Read(FileTool, Input):
-    """Read file content with line numbers."""
+    """
+
+    Read file content with line numbers.
+
+    """
 
     KIND = Kinds.READ
 

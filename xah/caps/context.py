@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 from dataclasses import dataclass, field, replace
 from typing import ClassVar
 
@@ -22,22 +24,38 @@ from xah.toolsets.context.toolset import Context
 
 @dataclass
 class AgentSummaryContextManager(ContextManagerCapability):
+    """
+
+    Compact the conversation with a harness-authored summary when the context fills up.
+
+    """
+
     DEFAULT_CONTEXT_WINDOW: ClassVar[int] = 200_000
 
     _pending: Compaction | None = field(default=None, init=False, repr=False)
     _compacted_at_threshold: bool = field(default=False, init=False, repr=False)
 
     def request_compaction(self, compaction: Compaction) -> None:
+        """
+
+        Queue a summary and ask the base capability to compact at the next request.
+
+        """
         self._pending = compaction
         self.request_compact()
 
-    async def for_run(self, ctx: RunContext) -> "AgentSummaryContextManager":
+    async def for_run(self, ctx: RunContext) -> AgentSummaryContextManager:
         budget = self.max_tokens or ctx.model.context_window or self.DEFAULT_CONTEXT_WINDOW
         self._resolved_max_tokens = budget
         self._summarization_processor.max_input_tokens = budget
         return self
 
     async def context_tokens(self, messages: list[ModelMessage]) -> int:
+        """
+
+        Estimate the token cost of sending these messages to the current model.
+
+        """
         # The latest measured request includes the entire prefix, including cache hits.
         for index in range(len(messages) - 1, -1, -1):
             message = messages[index]
@@ -56,6 +74,11 @@ class AgentSummaryContextManager(ContextManagerCapability):
         return response
 
     async def before_model_request(self, ctx: RunContext, request_context: ModelRequestContext) -> ModelRequestContext:
+        """
+
+        Report context usage and compact or warn before the request is sent.
+
+        """
         messages: list[ModelMessage] = request_context.messages
         max_tokens = self._resolved_max_tokens
         total = await self.context_tokens(messages)
@@ -108,6 +131,11 @@ class AgentSummaryContextManager(ContextManagerCapability):
         self,
         messages: list[ModelMessage],
     ) -> list[ModelMessage]:
+        """
+
+        Drop the compact tool call and result pair from the preserved history.
+
+        """
         compact_tool_name = self._compact_tool_name
         compact_call_ids = {
             part.tool_call_id
@@ -159,6 +187,11 @@ class AgentSummaryContextManager(ContextManagerCapability):
         *,
         force: bool,
     ) -> list[ModelMessage]:
+        """
+
+        Archive and summarize the conversation, returning the compacted message list.
+
+        """
         compaction = self._pending
         if compaction is None:
             return messages

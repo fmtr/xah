@@ -1,5 +1,7 @@
+from __future__ import annotations
+
 import asyncio
-from typing import Annotated, ClassVar
+from typing import TYPE_CHECKING, Annotated, Any, ClassVar
 
 from pydantic import Field, JsonValue
 from pydantic_ai import ModelRetry
@@ -9,11 +11,14 @@ from xah.toolsets.base.input import Input
 from xah.toolsets.base.output import Output
 
 from xah.harness.base import Harness
-from xah.harness.controller.base import Controller
+from xah.harness.controller.base import Controller, Turn
 from xah.harness.controller.local import LocalController
 from xah.harness.controller.status import Status
 from xah.toolsets.base.tool import Tool
 from xah.toolsets.subagent.toolset import Subagent
+
+if TYPE_CHECKING:
+    from xah.toolsets.base.projection.base import ProjectionContent
 
 
 Wait = Annotated[float, Field(ge=0, le=120, description='Seconds to wait before returning a background ID.')]
@@ -32,15 +37,15 @@ class Summary(Output):
     output: JsonValue = None
 
     @property
-    def title(self):
+    def title(self) -> str:
         title = self.request.input.title
         if not isinstance(self.request.input, AgentInput):
             title = f'{title} → agent `{self.id}`'
         return f'{title} · {self.latest or self.state}'
 
     @property
-    def content(self):
-        blocks = list(self.request.input.content or [])
+    def content(self) -> list[ProjectionContent]:
+        blocks: list[ProjectionContent] = list(self.request.input.content or [])
         if self.error:
             blocks.append(self.content_block(self.error))
         elif isinstance(self.output, str):
@@ -56,7 +61,7 @@ class AgentTool(Tool):
         return self.ctx.deps.toolsets.all.name[Subagent.name]
 
     @staticmethod
-    def summary(agent: Controller):
+    def summary(agent: Controller) -> Summary:
         summary = Summary(id=agent.id, state=agent.status, turns=len(agent.turns))
         if agent.turns:
             turn = agent.turns[-1]
@@ -64,13 +69,13 @@ class AgentTool(Tool):
             summary.error = turn.error
         return summary
 
-    async def submit(self, agent: Controller, prompt: str, wait: float):
+    async def submit(self, agent: Controller, prompt: str, wait: float) -> Summary:
         if agent.status != Status.READY:
             raise ModelRetry('Agent is busy; wait for completion or cancel the current turn.')
         agent.notify = None
         pending = asyncio.get_running_loop().create_future()
 
-        def permission(request_id: int):
+        def permission(request_id: int) -> None:
             from xah.toolsets.subagent.approve import Approve
             from xah.toolsets.subagent.inspect import Inspect
 
@@ -93,7 +98,7 @@ class AgentTool(Tool):
 
             self.ctx.deps.toolsets.all.name[Utils.name].activated = True
 
-            def notify(completed):
+            def notify(completed: Turn) -> None:
                 if completed.status == Status.CANCELLED:
                     self.feedback(self.registry.cancellation_notice(agent))
                     return
@@ -106,7 +111,7 @@ class AgentTool(Tool):
 class SubagentTool(AgentTool):
     Harness: ClassVar[type[Harness] | None] = None
 
-    async def start(self, **grants) -> Controller:
+    async def start(self, **grants: Any) -> Controller:
         registry = self.registry
         registry.activated = True
         parent = self.ctx.deps

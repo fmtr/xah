@@ -1,4 +1,6 @@
-from typing import Annotated
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, Annotated, Self
 
 from pydantic import Field, model_validator
 from pydantic_ai import ModelRetry
@@ -9,6 +11,11 @@ from xah.toolsets.base.input import Input as InputBase
 from xah.toolsets.base.output import Output
 from xah.toolsets.base.tool import Kinds, Tool
 from xah.toolsets.fs.permissions import Permissions
+
+if TYPE_CHECKING:
+    from acp.schema import ToolCallLocation
+
+    from xah.toolsets.base.projection.base import ProjectionContent
 
 
 class MoveOutput(Output):
@@ -22,7 +29,7 @@ class MoveOutput(Output):
         return f"{action} '{self.source}' to '{self.target}'."
 
     @property
-    def content(self):
+    def content(self) -> list[ProjectionContent]:
         return [self.content_block(self.agent)]
 
 
@@ -36,12 +43,12 @@ class Input(InputBase):
     is_copy: bool = Field(default=False, description="Copy the source instead of moving it.")
 
     @property
-    def title(self):
+    def title(self) -> str:
         action = "Copying" if self.is_copy else "Moving"
         return f"{action} `{self.source.name}` to `{self.target.name}`"
 
     @property
-    def locations(self):
+    def locations(self) -> list[ToolCallLocation]:
         return [
             self.tool_location(self.source),
             self.tool_location(self.target),
@@ -49,12 +56,16 @@ class Input(InputBase):
 
 
 class Move(Tool, Input):
-    """Move or copy a file or directory."""
+    """
+
+    Move or copy a file or directory.
+
+    """
 
     KIND = Kinds.MOVE
 
     @model_validator(mode="after")
-    def resolve_move_source(self):
+    def resolve_move_source(self) -> Self:
         if not self.is_copy:
             self.source = self.resolve(self.source, Permissions(Permissions.Write))
         return self

@@ -4,10 +4,14 @@ import asyncio
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
 from functools import cached_property
-from typing import TYPE_CHECKING, Any, Self, Sequence
+from typing import TYPE_CHECKING, Self, Sequence
 
 if TYPE_CHECKING:
+    from pydantic_ai import RunContext
+    from pydantic_ai.toolsets import CombinedToolset
+
     from xah.harness.base import HarnessAcp
+    from xah.models.base import Provider
 
 from corio import Path, strings
 from corio.iterator import IterDiffer, ilist
@@ -19,9 +23,11 @@ from pydantic_deep import DeepAgentDeps
 from xah.caps.context import AgentSummaryContextManager
 from xah.constants import HARNESS_FEEDBACK
 from xah.obs import logger
-from xah.options.profile import Profile
-from xah.settings import Settings
+from xah.options.base import Select
 from xah.options import path
+from xah.options.profile import Profile
+from xah.options.thinking import ThinkingEffort
+from xah.settings import Settings
 from xah.toolsets.base.common import ToolsetBase
 from xah.harness.manager import ToolsetsManager, ToolsetsManagerAgent
 
@@ -33,11 +39,11 @@ class Feedback(list[SystemPromptPart]):
 
     """
 
-    def __init__(self):
+    def __init__(self) -> None:
         super().__init__()
         self.ready = asyncio.Event()
 
-    def notify(self, message: str | SystemPromptPart):
+    def notify(self, message: str | SystemPromptPart) -> None:
         """
 
         Queue a message as harness feedback, skipping one already pending.
@@ -49,20 +55,26 @@ class Feedback(list[SystemPromptPart]):
         if message.content not in {part.content for part in self}:
             self.append(message)
 
-    def append(self, message: SystemPromptPart):
+    def append(self, message: SystemPromptPart) -> None:
         super().append(message)
         self.ready.set()
 
-    def clear(self):
+    def clear(self) -> None:
         super().clear()
         self.ready.clear()
 
 
 @dataclass
 class HarnessAgentDeps(DeepAgentDeps):
+    """
+
+    Runtime state and session options shared by one agent run.
+
+    """
+
     feedback: Feedback = field(default_factory=Feedback, init=False)
     runtime: type[HarnessAcp] | None = field(default=None, kw_only=True)
-    settings: Any = field(default_factory=lambda: Settings.instance)
+    settings: Settings = field(default_factory=lambda: Settings.instance)
     cwd_default: Path = field(default_factory=Path.cwd)
     PathRead: type[path.PathRead] = field(default=path.PathRead, kw_only=True)
     PathWrite: type[path.PathWrite] = field(default=path.PathWrite, kw_only=True)
@@ -88,7 +100,7 @@ class HarnessAgentDeps(DeepAgentDeps):
     def terminals_dir(self) -> Path:
         return self.cwd_default / self.settings.path.home.name / "terminals"
 
-    async def update_config(self):
+    async def update_config(self) -> None:
         if self._config_update is None:
             return
         await self._config_update()
@@ -97,13 +109,18 @@ class HarnessAgentDeps(DeepAgentDeps):
     def toolsets(self) -> ToolsetsManagerAgent:
         return ToolsetsManagerAgent(self)
 
-    def after_compress(self):
+    def after_compress(self) -> None:
+        """
+
+        Restore tool and option context that compaction removed.
+
+        """
         for toolset in self.toolsets.all:
             toolset.after_compress()
         for option in self.options:
             option.after_compress(self)
 
-    def notify_options(self):
+    def notify_options(self) -> None:
         """
 
         Announce the current value of every session option.
@@ -113,11 +130,16 @@ class HarnessAgentDeps(DeepAgentDeps):
             option.notify(self)
 
     @property
-    def options(self):
+    def options(self) -> ilist[Select]:
         return self.base_options
 
     @cached_property
-    def base_options(self):
+    def base_options(self) -> ilist[Select]:
+        """
+
+        Build the path and toolset session options available to this agent.
+
+        """
         options = [
             path.PathCwd.from_cwd(
                 cwd=self.cwd_default,
@@ -143,33 +165,59 @@ class HarnessAgentDeps(DeepAgentDeps):
         )
         return ilist(options)
 
-    def set_config_value(self, config_id, value):
+    def set_config_value(self, config_id: str, value: str) -> None:
         self.options.id[config_id].set_value(value, self)
 
     @staticmethod
-    def get_toolset(ctx):
+    def get_toolset(ctx: RunContext) -> CombinedToolset:
+        """
+
+        Provide the agent's combined toolset from its dependencies.
+
+        """
         return ctx.deps.toolsets.combined
 
 
 @dataclass
 class HarnessDeps(HarnessAgentDeps):
-    models: ilist[AdapterModel] = field(default_factory=ilist)
-    providers: ilist = field(default_factory=ilist)
+    """
 
-    def __post_init__(self):
+    Agent dependencies that also carry the discovered model catalogue.
+
+    """
+
+    models: ilist[AdapterModel] = field(default_factory=ilist)
+    providers: ilist[Provider] = field(default_factory=ilist)
+
+    def __post_init__(self) -> None:
         self.on_models_changed()
         if self.models:
             self.on_model_selected(self.models.current)
 
-    def on_models_changed(self):
+    def on_models_changed(self) -> None:
+        """
+
+        Offer the current model list to every toolset with model options.
+
+        """
         for toolset in self.toolsets.all:
             toolset.on_models_changed(self.models)
 
-    def on_model_selected(self, model):
+    def on_model_selected(self, model: AdapterModel) -> None:
+        """
+
+        Tell every toolset which model is now active.
+
+        """
         for toolset in self.toolsets.all:
             toolset.on_model_selected(model)
 
-    async def refresh_models(self, provider):
+    async def refresh_models(self, provider: Provider) -> int:
+        """
+
+        Replace one provider's models with its freshly discovered catalogue.
+
+        """
         names = await provider.discover()
         current = self.models.current
         other = [m for m in self.models if not m.model_id.startswith(f'{provider.name}:') or m is current]
@@ -187,6 +235,11 @@ class HarnessDeps(HarnessAgentDeps):
         return len(set(names))
 
     def apply_profile(self, profile: Profile) -> None:
+        """
+
+        Apply a saved profile's model and option values to this session.
+
+        """
         values = profile.options.copy()
         model_id = values.pop('model', None)
         if model_id is not None:
@@ -216,10 +269,15 @@ class HarnessDeps(HarnessAgentDeps):
         return super().model_id
 
     @property
-    def thinking(self):
+    def thinking(self) -> ThinkingEffort | None:
         return self.thinking_for(self.models.current)
 
-    def thinking_for(self, model):
+    def thinking_for(self, model: AdapterModel | None) -> ThinkingEffort | None:
+        """
+
+        Return the thinking-effort option offered for one model.
+
+        """
         if not model:
             return None
         provider_name, _, name = model.model_id.partition(':')
@@ -228,7 +286,7 @@ class HarnessDeps(HarnessAgentDeps):
             return providers[provider_name].thinking_option(name)
 
     @property
-    def options(self):
+    def options(self) -> ilist[Select]:
         options = ilist(super().options)
         if option := self.thinking:
             options.append(option)
@@ -239,7 +297,7 @@ class HarnessDeps(HarnessAgentDeps):
         return ToolsetsManager(self)
 
     @staticmethod
-    def get_toolset(ctx):
+    def get_toolset(ctx: RunContext) -> CombinedToolset:
         return ctx.deps.toolsets.combined
 
     def clone_for_subagent(self, max_depth: int = 0) -> Self:

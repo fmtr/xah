@@ -6,11 +6,22 @@ from pydantic.alias_generators import to_snake
 
 
 class Profile(dm.Base):
+    """
+
+    A named set of session option values applied together.
+
+    """
+
     name: str = 'default'
     options: dict[str, str]
 
     @staticmethod
     def key(option_id: str) -> str:
+        """
+
+        Turn an option id into the flat key used inside a profile.
+
+        """
         return '_'.join(to_snake(part) for part in option_id.split('/'))
 
     @field_validator('options')
@@ -20,6 +31,11 @@ class Profile(dm.Base):
 
     @classmethod
     def merge(cls, *profiles: Self) -> Self:
+        """
+
+        Combine profiles so that later ones win on conflicting options.
+
+        """
         options = {}
         for profile in profiles:
             options.update(profile.options)

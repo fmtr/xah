@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import asyncio
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from acp import update_agent_thought_text
 from acp.schema import (
@@ -57,6 +57,13 @@ from xah.server.acp.projection import (
     build_tool_updates,
 )
 
+if TYPE_CHECKING:
+    from acp.interfaces import Client as AcpClient
+    from acp.schema import InitializeResponse
+    from pydantic_ai import AgentRunResult
+
+    from pydantic_acp.session.state import SessionTranscriptUpdate
+
 
 class PromptExecution(_PromptExecution):
     """
@@ -85,12 +92,27 @@ class PromptExecution(_PromptExecution):
             logger.error("ACP prompt execution failed", _exc_info=True)
             raise
 
-    def enable_output_capture(self, session: AcpSessionContext):
+    def enable_output_capture(self, session: AcpSessionContext) -> None:
+        """
+
+        Let every session toolset capture output for the prompt about to run.
+
+        """
         runtime = self._runtime._owner._agent_source.get_runtime(session)
         for toolset in runtime.deps.toolsets.all:
             toolset.enable_output_capture()
 
-    async def record_tool_updates(self, session, agent, messages):
+    async def record_tool_updates(
+        self,
+        session: AcpSessionContext,
+        agent: Agent[Any, Any],
+        messages: list[ModelMessage],
+    ) -> None:
+        """
+
+        Project tool calls and compactions from finished messages into session updates.
+
+        """
         if not self._runtime._owner._config.enable_generic_tool_projection:
             return
 
@@ -116,7 +138,7 @@ class PromptExecution(_PromptExecution):
             await self._runtime._record_update(session, update)
         await self.record_bridge_updates(session, agent)
 
-    async def _record_execution_updates(self, **kwargs):
+    async def _record_execution_updates(self, **kwargs: Any) -> None:
         await super()._record_execution_updates(**kwargs)
         reporter = self._runtime._owner.usage_reporters.for_session(
             kwargs["session"].session_id
@@ -134,7 +156,12 @@ class PromptExecution(_PromptExecution):
         )
 
     @staticmethod
-    def thought_update_from_event(event: Any):
+    def thought_update_from_event(event: Any) -> AgentThoughtChunk | None:
+        """
+
+        Turn a thinking start or delta event into an ACP thought update.
+
+        """
         if isinstance(event, PartStartEvent) and isinstance(event.part, ThinkingPart):
             return update_agent_thought_text(event.part.content)
         if isinstance(event, PartDeltaEvent) and isinstance(event.delta, ThinkingPartDelta):
@@ -149,9 +176,14 @@ class PromptExecution(_PromptExecution):
         known_starts: dict[str, ToolCallStart],
         message_id: str,
         projection_map: Any,
-        session: Any,
+        session: AcpSessionContext,
         streamed_output: bool,
-    ):
+    ) -> tuple[AgentRunResult[Any], bool]:
+        """
+
+        Forward run events as ACP updates until the final result arrives.
+
+        """
         async for event in stream:
             if isinstance(event, AgentRunResultEvent):
                 return event.result, streamed_output
@@ -218,11 +250,19 @@ class PromptExecution(_PromptExecution):
 
 
 class _CancellationSnapshotPromptHandler(_AdapterPromptHandler):
-    """Persist Pydantic AI's completed history when an ACP prompt is cancelled."""
+    """
+
+    Persist Pydantic AI's completed history when an ACP prompt is cancelled.
+
+    """
 
     @staticmethod
     def _normalize_cancelled_history(cancelled_run: RunCancelled) -> list[ModelMessage]:
-        """Remove OpenAI item IDs that may be linked to omitted history items."""
+        """
+
+        Remove OpenAI item IDs that may be linked to omitted history items.
+
+        """
         messages = cancelled_run.all_messages()
         for message in cancelled_run.new_messages():
             if not isinstance(message, ModelResponse):
@@ -316,20 +356,34 @@ class _CancellationSnapshotPromptHandler(_AdapterPromptHandler):
 
 
 class AgentAcp(PydanticAcpAgent):
-    """ACP agent that forwards Pydantic AI thinking events."""
+    """
 
-    def __init__(self, *args, usage_reporters: UsageReporterRegistry, **kwargs):
+    ACP agent that forwards Pydantic AI thinking events.
+
+    """
+
+    def __init__(self, *args: Any, usage_reporters: UsageReporterRegistry, **kwargs: Any) -> None:
         super().__init__(*args, **kwargs)
         self.usage_reporters = usage_reporters
         self._agent_source.publish_config = self.publish_config
         self._prompt_runtime._execution = PromptExecution(self._prompt_runtime)
         self._adapter_prompt = _CancellationSnapshotPromptHandler(self)
 
-    async def cancel(self, session_id: str, **kwargs):
+    async def cancel(self, session_id: str, **kwargs: Any) -> None:
+        """
+
+        Cancel the session's active prompt and any subagent turns it owns.
+
+        """
         await super().cancel(session_id, **kwargs)
         await self.cancel_descendants(session_id)
 
-    async def cancel_descendants(self, session_id: str):
+    async def cancel_descendants(self, session_id: str) -> None:
+        """
+
+        Interrupt the subagent turns running under a session.
+
+        """
         from xah.server.acp.server import SessionAgentSource
         from xah.toolsets.subagent.toolset import Subagent
 
@@ -342,14 +396,19 @@ class AgentAcp(PydanticAcpAgent):
             if isinstance(toolset, Subagent):
                 await toolset.cancel_turns()
 
-    async def publish_config(self, session, agent):
+    async def publish_config(self, session: AcpSessionContext, agent: Agent[Any, Any]) -> None:
+        """
+
+        Push the session's current configuration options to the client.
+
+        """
         surface = await self._build_session_surface(session, agent)
         await self._emit_session_state_updates(
             session, surface, emit_config_options=True, emit_available_commands=False,
             emit_current_mode=False, emit_plan=False, emit_session_info=False,
         )
 
-    def __call__(self, conn):
+    def __call__(self, conn: AcpClient) -> AgentAcp:
         del conn
         return type(self)(
             self._agent_source,
@@ -359,11 +418,11 @@ class AgentAcp(PydanticAcpAgent):
 
     async def initialize(
         self,
-        protocol_version,
-        client_capabilities=None,
-        client_info=None,
-        **kwargs,
-    ):
+        protocol_version: int,
+        client_capabilities: Any | None = None,
+        client_info: Any | None = None,
+        **kwargs: Any,
+    ) -> InitializeResponse:
         response = await super().initialize(
             protocol_version,
             client_capabilities=client_capabilities,
@@ -373,7 +432,7 @@ class AgentAcp(PydanticAcpAgent):
         self._agent_source.client_info = client_info
         return response
 
-    def _build_run_kwargs(self, **kwargs):
+    def _build_run_kwargs(self, **kwargs: Any) -> dict[str, Any]:
         run_kwargs = super()._build_run_kwargs(**kwargs)
         from xah.harness.deps import HarnessDeps
 
@@ -394,13 +453,16 @@ class AgentAcp(PydanticAcpAgent):
         reporter.begin(kwargs["model_override"])
         return run_kwargs
 
-    async def _record_update(self, session, update):
-        """Send thought chunks without storing them in pydantic-acp's transcript.
+    async def _record_update(self, session: AcpSessionContext, update: SessionTranscriptUpdate) -> None:
+        """
+
+        Send thought chunks without storing them in pydantic-acp's transcript.
 
         pydantic-acp 1.5.1's stored transcript union does not include
         ``AgentThoughtChunk``, although ACP supports it as a live session
         update.  Persisting one through the base implementation raises before
         the update reaches the client.
+
         """
         if isinstance(update, AgentThoughtChunk):
             if self._client is not None:
@@ -411,6 +473,6 @@ class AgentAcp(PydanticAcpAgent):
             return
         await super()._record_update(session, update)
 
-    def _restore_default_model(self, agent, session):
+    def _restore_default_model(self, agent: Any, session: AcpSessionContext) -> bool:
         del agent, session
         return False

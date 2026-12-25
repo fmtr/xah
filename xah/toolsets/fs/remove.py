@@ -1,4 +1,6 @@
-from typing import Annotated
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, Annotated
 
 from pydantic import Field
 
@@ -8,6 +10,11 @@ from xah.toolsets.base.input import Input as InputBase
 from xah.toolsets.base.output import Output
 from xah.toolsets.base.tool import Kinds, Tool
 from xah.toolsets.fs.permissions import Permissions
+
+if TYPE_CHECKING:
+    from acp.schema import ToolCallLocation
+
+    from xah.toolsets.base.projection.base import ProjectionContent
 
 
 class RemoveOutput(Output):
@@ -19,7 +26,7 @@ class RemoveOutput(Output):
         return f"{self.item_type} '{self.path}' successfully deleted."
 
     @property
-    def content(self):
+    def content(self) -> list[ProjectionContent]:
         return [self.content_block(self.agent)]
 
 
@@ -29,16 +36,20 @@ class Input(InputBase):
     )
 
     @property
-    def title(self):
+    def title(self) -> str:
         return f"Removing `{self.path.name}`"
 
     @property
-    def locations(self):
+    def locations(self) -> list[ToolCallLocation]:
         return [self.tool_location(self.path)]
 
 
 class Remove(Tool, Input):
-    """Remove one file or directory path."""
+    """
+
+    Remove one file or directory path.
+
+    """
 
     KIND = Kinds.DELETE
 

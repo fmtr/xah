@@ -2,27 +2,50 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from functools import cached_property
-from typing import Any, ClassVar
+from typing import TYPE_CHECKING, Any, ClassVar, TypeVar
 
 from acp.schema import ToolCallStatus
 from cached_classproperty import cached_classproperty
 from corio import Path, strings
-from corio.function import cp
+from corio.function import ccp, cp
 from corio.iterator import ilist
 from corio.strings import get_docstring
+from corio.tools import Empty
 from pydantic_acp.projection import ToolProjection
 
+from xah.class_collections import classes
 from xah.options import base as options
+
+if TYPE_CHECKING:
+    from pydantic_acp import AdapterModel
+
+    from xah.commands.base import Command
+    from xah.toolsets.base.tool import Tool, ToolState
+
+
+DepsT = TypeVar("DepsT", contravariant=True)
+"""Agent dependency type a toolset is bound to, mirroring pydantic-ai's own parameter."""
 
 
 @dataclass(kw_only=True)
 class ToolsetInfo:
+    """
+
+    Agent-facing summary of a toolset and the tools it exposes.
+
+    """
+
     name: str
     desc: str | None
     tools: list[str]
 
     @property
     def instruction(self) -> str:
+        """
+
+        Render the toolset block shown in the agent's available-toolsets list.
+
+        """
         details = [f"Toolset ID: **{self.name}**", self.desc or ""]
         if self.tools:
             tool_names = strings.trim(*(f"- `{tool}`" for tool in self.tools))
@@ -31,9 +54,13 @@ class ToolsetInfo:
 
 
 class ToolsetBase:
-    """Shared manager-facing contract for regular and MCP toolsets."""
+    """
 
-    Command: ClassVar = None
+    Shared manager-facing contract for regular and MCP toolsets.
+
+    """
+
+    Command: ClassVar[type[Command] | None] = None
     ID: ClassVar[str | None] = None
     DESCRIPTION: ClassVar[str | None] = None
     activated: bool = False
@@ -41,7 +68,7 @@ class ToolsetBase:
     POLICY: ClassVar[str] = options.Policies.AUTO
     SUPPORTS_REQUESTABLE: ClassVar[bool] = True
 
-    async def close_session(self):
+    async def close_session(self) -> None:
         """
 
         Release resources retained across prompts when the ACP session ends.
@@ -63,9 +90,85 @@ class ToolsetBase:
             if description := get_docstring(base):
                 return description
 
+    @classes
+    def Tools(cls) -> ilist[type[Tool]]:
+        return []
+
+    @ccp
+    def prefix(cls) -> str:
+        return f"{cls.name}-"
+
     @classmethod
-    def get_tool(cls, name: str, default: Any = None) -> Any:
-        return default
+    def get_name(cls, tool_class: type[Tool]) -> str:
+        """
+
+        Return the registered, prefixed name of one of this toolset's tools.
+
+        """
+        return f"{cls.prefix}{tool_class.suffix}"
+
+    @classmethod
+    def get_suffix(cls, name: str) -> str:
+        """
+
+        Strip this toolset's prefix from a registered tool name.
+
+        """
+        return name.removeprefix(cls.prefix)
+
+    @classmethod
+    def get_tool(cls, name: str, default: Any = Empty) -> Any:
+        """
+
+        Resolve a tool class from its registered or bare name.
+
+        Raises KeyError when the name is unknown and no default is given.
+
+        """
+        if name.startswith(cls.prefix):
+            suffix = cls.get_suffix(name)
+        elif "-" in name:
+            if default is Empty:
+                raise KeyError(name)
+            return default
+        else:
+            suffix = name
+
+        if default is Empty:
+            return cls.Tools.suffix[suffix]
+        return cls.Tools.suffix.get(suffix, default)
+
+    @cp
+    def states(self) -> dict[tuple[type[Tool], type[Tool]], ToolState]:
+        """
+
+        Build the per-tool-class state shared by every instance of a tool.
+
+        """
+        state_classes = []
+        for tool_class in self.Tools:
+            state_classes.append(((tool_class, tool_class), tool_class))
+            state_classes.extend(
+                ((tool_class, validator_class), validator_class)
+                for validator_class in tool_class.Validators
+            )
+
+        return {
+            state_key: state_class.State()
+            for state_key, state_class in state_classes
+        }
+
+    def state_for(
+        self,
+        owner_class: type[Tool],
+        state_class: type[Tool],
+    ) -> ToolState:
+        """
+
+        Return the state shared by a tool or validator class within one owner.
+
+        """
+        return self.states[(owner_class, state_class)]
 
     @classmethod
     def project_start(
@@ -119,11 +222,11 @@ class ToolsetBase:
 
         return self.options.cls[options.Policy].value == options.Policies.REQUESTABLE
 
-    def on_models_changed(self, models):
+    def on_models_changed(self, models: ilist) -> None:
         for option in self.options:
             option.on_models_changed(models)
 
-    def on_model_selected(self, model):
+    def on_model_selected(self, model: AdapterModel) -> None:
         for option in self.options:
             option.on_model_selected(model)
 

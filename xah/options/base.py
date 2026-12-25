@@ -1,14 +1,29 @@
+from __future__ import annotations
+
 from enum import auto
-from typing import Any, ClassVar
+from typing import TYPE_CHECKING, Any, ClassVar, Self
 
 from acp.schema import SessionConfigOptionSelect, SessionConfigSelectOption
 from corio.enums import MapEnum
+
 from xah.obs import logger
+
+if TYPE_CHECKING:
+    from corio.iterator import ilist
+    from pydantic_acp import AdapterModel
+
+    from xah.harness.deps import HarnessAgentDeps
 
 
 class Policies(MapEnum):
+    """
+
+    Access levels that decide whether a tool is available and needs approval.
+
+    """
+
     @staticmethod
-    def _generate_next_value_(name, start, count, last_values):
+    def _generate_next_value_(name: str, start: int, count: int, last_values: list[Any]) -> str:
         return name.lower()
 
     DISABLED = auto(), "The tool is unavailable."
@@ -19,6 +34,12 @@ class Policies(MapEnum):
 
 
 class Select(SessionConfigOptionSelect):
+    """
+
+    A session configuration option the user picks from a list of values.
+
+    """
+
     VISIBLE: ClassVar[bool] = True
 
     @property
@@ -28,7 +49,12 @@ class Select(SessionConfigOptionSelect):
     def supports(self, value: str) -> bool:
         return any(choice.value == value for choice in self.options)
 
-    def set_value(self, value: str, deps) -> bool:
+    def set_value(self, value: str, deps: HarnessAgentDeps) -> bool:
+        """
+
+        Apply the value when it is one of this option's choices.
+
+        """
         if not self.supports(value):
             logger.warning(f'Skipping unsupported value for {self.id}: {value}')
             return False
@@ -36,24 +62,24 @@ class Select(SessionConfigOptionSelect):
         self.notify(deps)
         return True
 
-    def notify(self, deps) -> None:
+    def notify(self, deps: HarnessAgentDeps) -> None:
         """
 
         Announce the current value to the model.
 
         """
 
-    def after_compress(self, deps) -> None:
+    def after_compress(self, deps: HarnessAgentDeps) -> None:
         """
 
         Restore what compaction dropped from the model's context.
 
         """
 
-    def on_models_changed(self, models):
+    def on_models_changed(self, models: ilist[AdapterModel]) -> None:
         pass
 
-    def on_model_selected(self, model):
+    def on_model_selected(self, model: AdapterModel) -> None:
         pass
 
     @property
@@ -80,7 +106,7 @@ class Select(SessionConfigOptionSelect):
         value: str,
         description: str | None,
         **fields: Any,
-    ):
+    ) -> Self:
         name = cls.get_name(name)
         choices = []
         for item in values:
@@ -106,6 +132,12 @@ class Select(SessionConfigOptionSelect):
 
 
 class Policy(Select):
+    """
+
+    A select option holding one of the tool access policies.
+
+    """
+
     Policies: ClassVar[type[Policies]] = Policies
     VALUES: ClassVar[list[Policies]] = list(Policies)
 
@@ -114,8 +146,8 @@ class Policy(Select):
         cls,
         name: str,
         value: str = Policies.APPROVAL,
-        description: str | None = "Tool access policy.",
-    ):
+        description: str | None = 'Tool access policy.',
+    ) -> Self:
         return cls.from_values(
             name=name,
             values=cls.VALUES,

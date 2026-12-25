@@ -1,14 +1,21 @@
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
+
 from pydantic import Field
 from qdrant_client.http import models
 
-from xah.class_collections import classes
 from corio import strings
+from corio.db.search.document import Document
+from xah.class_collections import classes
 from xah.toolsets.base.output import Output
 from xah.toolsets.base.input import Input as InputBase
 from xah.toolsets.base.tool import Kinds, Tool
-from corio.db.search.document import Document
 from xah.toolsets.kb.db import WebPage
 from xah.toolsets.kb.validators import CollectionValidator
+
+if TYPE_CHECKING:
+    from xah.toolsets.base.projection.base import ProjectionContent
 
 
 class DocumentChunksOutput(Output):
@@ -21,7 +28,7 @@ class DocumentChunksOutput(Output):
         return self.model_dump(mode="json")["chunks"]
 
     @property
-    def content(self):
+    def content(self) -> list[ProjectionContent]:
         if not self.chunks:
             return [self.content_block(self.agent)]
         return super().content
@@ -37,13 +44,17 @@ class Input(InputBase):
     )
 
     @property
-    def title(self):
+    def title(self) -> str:
         chunk_count = strings.suffix_plural(len(self.chunks), "chunk")
         return f"Getting {chunk_count} from knowledge `{self.collection_id}` for `{self.document_id}`"
 
 
 class Get(Tool, Input):
-    """Used to page through documents of interest found by search."""
+    """
+
+    Used to page through documents of interest found by search.
+
+    """
 
     KIND = Kinds.READ
 

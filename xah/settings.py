@@ -1,7 +1,8 @@
 import shutil
 from functools import cached_property
+from typing import Any, ClassVar, Self
+
 from pydantic_acp import host
-from typing import ClassVar, Self
 
 from acpremote import TransportOptions
 from cached_classproperty import cached_classproperty
@@ -23,6 +24,12 @@ DEFAULT_VENV = Path('.venv')
 
 
 class PathAgent(dm.Base):
+    """
+
+    Where one agent keeps its home, session, instruction and skill files.
+
+    """
+
     paths: ClassVar[PackagePaths] = paths
     home: Path|None = None
     venv: Path = DEFAULT_VENV
@@ -32,7 +39,7 @@ class PathAgent(dm.Base):
     agents: Path | None = None
     secrets: list[str] = ["**/.env"]
 
-    def model_post_init(self, __context):
+    def model_post_init(self, __context: Any) -> None:
         self.home = (self.home or Path(f"~/.{self.paths.name}")).expanduser()
         if not self.home.exists():
             logger.warning(f"Creating missing agent home directory: {self.home}")
@@ -51,7 +58,7 @@ class PathAgent(dm.Base):
 class Acp(sets.SubCommand):
     url: str
 
-    async def run(self):
+    async def run(self) -> None:
         from xah.server.acp.proxy import Proxy
         from acp import run_agent
 
@@ -74,7 +81,11 @@ class OpenAI(dm.Base):
 
 
 class ChatGPT(dm.Base):
-    """ChatGPT authentication settings; relative credential paths use the agent home."""
+    """
+
+    ChatGPT authentication settings; relative credential paths use the agent home.
+
+    """
 
     callback_port: int | None = None
     callback_timeout: int = 300
@@ -105,12 +116,12 @@ class Settings(sets.Base, cli_parse_args=True):
 
     @field_validator('profiles', mode='before')
     @classmethod
-    def load_profiles(cls, profiles):
+    def load_profiles(cls, profiles: Any) -> Any:
         if isinstance(profiles, dict):
             return [Profile(name=name, options=options) for name, options in profiles.items()]
         return profiles
 
-    def model_post_init(self, __context):
+    def model_post_init(self, __context: Any) -> None:
         self.port = self.port or self.paths.metadata.port + 8000 + (int(paths.is_dev) * 1000)
 
     @cached_classproperty

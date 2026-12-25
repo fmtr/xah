@@ -8,7 +8,7 @@ class Input(AgentInput):
     option_id: str | None = None
 
     @property
-    def title(self):
+    def title(self) -> str:
         return f'Answer permission #{self.request_id} for agent `{self.id}`'
 
 

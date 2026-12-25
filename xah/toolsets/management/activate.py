@@ -2,7 +2,7 @@ from pydantic import Field
 
 from corio import strings
 from corio.function import cp
-from corio.iterator import IterDiffer, ilist
+from corio.iterator import IterDiffer, fdict, ilist
 from xah.class_collections import classes
 from xah.options.base import Policy
 from xah.toolsets.base.input import Input as InputBase
@@ -82,7 +82,11 @@ class ActivationOutput(Output):
 
 
 class Activate(Tool, Input):
-    """Activate toolsets by ID."""
+    """
+
+    Activate toolsets by ID.
+
+    """
 
     KIND = Kinds.SWITCH_MODE
 
@@ -91,7 +95,7 @@ class Activate(Tool, Input):
         return [RejectAlreadyActive, ApproveRequestables]
 
     @cp
-    def permitted(self):
+    def permitted(self) -> fdict[str, ToolsetBase]:
         return self.ctx.deps.toolsets.permitted.name
 
     @cp
@@ -126,7 +130,7 @@ class Activate(Tool, Input):
 
 
 class RejectAlreadyActive(Activate):
-    async def validate(self):
+    async def validate(self) -> None:
         if not self.duplicates:
             return
 
@@ -156,7 +160,7 @@ class ApproveRequestables(Activate):
             toolset for toolset in self.requesteds if toolset.is_requestable
         )
 
-    async def validate(self):
+    async def validate(self) -> None:
         if not self.requestables:
             return
 
@@ -175,7 +179,7 @@ class ApproveRequestables(Activate):
         self.validation.approval = True
         self.validation.messages.approval.append(msg)
 
-    async def after_approval(self):
+    async def after_approval(self) -> None:
         for toolset in self.requestables:
             toolset.options.cls[Policy].current_value = Policy.Policies.AUTO
         await self.ctx.deps.update_config()

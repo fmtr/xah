@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any, Sequence
+from typing import TYPE_CHECKING, Sequence
 
 from corio.function import cp
 from corio.iterator import ilist
@@ -12,10 +12,19 @@ from xah.toolsets.base.common import ToolsetBase
 from xah.toolsets.base.mcp import ToolsetMCP
 from xah.toolsets.base.toolset import Toolset
 
+if TYPE_CHECKING:
+    from xah.harness.deps import HarnessAgentDeps
+
 
 @dataclass
 class ToolsetsManagerAgent:
-    parent: Any
+    """
+
+    Instantiate and select the toolsets available to one agent.
+
+    """
+
+    parent: HarnessAgentDeps
 
     @cp
     def classes(self) -> Sequence[type[ToolsetBase]]:
@@ -23,6 +32,11 @@ class ToolsetsManagerAgent:
 
     @cp
     def all(self) -> ilist[ToolsetBase]:
+        """
+
+        Build every declared toolset, activating only the management set by default.
+
+        """
         has_management = any(cls.IS_MANAGEMENT for cls in self.classes)
         toolsets = []
         for toolset_class in self.classes:
@@ -47,6 +61,11 @@ class ToolsetsManagerAgent:
 
     @property
     def is_managed(self) -> bool:
+        """
+
+        Report whether a management toolset controls the other toolsets.
+
+        """
         return any(toolset.IS_MANAGEMENT for toolset in self.permitted)
 
     @property
@@ -55,6 +74,11 @@ class ToolsetsManagerAgent:
 
     @property
     def permitted(self) -> ilist[ToolsetBase]:
+        """
+
+        Toolsets whose policy is not disabled.
+
+        """
         from xah.options.base import Policy
 
         return ilist(
@@ -65,6 +89,11 @@ class ToolsetsManagerAgent:
 
     @property
     def agent(self) -> ilist[ToolsetBase]:
+        """
+
+        Toolsets actually registered on the agent for the current policy state.
+
+        """
         permitted = self.permitted
         if not self.is_managed:
             return permitted
@@ -79,6 +108,11 @@ class ToolsetsManagerAgent:
         tool_name: str,
         default: Toolset | None | type[Empty] = Empty,
     ) -> Toolset | None:
+        """
+
+        Find the toolset that exposes a registered tool name.
+
+        """
         for toolset in self.regular_agent:
             if tool_name in toolset.tools:
                 return toolset
@@ -93,8 +127,14 @@ class ToolsetsManagerAgent:
 
 @dataclass
 class ToolsetsManager(ToolsetsManagerAgent):
+    """
+
+    Toolset manager for a harness that routes calls through approval wrappers.
+
+    """
+
     @property
-    def wrapped(self) -> ilist:
+    def wrapped(self) -> ilist[Toolset]:
         return ilist(toolset.wrapper for toolset in self.regular_agent)
 
     @property

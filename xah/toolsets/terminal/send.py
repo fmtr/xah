@@ -1,5 +1,8 @@
+from __future__ import annotations
+
 import asyncio
 import time
+from typing import TYPE_CHECKING
 
 from pydantic import Field
 
@@ -11,6 +14,9 @@ from xah.toolsets.base.input import Input as InputBase
 from xah.toolsets.base.tool import ValidationAbort
 from xah.toolsets.terminal.base import ExistingTerminal, TerminalManagementTool, TerminalOutput
 from xah.toolsets.terminal.terminal import TerminalInput, TerminalStatus
+
+if TYPE_CHECKING:
+    from xah.toolsets.base.projection.base import ProjectionContent
 
 
 class SendOutput(TerminalOutput):
@@ -42,7 +48,7 @@ class Input(InputBase):
         return f"Sending input `{preview}` to terminal `{self.terminal_id}`"
 
     @property
-    def content(self):
+    def content(self) -> list[ProjectionContent]:
         text = self.text
         if self.newline:
             text += "\n"
@@ -126,7 +132,7 @@ class Send(Input, SendBase):
 
 
 class RunningTerminal(ExistingTerminal):
-    async def validate(self):
+    async def validate(self) -> None:
         await super().validate()
         if self.terminal.status != TerminalStatus.RUNNING:
             raise ValidationAbort("Input can only be sent to a running terminal.")

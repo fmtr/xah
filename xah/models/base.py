@@ -1,16 +1,27 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import ClassVar
+from typing import TYPE_CHECKING, ClassVar
 
 from pydantic_acp import AdapterModel
 from pydantic_ai.models import Model
 
 from xah.settings import Settings
 
+if TYPE_CHECKING:
+    from xah.commands.providers import ProviderCommand
+    from xah.harness.deps import HarnessDeps
+    from xah.options.thinking import ThinkingEffort
+
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class CatalogueModel(AdapterModel):
+    """
+
+    A model offered in the picker together with its compaction threshold.
+
+    """
+
     CONTEXT_COMPACTION_THRESHOLD: float = 0.8
 
     @classmethod
@@ -20,7 +31,13 @@ class CatalogueModel(AdapterModel):
 
 @dataclass
 class Provider:
-    Command: ClassVar = None
+    """
+
+    One model provider, its settings and the catalogue it supplies.
+
+    """
+
+    Command: ClassVar[type[ProviderCommand] | None] = None
     settings: Settings
     name: ClassVar[str]
     seeds: ClassVar[tuple[str, ...]] = ()
@@ -29,10 +46,10 @@ class Provider:
     def is_available(self) -> bool:
         return True
 
-    def thinking_option(self, name):
+    def thinking_option(self, name: str) -> ThinkingEffort | None:
         return None
 
-    async def startup(self, deps):
+    async def startup(self, deps: HarnessDeps) -> None:
         pass
 
     def build(self, name: str) -> CatalogueModel:

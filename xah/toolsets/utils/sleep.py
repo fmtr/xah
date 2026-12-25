@@ -10,7 +10,7 @@ class Input(InputBase):
     seconds: float = Field(default=10, ge=0, description="Number of seconds to wait.")
 
     @property
-    def title(self):
+    def title(self) -> str:
         duration = humanize.precisedelta(self.seconds, format="%0.1f")
         return f"Sleeping for {duration}"
 

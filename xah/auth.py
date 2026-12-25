@@ -1,24 +1,35 @@
 import asyncio
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from functools import cached_property
+from typing import TYPE_CHECKING
 from uuid import uuid4
 
 from acp import schema
 from pydantic_acp import AcpSessionContext
 
+if TYPE_CHECKING:
+    from xah.harness.deps import HarnessDeps
+
 
 @dataclass
 class AuthCard:
+    """
+
+    A tool-call card that reports one provider sign-in to the client.
+
+    """
+
     session: AcpSessionContext
     name: str
     id: str = field(default_factory=lambda: uuid4().hex)
 
-    async def open(self):
+    async def open(self) -> None:
         update = schema.ToolCallStart(session_update='tool_call', tool_call_id=self.id,
                                       title=f'{self.name}: checking sign-in', status='in_progress', kind='other')
         await self.session.emit_update(update)
 
-    async def update(self, status, message, *, transient=False):
+    async def update(self, status: str, message: str, *, transient: bool = False) -> None:
         text = schema.TextContentBlock(type='text', text=message)
         content = schema.ContentToolCallContent(type='content', content=text)
         update = schema.ToolCallProgress(session_update='tool_call_update', tool_call_id=self.id,
@@ -31,27 +42,39 @@ class AuthCard:
 
 
 class AuthTarget:
-    async def on_connected(self, deps):
+    """
+
+    The sign-in state of one model provider.
+
+    """
+
+    async def on_connected(self, deps: HarnessDeps) -> str:
         return 'Connected.'
 
     async def connected(self) -> bool:
         raise NotImplementedError
 
-    async def login(self, show_url):
+    async def login(self, show_url: Callable[[str], None]) -> None:
         raise NotImplementedError
 
     @cached_property
-    def auth_flow(self):
+    def auth_flow(self) -> AuthFlow:
         return AuthFlow(self)
 
 
 class AuthFlow:
-    def __init__(self, target):
-        self.target = target
-        self.task = None
-        self.failure = None
+    """
 
-    async def status(self):
+    Run one provider sign-in and report its progress through a card.
+
+    """
+
+    def __init__(self, target: AuthTarget) -> None:
+        self.target = target
+        self.task: asyncio.Task | None = None
+        self.failure: str | None = None
+
+    async def status(self) -> str:
         if self.task and not self.task.done():
             return 'Login pending.'
         if self.failure:
@@ -60,14 +83,14 @@ class AuthFlow:
             return 'Connected.'
         return 'Not connected.'
 
-    async def start(self, card, deps):
+    async def start(self, card: AuthCard, deps: HarnessDeps) -> str | None:
         if self.task and not self.task.done():
             return 'Sign-in is already in progress. See the open sign-in card.'
         self.failure = None
         self.task = asyncio.create_task(self.run(card, deps))
         return None
 
-    async def run(self, card, deps):
+    async def run(self, card: AuthCard, deps: HarnessDeps) -> None:
         await card.open()
         stage = 'Sign-in failed'
         try:
@@ -80,7 +103,7 @@ class AuthFlow:
             return
         await card.update('completed', message)
 
-    async def sign_in(self, card):
+    async def sign_in(self, card: AuthCard) -> None:
         link = asyncio.get_running_loop().create_future()
         login = asyncio.create_task(self.target.login(link.set_result))
         try:

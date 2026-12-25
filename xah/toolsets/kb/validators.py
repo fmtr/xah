@@ -1,10 +1,16 @@
 from xah.toolsets.base.tool import Tool
+
+
 class CollectionValidator(Tool):
-    """Validate collection access shared by knowledgebase read tools."""
+    """
+
+    Validate collection access shared by knowledgebase read tools.
+
+    """
 
     collection_id: str
 
-    async def validate(self):
+    async def validate(self) -> None:
         collection = self.toolset.collection_for(self.collection_id)
         if collection.APPROVAL:
             self.validation.approval = True

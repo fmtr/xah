@@ -1,3 +1,7 @@
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
+
 from pydantic import Field
 from qdrant_client.http import models
 
@@ -11,6 +15,9 @@ from xah.toolsets.base.tool import Kinds, Tool
 from xah.toolsets.kb.db import WebPage
 from xah.toolsets.kb.validators import CollectionValidator
 
+if TYPE_CHECKING:
+    from xah.toolsets.base.projection.base import ProjectionContent
+
 
 class DocumentHitsOutput(Output):
     hits: list[Document]
@@ -22,7 +29,7 @@ class DocumentHitsOutput(Output):
         return self.model_dump(mode="json")["hits"]
 
     @property
-    def content(self):
+    def content(self) -> list[ProjectionContent]:
         if not self.hits:
             return [self.content_block(self.agent)]
         return super().content
@@ -39,13 +46,17 @@ class Input(InputBase):
     collection_id: str = Field(description="Collection ID to search.")
 
     @property
-    def title(self):
+    def title(self) -> str:
         query = self.preview(self.query, limit=20)
         return f"Searching knowledge `{self.collection_id}` for `{query}`"
 
 
 class Query(Tool, Input):
-    """Run a text query against a knowledgebase document type."""
+    """
+
+    Run a text query against a knowledgebase document type.
+
+    """
 
     KIND = Kinds.SEARCH
 

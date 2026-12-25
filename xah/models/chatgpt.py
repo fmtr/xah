@@ -1,5 +1,9 @@
+from __future__ import annotations
+
 import asyncio
+from collections.abc import Callable
 from functools import cached_property
+from typing import TYPE_CHECKING, Any
 
 import chatgpt_auth
 import httpx
@@ -10,23 +14,39 @@ from xah.auth import AuthTarget
 from xah.commands.providers import Auth, ProviderCommand
 from xah.models.openai import OpenAICompatible
 
+if TYPE_CHECKING:
+    from corio import Path
+
+    from xah.harness.deps import HarnessDeps
+    from xah.options.thinking import ThinkingEffort
+
 
 class ChatGPTCommand(ProviderCommand):
-    """Manage ChatGPT authentication and models."""
+    """
+
+    Manage ChatGPT authentication and models.
+
+    """
 
     NAME = 'chatgpt'
     auth: CliSubCommand[Auth]
 
 
 class ChatGPTAuth(AuthTarget):
-    def __init__(self, provider):
+    """
+
+    The sign-in state of one ChatGPT account.
+
+    """
+
+    def __init__(self, provider: ChatGPT) -> None:
         self.provider = provider
 
-    async def connected(self):
+    async def connected(self) -> bool:
         status = await asyncio.to_thread(chatgpt_auth.status, path=self.provider.credentials_path)
         return status.connected
 
-    async def login(self, show_url):
+    async def login(self, show_url: Callable[[str], None]) -> None:
         try:
             await self.provider.access_token()
             return
@@ -45,45 +65,51 @@ class ChatGPTAuth(AuthTarget):
             **self.provider.login_options,
         )
 
-    async def on_connected(self, deps):
+    async def on_connected(self, deps: HarnessDeps) -> str:
         count = await deps.refresh_models(self.provider)
         return f'Connected. {count} ChatGPT models available in the picker.'
 
 
 class ChatGPT(OpenAICompatible):
+    """
+
+    The ChatGPT subscription provider, signed in through chatgpt.com.
+
+    """
+
     Command = ChatGPTCommand
     name = 'chatgpt'
     seeds = ()
     model_settings = ModelSettings(openai_store=False, openai_reasoning_summary='detailed')
 
     @cached_property
-    def login_options(self):
+    def login_options(self) -> dict[str, int]:
         return {
             'port': self.settings.providers.chatgpt.callback_port or 0,
             'timeout': self.settings.providers.chatgpt.callback_timeout,
         }
 
     @cached_property
-    def Auth(self):
+    def Auth(self) -> ChatGPTAuth:
         return ChatGPTAuth(self)
 
     @cached_property
-    def credentials_path(self):
+    def credentials_path(self) -> Path:
         return self.settings.path.home / self.settings.providers.chatgpt.credentials_path
 
-    async def access_token(self):
+    async def access_token(self) -> str:
         credentials = await asyncio.to_thread(chatgpt_auth.Credentials.load, path=self.credentials_path)
         return await asyncio.to_thread(credentials.get_access_token)
 
     @cached_property
-    def client_options(self):
+    def client_options(self) -> dict[str, Any]:
         return {'api_key': self.access_token}
 
-    async def startup(self, deps):
+    async def startup(self, deps: HarnessDeps) -> None:
         if await self.Auth.connected():
             await deps.refresh_models(self)
 
-    async def discover(self):
+    async def discover(self) -> list[str]:
         token = await self.access_token()
         async with httpx.AsyncClient() as client:
             response = await client.get('https://api.openai.com/v1/models', headers={'Authorization': f'Bearer {token}'})
@@ -91,13 +117,13 @@ class ChatGPT(OpenAICompatible):
         return self.read_catalogue(response.json())
 
     @cached_property
-    def thinking_options(self):
+    def thinking_options(self) -> dict[str, ThinkingEffort]:
         return {}
 
-    def thinking_option(self, name):
+    def thinking_option(self, name: str) -> ThinkingEffort | None:
         return self.thinking_options.get(name)
 
-    def read_catalogue(self, payload):
+    def read_catalogue(self, payload: dict[str, Any]) -> list[str]:
         from xah.options.thinking import ThinkingEffort
 
         options = {}

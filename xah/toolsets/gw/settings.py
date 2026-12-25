@@ -18,7 +18,11 @@ class GmailScope(StrEnum):
 
 
 class GoogleWorkspace(dm.Base):
-    """OAuth settings for Google Workspace MCP servers."""
+    """
+
+    OAuth settings for Google Workspace MCP servers.
+
+    """
 
     client_id: SecretStr | None = None
     client_secret: SecretStr | None = None

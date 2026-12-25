@@ -1,6 +1,5 @@
 from functools import cached_property
 
-from cached_classproperty import cached_classproperty
 from corio.db.search.client import Client
 from corio.db.search.document import Document
 from corio.function import cp
@@ -15,7 +14,11 @@ from xah.toolsets.kb.query import Query
 
 
 class Knowledgebase(Toolset):
-    """Search and retrieve web pages and fixed collections."""
+    """
+
+    Search and retrieve web pages and fixed collections.
+
+    """
 
     @classes
     def Tools(cls):

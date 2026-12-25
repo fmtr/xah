@@ -5,7 +5,11 @@ from xah.toolsets.trello.api import Api
 
 
 class Trello(Toolset):
-    """Interact with the configured Trello API."""
+    """
+
+    Interact with the configured Trello API.
+
+    """
 
     @classes
     def Tools(cls):

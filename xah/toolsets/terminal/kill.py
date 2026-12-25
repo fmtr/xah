@@ -12,13 +12,16 @@ class Input(InputBase):
     terminal_id: str = Field(description="Identifier of the background terminal.")
 
     @property
-    def title(self):
+    def title(self) -> str:
         return f"Stopping terminal `{self.terminal_id}`"
 
 
-
 class Kill(Input, TerminalManagementTool):
-    """Kill a background terminal process."""
+    """
+
+    Kill a background terminal process.
+
+    """
 
     @ccp
     def Output(cls) -> type[KillOutput]:

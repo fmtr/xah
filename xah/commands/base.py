@@ -4,7 +4,7 @@ import shlex
 from collections.abc import Sequence
 from contextlib import redirect_stderr, redirect_stdout
 from io import StringIO
-from typing import ClassVar
+from typing import TYPE_CHECKING, Any, ClassVar
 
 from acp.schema import AvailableCommand
 from pydantic import PrivateAttr, ValidationError
@@ -24,6 +24,12 @@ from corio.logs import logger
 from corio.strings import get_docstring
 from xah.harness.deps import HarnessDeps
 
+if TYPE_CHECKING:
+    from pydantic_acp.session.state import AcpSessionContext
+
+    from xah.models.base import Provider
+    from xah.server.acp.server import SessionAgentSource
+
 
 class Command(sets.BaseCLI, cli_implicit_flags=True):
     _request: SlashCommandRequest = PrivateAttr(default=None)
@@ -34,8 +40,8 @@ class Command(sets.BaseCLI, cli_implicit_flags=True):
         *,
         request: SlashCommandRequest | None = None,
         deps: HarnessDeps | None = None,
-        **data,
-    ):
+        **data: Any,
+    ) -> None:
         if request is not None:
             cli_args = shlex.split(request.argument or "")
             super().__init__(
@@ -102,10 +108,10 @@ class Command(sets.BaseCLI, cli_implicit_flags=True):
     _component = PrivateAttr(default=None)
 
     @property
-    def component(self):
+    def component(self) -> Provider | None:
         return self._component
 
-    async def run_subs(self):
+    async def run_subs(self) -> sets.SubcommandResult:
         child = get_subcommand(self, is_required=False)
         if child is not None:
             child._deps = self.deps
@@ -113,17 +119,26 @@ class Command(sets.BaseCLI, cli_implicit_flags=True):
             child._component = self.component
         return await super().run_subs()
 
-    def exit(self, result):
+    def exit(self, result: Any) -> Any:
         return result
 
 
-
 class CommandsProvider:
-    def __init__(self, agent_source, command_types: Sequence[type[Command]]):
+    """
+
+    Expose the harness's slash commands to the ACP adapter.
+
+    """
+
+    def __init__(
+        self, agent_source: SessionAgentSource, command_types: Sequence[type[Command]]
+    ) -> None:
         self.agent_source = agent_source
         self.Commands = ilist(command_types)
 
-    async def available_commands(self, session, agent):
+    async def available_commands(
+        self, session: AcpSessionContext, agent: Any
+    ) -> list[AvailableCommand]:
         del session, agent
         return [command_type.available_command for command_type in self.Commands]
 

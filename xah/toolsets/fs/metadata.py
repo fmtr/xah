@@ -1,9 +1,11 @@
+from __future__ import annotations
+
 import grp
 import pwd
 from datetime import datetime, timezone
 from enum import StrEnum, auto
 from stat import filemode
-from typing import Annotated
+from typing import TYPE_CHECKING, Annotated
 
 from pydantic import Field
 
@@ -12,6 +14,11 @@ from xah.toolsets.base.input import Input as InputBase
 from xah.toolsets.base.output import Output
 from xah.toolsets.base.tool import Kinds, Tool
 from xah.toolsets.fs.permissions import Permissions
+
+if TYPE_CHECKING:
+    from acp.schema import ToolCallLocation
+
+    from xah.toolsets.base.projection.base import ProjectionContent
 
 
 class FileType(StrEnum):
@@ -43,7 +50,7 @@ class MetadataOutput(Output):
         """)
 
     @property
-    def content(self):
+    def content(self) -> list[ProjectionContent]:
         return [self.content_block(self.agent)]
 
 
@@ -53,16 +60,20 @@ class Input(InputBase):
     )
 
     @property
-    def title(self):
+    def title(self) -> str:
         return f"Reading filesystem metadata for `{self.path.name}`"
 
     @property
-    def locations(self):
+    def locations(self) -> list[ToolCallLocation]:
         return [self.tool_location(self.path)]
 
 
 class Metadata(Tool, Input):
-    """Get metadata for a file or directory."""
+    """
+
+    Get metadata for a file or directory.
+
+    """
 
     KIND = Kinds.READ
 

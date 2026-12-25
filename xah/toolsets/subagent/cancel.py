@@ -3,7 +3,7 @@ from xah.toolsets.subagent.base import AgentInput, Managed, Summary
 
 class Input(AgentInput):
     @property
-    def title(self):
+    def title(self) -> str:
         return f'Cancel turn for agent `{self.id}`'
 
 

@@ -10,7 +10,11 @@ class ResearchHistory(dm.Base):
 
 
 class ApprovalMixin(dm.Base):
-    """Metadata shared by fixed collections that may require approval."""
+    """
+
+    Metadata shared by fixed collections that may require approval.
+
+    """
 
     APPROVAL: ClassVar[bool] = False
 

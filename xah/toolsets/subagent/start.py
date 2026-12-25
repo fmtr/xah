@@ -1,4 +1,6 @@
-from typing import Annotated
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, Annotated
 
 from corio import Path
 
@@ -6,6 +8,9 @@ from xah.options.base import Policy
 from xah.toolsets.base.input import Input as InputBase
 from xah.toolsets.fs.permissions import Permissions
 from xah.toolsets.subagent.base import SubagentTool, Summary, Wait
+
+if TYPE_CHECKING:
+    from xah.toolsets.base.projection.base import ProjectionContent
 
 
 class Input(InputBase):
@@ -15,13 +20,13 @@ class Input(InputBase):
     wait: Wait = 5
 
     @property
-    def title(self):
+    def title(self) -> str:
         if self.prompt is None:
             return 'Start idle subagent'
         return f'Start subagent · {self.preview(self.prompt, limit=48)}'
 
     @property
-    def content(self):
+    def content(self) -> list[ProjectionContent] | None:
         if self.prompt:
             return [self.content_block(self.prompt)]
 

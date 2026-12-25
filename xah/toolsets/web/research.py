@@ -1,7 +1,9 @@
+from __future__ import annotations
+
 from collections.abc import AsyncIterator
 from enum import auto
 from functools import cached_property
-from typing import ClassVar
+from typing import TYPE_CHECKING, ClassVar
 from uuid import uuid4
 
 from corio import Constants, strings
@@ -27,6 +29,11 @@ from xah.toolsets.web.base import WebTool
 from xah.toolsets.web.search import Search
 from xah.toolsets.web.option import ResearchModel
 
+if TYPE_CHECKING:
+    from xah.toolsets.kb.toolset import Knowledgebase
+    from xah.toolsets.base.projection.base import ProjectionContent
+    from xah.toolsets.subagent.base import Summary
+
 
 class ResearchOutput(Output):
     MSG_HTTPS: ClassVar[str] = "Each URL must start with https://"
@@ -44,7 +51,7 @@ class ResearchOutput(Output):
         return f"{self.request.input.title} {Constants.ARROW_RIGHT} {self.inline_code(str(self.status))} {Constants.ARROW_RIGHT} {source_count}"
 
     @property
-    def content(self):
+    def content(self) -> list[ProjectionContent]:
         content = [self.content_block(self.desc)]
         if self.answer:
             content.append(self.content_block(self.answer))
@@ -75,7 +82,11 @@ class Depth(MapEnum):
 
 
 class HarnessResearch(Harness):
-    """Select relevant web pages for a research request."""
+    """
+
+    Select relevant web pages for a research request.
+
+    """
 
     instructions = strings.trim(f"""        
         ## Process
@@ -148,7 +159,7 @@ class HarnessResearch(Harness):
     """)
 
     @cached_property
-    def output(self):
+    def output(self) -> type[ResearchOutput]:
         return ResearchOutput
 
     @classes
@@ -176,11 +187,11 @@ class Input(InputBase):
     prompt: str = Field(description="Research request, including detailed instructions for what to investigate.")
 
     @property
-    def title(self):
+    def title(self) -> str:
         return f"Research **{self.depth.name}** `{self.preview(self.prompt, limit=20)}`"
 
     @property
-    def content(self):
+    def content(self) -> list[ProjectionContent]:
         text = strings.trim(f"Depth: {self.depth}", self.prompt)
         return [self.content_block(text)]
 
@@ -201,7 +212,7 @@ class Research(SubagentTool, WebTool, Input):
         return get_hash_readable(str(uuid4()), length=4)
 
     @cached_property
-    def knowledgebase(self):
+    def knowledgebase(self) -> Knowledgebase:
         from xah.toolsets.kb.toolset import Knowledgebase
 
         return self.ctx.deps.toolsets.all.name[Knowledgebase.name]
@@ -230,7 +241,7 @@ class Research(SubagentTool, WebTool, Input):
         return [InstructionPart(content=text)]
 
     @property
-    def model_id(self):
+    def model_id(self) -> str:
         selected = self.toolset.options.cls[ResearchModel].value
         if selected == ResearchModel.DEFAULT:
             return self.ctx.deps.models.current.model_id
@@ -240,7 +251,7 @@ class Research(SubagentTool, WebTool, Input):
     def agent_request(self) -> str:
         return strings.trim(f'# Requested Depth {self.depth}', self.depth.description, self.prompt)
 
-    async def run(self):
+    async def run(self) -> Summary:
         agent = await self.start()
         await agent.configure({'model': self.model_id})
         agent.process_result = self.process_result

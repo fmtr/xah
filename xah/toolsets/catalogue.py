@@ -56,7 +56,7 @@ class LoadEntries(Tool):
     def requested_ids(self) -> list[str]:
         raise NotImplementedError
 
-    async def validate(self):
+    async def validate(self) -> None:
         await super().validate()
         requested = set(self.requested_ids)
         unknown = requested - self.toolset.ids

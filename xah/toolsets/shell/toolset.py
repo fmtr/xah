@@ -8,7 +8,11 @@ from xah.toolsets.shell.option import AdversaryModel
 
 
 class Shell(Toolset):
-    """Shell execution tools."""
+    """
+
+    Shell execution tools.
+
+    """
 
     POLICY = options.Policy.Policies.REQUESTABLE
 

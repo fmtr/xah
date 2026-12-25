@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 import asyncio
 from enum import StrEnum
 from functools import cached_property
@@ -10,6 +12,7 @@ from acp.schema import FileEditToolCallContent, TerminalToolCallContent, ToolCal
 from corio import Constants, Path, env, strings
 from corio.function import ccp, cp
 from corio.hash import get_hash_readable
+from corio.iterator import ilist
 from corio.shell.dsl.expression import Expression
 
 from xah.class_collections import classes
@@ -186,7 +189,11 @@ class TerminalStatuses(Output):
 
 
 class TerminalToolBase(Tool):
-    """Base for tools that address a managed terminal."""
+    """
+
+    Base for tools that address a managed terminal.
+
+    """
 
     KIND = Kinds.OTHER
 
@@ -206,7 +213,7 @@ class TerminalToolBase(Tool):
         )
 
     @cached_property
-    def terminals(self):
+    def terminals(self) -> ilist[Terminal]:
         from xah.toolsets.terminal.toolset import Terminals
 
         return self.ctx.deps.toolsets.all.cls[Terminals].terminals
@@ -218,7 +225,11 @@ class VirtualEnvironmentVariable(StrEnum):
 
 
 class TerminalTool(TerminalToolBase):
-    """Run a DSL subprocess expression as a managed background terminal."""
+    """
+
+    Run a DSL subprocess expression as a managed background terminal.
+
+    """
 
     TERMINAL_CLASS: ClassVar[type[Terminal]] = Terminal
     QUICK_COMPLETION_TIMEOUT: ClassVar[int] = 5
@@ -307,7 +318,11 @@ class ManagementInput(InputBase):
 
 
 class TerminalManagementTool(TerminalToolBase, ManagementInput):
-    """Operate on an existing managed terminal."""
+    """
+
+    Operate on an existing managed terminal.
+
+    """
 
     EVENT: ClassVar[str]
     terminal_id: str = Field(description="Identifier of the background terminal.")
@@ -320,7 +335,7 @@ class TerminalManagementTool(TerminalToolBase, ManagementInput):
 class ExistingTerminal(TerminalManagementTool):
     terminal_id: str | None
 
-    async def validate(self):
+    async def validate(self) -> None:
         if self.terminal_id is None:
             return
 

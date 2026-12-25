@@ -1,4 +1,6 @@
-from typing import Annotated, ClassVar
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, Annotated, ClassVar
 
 from pydantic import Field
 from pydantic_ai import ModelRetry
@@ -12,6 +14,11 @@ from xah.toolsets.base.tool import Kinds
 from xah.toolsets.fs.file import FileTool
 from xah.toolsets.fs.permissions import Permissions
 
+if TYPE_CHECKING:
+    from acp.schema import ToolCallLocation
+
+    from xah.toolsets.base.projection.base import ProjectionContent
+
 
 class ReadLineOutput(Output):
     line_number: int
@@ -22,11 +29,11 @@ class ReadLineOutput(Output):
         return f"{self.line_number}:{self.text}"
 
     @property
-    def content(self):
+    def content(self) -> list[ProjectionContent]:
         return [self.content_block(self.agent)]
 
     @property
-    def locations(self):
+    def locations(self) -> list[ToolCallLocation]:
         return [
             self.tool_location(
                 self.request.input.path,
@@ -56,11 +63,11 @@ class Input(InputBase):
     )
 
     @property
-    def title(self):
+    def title(self) -> str:
         return f"Reading line {self.line_number} from `{self.path.name}`"
 
     @property
-    def locations(self):
+    def locations(self) -> list[ToolCallLocation]:
         return [self.tool_location(self.path, line=self.line_number - 1)]
 
 

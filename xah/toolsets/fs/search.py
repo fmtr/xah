@@ -1,18 +1,26 @@
-import asyncio
-from functools import cached_property
-from typing import Annotated
+from __future__ import annotations
 
-from cached_classproperty import cached_classproperty
+import asyncio
+from collections.abc import Callable
+from functools import cached_property
+from typing import TYPE_CHECKING, Annotated, Any, ClassVar
+
 from pydantic import Field
 from pydantic_ai import ModelRetry
 
 from corio import Constants, Path, dm, strings
-from corio.function import ccp
-from xah.class_collections import classes
 from xah.toolsets.base.input import Input as InputBase
 from xah.toolsets.base.output import Output
 from xah.toolsets.base.tool import Kinds, Tool
 from xah.toolsets.fs.permissions import Permissions
+
+if TYPE_CHECKING:
+    from acp.schema import ToolCallLocation
+
+    from corio.iterator import ilist
+    from corio.path.search import Contents, Files, SearchResult
+
+    from xah.toolsets.base.projection.base import ProjectionContent
 
 
 class SearchFile(dm.Base):
@@ -36,7 +44,7 @@ class SearchOutput(Output):
         raise NotImplementedError
 
     @property
-    def content(self):
+    def content(self) -> list[ProjectionContent]:
         return [self.content_block(self.agent)]
 
 
@@ -88,7 +96,7 @@ class SearchContentOutput(SearchOutput):
         return strings.join(groups, sep="\n-\n")
 
     @property
-    def locations(self):
+    def locations(self) -> list[ToolCallLocation]:
         locations = []
         for group in self.groups:
             path = self.root / group.path
@@ -98,10 +106,25 @@ class SearchContentOutput(SearchOutput):
 
 
 class SearcherBase:
-    MAX_RESULTS = 100
-    SEARCH_TIMEOUT = 30
+    """
 
-    def __init__(self, path: Path, pattern: str | None, include: list[str], exclude: list[str], feedback, *, cwd: Path):
+    Run one ripgrep search and convert its results into a tool output.
+
+    """
+
+    MAX_RESULTS: ClassVar[int] = 100
+    SEARCH_TIMEOUT: ClassVar[int] = 30
+
+    def __init__(
+        self,
+        path: Path,
+        pattern: str | None,
+        include: list[str],
+        exclude: list[str],
+        feedback: Callable[[str], None],
+        *,
+        cwd: Path,
+    ) -> None:
         self.cwd = cwd
         self.path = path
         self.pattern = pattern
@@ -116,7 +139,7 @@ class SearcherBase:
         return self.path.parent
 
     @cached_property
-    def search_kwargs(self):
+    def search_kwargs(self) -> dict[str, Any]:
         search_kwargs = dict(no_ignore=True, hidden=True)
         root = self.search_root.resolve()
         roots = [root.as_posix().lstrip('/'), root.relative_to(Path.cwd(), walk_up=True).as_posix()]
@@ -148,27 +171,27 @@ class SearcherBase:
         return self.output(results)
 
     @property
-    def search_method(self):
+    def search_method(self) -> Files | Contents:
         raise NotImplementedError
 
     @property
-    def search_args(self):
+    def search_args(self) -> dict[str, Any]:
         raise NotImplementedError
 
-    def output(self, results) -> SearchOutput:
+    def output(self, results: ilist[Path] | ilist[SearchResult]) -> SearchOutput:
         raise NotImplementedError
 
 
 class SearcherFiles(SearcherBase):
     @cached_property
-    def search_method(self):
+    def search_method(self) -> Files:
         return self.path.search.files
 
     @cached_property
-    def search_args(self):
+    def search_args(self) -> dict[str, Any]:
         return {"max_count": self.MAX_RESULTS + 1, **self.search_kwargs}
 
-    def output(self, entries) -> SearchFilesOutput:
+    def output(self, entries: ilist[Path]) -> SearchFilesOutput:
         root = self.cwd
         files = [
             SearchFile(path=entry.resolve().relative_to(root, walk_up=True), size=entry.stat().st_size)
@@ -181,18 +204,18 @@ class SearcherFiles(SearcherBase):
 
 class SearcherContent(SearcherBase):
     @cached_property
-    def search_method(self):
+    def search_method(self) -> Contents:
         return self.path.search.contents
 
     @cached_property
-    def search_args(self):
+    def search_args(self) -> dict[str, Any]:
         return {
             "patterns": [self.pattern],
             "max_total": self.MAX_RESULTS + 1,
             **self.search_kwargs,
         }
 
-    def output(self, results) -> SearchContentOutput:
+    def output(self, results: ilist[SearchResult]) -> SearchContentOutput:
         groups = []
         displayed = 0
         for result in results:
@@ -254,7 +277,7 @@ class Input(InputBase):
     )
 
     @property
-    def title(self):
+    def title(self) -> str:
         glob = self.preview(', '.join(self.include), limit=20)
         regex = self.preview(self.regex or "", limit=20)
 
@@ -278,12 +301,16 @@ class Input(InputBase):
         return mask.format(path=self.path, glob=glob, regex=regex)
 
     @property
-    def locations(self):
+    def locations(self) -> list[ToolCallLocation] | None:
         return [self.tool_location(self.path)] if self.path else None
 
 
 class Search(Tool, Input):
-    """Search for files or file contents."""
+    """
+
+    Search for files or file contents.
+
+    """
 
     KIND = Kinds.SEARCH
 

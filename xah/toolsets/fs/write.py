@@ -1,15 +1,22 @@
-from typing import Annotated
+from __future__ import annotations
 
+from typing import TYPE_CHECKING, Annotated
+
+from acp.schema import FileEditToolCallContent
 from pydantic import Field
 
 from corio import Path, strings
 from xah.class_collections import classes
-from acp.schema import FileEditToolCallContent
-from xah.toolsets.base.output import Output
 from xah.toolsets.base.input import Input as InputBase
+from xah.toolsets.base.output import Output
 from xah.toolsets.base.tool import Kinds, Tool
 from xah.toolsets.fs.permissions import Permissions
 from xah.toolsets.fs.similarity import SimilarityValidator
+
+if TYPE_CHECKING:
+    from acp.schema import ToolCallLocation
+
+    from xah.toolsets.base.projection.base import ProjectionContent
 
 
 class FileWriteOutput(Output):
@@ -22,7 +29,7 @@ class FileWriteOutput(Output):
         return f"Wrote {line_count} lines to {self.path}"
 
     @property
-    def content(self):
+    def content(self) -> list[ProjectionContent]:
         return [
             FileEditToolCallContent(
                 type="diff",
@@ -33,7 +40,7 @@ class FileWriteOutput(Output):
         ]
 
     @property
-    def locations(self):
+    def locations(self) -> list[ToolCallLocation]:
         return [self.tool_location(self.path)]
 
 
@@ -44,21 +51,25 @@ class Input(InputBase):
     text: str = Field(description="Text to write to the file.")
 
     @property
-    def title(self):
+    def title(self) -> str:
         line_count = strings.suffix_plural(len(self.text.splitlines()), "line")
         return f"Writing {line_count} to `{self.path.name}`"
 
     @property
-    def content(self):
+    def content(self) -> list[ProjectionContent]:
         location = self.tool_location(self.path)
         return [FileEditToolCallContent(type="diff", path=location.path, old_text="", new_text=self.text)]
 
     @property
-    def locations(self):
+    def locations(self) -> list[ToolCallLocation]:
         return [self.tool_location(self.path)]
 
 class Write(Tool, Input):
-    """Write text to a file."""
+    """
+
+    Write text to a file.
+
+    """
 
     KIND = Kinds.MOVE
 
@@ -73,7 +84,7 @@ class Write(Tool, Input):
 
 
 class WriteWarnings(SimilarityValidator, Write):
-    async def validate(self):
+    async def validate(self) -> None:
         if not self.path.is_file():
             return
 

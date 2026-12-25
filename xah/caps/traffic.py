@@ -1,10 +1,12 @@
+from __future__ import annotations
+
 import json
 import re
 from dataclasses import dataclass, field
-from typing import Any, ClassVar
+from typing import TYPE_CHECKING, Any, ClassVar
 
 from pydantic_ai import ModelMessagesTypeAdapter, RunContext
-from pydantic_ai.capabilities import AbstractCapability
+from pydantic_ai.capabilities import AbstractCapability, WrapModelRequestHandler
 from pydantic_ai.messages import (
     FunctionToolResultEvent,
     InstructionPart,
@@ -20,16 +22,32 @@ from corio import logs, yml
 from corio.jsn import to_json
 from xah.obs import logger
 
+if TYPE_CHECKING:
+    from collections.abc import AsyncIterable
+
+    from pydantic_ai.messages import AgentStreamEvent
+
 
 UNREADABLE_CHARACTER_PATTERN = re.compile(r"[\x00-\x08\x0b-\x1f\x7f-\x9f\ufeff]")
 
 
 @dataclass(frozen=True)
 class StructuredDataDeserializer:
+    """
+
+    Rebuild readable Python data from values serialized out of model messages.
+
+    """
+
     value: Any
 
     @property
     def data(self) -> Any:
+        """
+
+        Return the decoded form of the wrapped value.
+
+        """
         if self.is_binary:
             return self.binary_data
         if isinstance(self.value, dict):
@@ -46,6 +64,11 @@ class StructuredDataDeserializer:
 
     @property
     def binary_data(self) -> dict[str, Any]:
+        """
+
+        Summarize a binary payload without its encoded content.
+
+        """
         encoded = self.value["data"]
         byte_count = (len(encoded) * 3) // 4 - encoded.count("=")
         return {
@@ -57,6 +80,11 @@ class StructuredDataDeserializer:
 
     @property
     def decoded_string(self) -> Any:
+        """
+
+        Return the JSON value the string encodes, decoded recursively.
+
+        """
         value = self.value
         while isinstance(value, str):
             try:
@@ -71,6 +99,12 @@ class StructuredDataDeserializer:
 
 @dataclass(frozen=True)
 class PartDeserializer:
+    """
+
+    Render one serialized message part as a compact, loggable dictionary.
+
+    """
+
     source: dict[str, Any]
 
     fields: ClassVar[tuple[str, ...]] = ("content",)
@@ -85,11 +119,16 @@ class PartDeserializer:
     )
 
     @classmethod
-    def from_source(cls, source: dict[str, Any]) -> "PartDeserializer":
+    def from_source(cls, source: dict[str, Any]) -> PartDeserializer:
+        """
+
+        Select the deserializer registered for the part kind.
+
+        """
         deserializer = cls.deserializers.get(source["part_kind"], GenericPartDeserializer)
         return deserializer(source)
 
-    deserializers: ClassVar[dict[str, type["PartDeserializer"]]]
+    deserializers: ClassVar[dict[str, type[PartDeserializer]]]
 
     @property
     def kind(self) -> str:
@@ -112,21 +151,45 @@ class PartDeserializer:
 
 @dataclass(frozen=True)
 class ToolPartDeserializer(PartDeserializer):
+    """
+
+    Deserialize message parts that describe a tool invocation or its result.
+
+    """
+
     fields: ClassVar[tuple[str, ...]] = ("tool_name", "tool_call_id")
 
 
 @dataclass(frozen=True)
 class ToolCallDeserializer(ToolPartDeserializer):
+    """
+
+    Deserialize a tool call together with its arguments.
+
+    """
+
     fields: ClassVar[tuple[str, ...]] = (*ToolPartDeserializer.fields, "args")
 
 
 @dataclass(frozen=True)
 class ToolResultDeserializer(ToolPartDeserializer):
+    """
+
+    Deserialize a tool result together with its outcome and content.
+
+    """
+
     fields: ClassVar[tuple[str, ...]] = (*ToolPartDeserializer.fields, "outcome", "content")
 
 
 @dataclass(frozen=True)
 class GenericPartDeserializer(PartDeserializer):
+    """
+
+    Deserialize any message part by keeping every field the base ignores.
+
+    """
+
     @property
     def selected_data(self) -> dict[str, Any]:
         return {
@@ -147,6 +210,12 @@ PartDeserializer.deserializers = {
 
 @dataclass(frozen=True)
 class MessageDeserializer:
+    """
+
+    Extract the loggable parts of serialized agent messages.
+
+    """
+
     messages: list[ModelMessage]
 
     @property
@@ -155,6 +224,11 @@ class MessageDeserializer:
 
     @property
     def current_request_messages(self) -> list[dict[str, Any]]:
+        """
+
+        Return the trailing request messages still awaiting a model response.
+
+        """
         current: list[dict[str, Any]] = []
         for message in reversed(self.serialized_messages):
             if message["kind"] == "response":
@@ -177,6 +251,12 @@ class MessageDeserializer:
 
 @dataclass(frozen=True)
 class ResponseDeserializer(MessageDeserializer):
+    """
+
+    Expose the model side of a message exchange.
+
+    """
+
     @property
     def response_parts(self) -> list[dict[str, Any]]:
         return self.parts(self.serialized_messages)
@@ -184,6 +264,12 @@ class ResponseDeserializer(MessageDeserializer):
 
 @dataclass(frozen=True)
 class EventPartDeserializer:
+    """
+
+    Serialize a single run event part through the message adapter.
+
+    """
+
     part: ModelRequestPart
 
     @property
@@ -195,11 +281,17 @@ class EventPartDeserializer:
 
 @dataclass(frozen=True)
 class SetupSnapshot:
+    """
+
+    Capture the instructions and tools active for a model request.
+
+    """
+
     instructions: dict[str, dict[str, Any]]
     tools: tuple[str, ...]
 
     @classmethod
-    def from_context(cls, request_context: ModelRequestContext) -> "SetupSnapshot":
+    def from_context(cls, request_context: ModelRequestContext) -> SetupSnapshot:
         parameters = request_context.model_request_parameters
         parts = parameters.instruction_parts or []
         instructions = InstructionDeserializer(parts)
@@ -208,7 +300,12 @@ class SetupSnapshot:
             tools=tuple(sorted(parameters.tool_defs)),
         )
 
-    def changes(self, previous: "SetupSnapshot | None") -> dict[str, Any]:
+    def changes(self, previous: SetupSnapshot | None) -> dict[str, Any]:
+        """
+
+        Return the setup differences against a previous snapshot.
+
+        """
         if previous is None:
             return self.initial_data
         changes: dict[str, Any] = {}
@@ -233,6 +330,11 @@ class SetupSnapshot:
 
     @property
     def initial_data(self) -> dict[str, Any]:
+        """
+
+        Return the setup data to log when there is no previous snapshot.
+
+        """
         data: dict[str, Any] = {}
         instructions = [
             instruction
@@ -248,10 +350,21 @@ class SetupSnapshot:
 
 @dataclass(frozen=True)
 class InstructionDeserializer:
+    """
+
+    Group serialized instruction parts by the source that emitted them.
+
+    """
+
     parts: list[InstructionPart]
 
     @property
     def instructions(self) -> dict[str, dict[str, Any]]:
+        """
+
+        Map each instruction identifier to its merged content.
+
+        """
         instructions: dict[str, dict[str, Any]] = {}
         for index, part in enumerate(self.parts):
             identifier = str(part.id) if part.id is not None else None
@@ -276,23 +389,41 @@ class InstructionDeserializer:
     def instruction_content(part: InstructionPart) -> str:
         return re.sub(r"\n{3,}", "\n\n", part.content).strip()
 
+
 @dataclass
 class SetupTracker:
+    """
+
+    Carry the last setup snapshot across the requests of one run.
+
+    """
+
     snapshot: SetupSnapshot | None = None
 
 
 @dataclass
 class ModelTrafficLogger(AbstractCapability[DeepAgentDeps]):
+    """
+
+    Log agent setup, model requests, model responses and tool results as YAML.
+
+    """
+
     label: str
     setup_tracker: SetupTracker = field(default_factory=SetupTracker)
     request_signature: str | None = None
     pending_event_parts: set[str] = field(default_factory=set)
 
-    async def for_run(self, ctx: RunContext[DeepAgentDeps]) -> "ModelTrafficLogger":
+    async def for_run(self, ctx: RunContext[DeepAgentDeps]) -> ModelTrafficLogger:
         return type(self)(label=self.label, setup_tracker=self.setup_tracker)
 
     @staticmethod
     def readable_payload(value: Any) -> Any:
+        """
+
+        Normalize escaped newlines and unreadable characters in a logged payload.
+
+        """
         if isinstance(value, dict):
             return {key: ModelTrafficLogger.readable_payload(item) for key, item in value.items()}
         if isinstance(value, list):
@@ -336,6 +467,11 @@ class ModelTrafficLogger(AbstractCapability[DeepAgentDeps]):
             )
 
     def unlogged_request_parts(self, message: MessageDeserializer) -> list[dict[str, Any]]:
+        """
+
+        Return request parts that were not already logged as stream events.
+
+        """
         parts: list[dict[str, Any]] = []
         for part in message.current_request_parts:
             signature = to_json(part)
@@ -377,7 +513,7 @@ class ModelTrafficLogger(AbstractCapability[DeepAgentDeps]):
         ctx: RunContext[DeepAgentDeps],
         *,
         request_context: ModelRequestContext,
-        handler,
+        handler: WrapModelRequestHandler,
     ) -> ModelResponse:
         self.log_setup(request_context)
         response = await handler(request_context)
@@ -386,7 +522,12 @@ class ModelTrafficLogger(AbstractCapability[DeepAgentDeps]):
         self.request_signature = None
         return response
 
-    async def wrap_run_event_stream(self, ctx: RunContext[DeepAgentDeps], *, stream):
+    async def wrap_run_event_stream(
+        self,
+        ctx: RunContext[DeepAgentDeps],
+        *,
+        stream: AsyncIterable[AgentStreamEvent],
+    ) -> AsyncIterable[AgentStreamEvent]:
         async for event in stream:
             if isinstance(event, FunctionToolResultEvent):
                 self.log_event_part(event)

@@ -1,4 +1,3 @@
-from cached_classproperty import cached_classproperty
 from xah.class_collections import classes
 
 from xah.options import base as options
@@ -6,7 +5,11 @@ from xah.toolsets.base.toolset import Toolset
 
 
 class Files(Toolset):
-    """Filesystem metadata, reading, writing, editing, moving, and searching tools."""
+    """
+
+    Filesystem metadata, reading, writing, editing, moving, and searching tools.
+
+    """
 
     POLICY = options.Policy.Policies.AUTO
 

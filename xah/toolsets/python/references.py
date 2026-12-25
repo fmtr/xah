@@ -1,5 +1,7 @@
+from __future__ import annotations
+
 from collections.abc import Iterator
-from typing import ClassVar
+from typing import TYPE_CHECKING, ClassVar
 
 from jedi.api.classes import Name
 from pydantic import Field
@@ -7,6 +9,9 @@ from pydantic import Field
 from corio import Path
 from corio.function import ccp
 from xah.toolsets.python.analysis import AnalysisOutput, AnalysisTool, SymbolInput, SymbolLocation
+
+if TYPE_CHECKING:
+    from xah.toolsets.base.projection.base import ProjectionContent
 
 
 class Input(SymbolInput):
@@ -18,7 +23,7 @@ class ReferencesOutput(AnalysisOutput):
     definitions: list[SymbolLocation] = Field(default_factory=list)
 
     @property
-    def content(self):
+    def content(self) -> list[ProjectionContent]:
         definitions = [self.content_block(f"Target: {match.summary}") for match in self.definitions]
         return [*definitions, *super().content]
 

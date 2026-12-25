@@ -1,7 +1,11 @@
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
+
 from pydantic_ai import RunContext
 from pydantic_ai.messages import InstructionPart
 
-from corio import strings
+from corio import Path, strings
 from corio.function import cp
 from corio.iterator import ilist
 from xah.class_collections import classes
@@ -9,11 +13,18 @@ from xah.toolsets.base.toolset import Toolset
 
 from xah.toolsets.terminal.terminal import Terminal
 
+if TYPE_CHECKING:
+    from xah.settings import Settings
+
 
 class Terminals(Toolset):
-    """Start and manage background shell commands."""
+    """
 
-    def __init__(self, settings, cwd, activated: bool = True):
+    Start and manage background shell commands.
+
+    """
+
+    def __init__(self, settings: Settings, cwd: Path, activated: bool = True) -> None:
         self.shell = settings.shell
         super().__init__(settings=settings, cwd=cwd, activated=activated)
 

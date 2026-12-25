@@ -1,16 +1,23 @@
-from functools import cached_property
-from typing import Annotated
+from __future__ import annotations
 
-from xah.class_collections import classes
+from functools import cached_property
+from typing import TYPE_CHECKING, Annotated
+
+from acp.schema import FileEditToolCallContent
 from pydantic import Field
 
 from corio import Path, strings
-from acp.schema import FileEditToolCallContent
+from xah.class_collections import classes
 from xah.toolsets.base.output import Output
 from xah.toolsets.base.input import Input as InputBase
 from xah.toolsets.base.tool import Kinds, Tool, ValidationAbort
 from xah.toolsets.fs.permissions import Permissions
 from xah.toolsets.fs.similarity import SimilarityValidator
+
+if TYPE_CHECKING:
+    from acp.schema import ToolCallLocation
+
+    from xah.toolsets.base.projection.base import ProjectionContent
 
 
 class FileEditOutput(Output):
@@ -26,7 +33,7 @@ class FileEditOutput(Output):
         return f"Edited {self.path}: replaced {count}"
 
     @property
-    def content(self):
+    def content(self) -> list[ProjectionContent]:
         return [
             FileEditToolCallContent(
                 type="diff",
@@ -37,7 +44,7 @@ class FileEditOutput(Output):
         ]
 
     @property
-    def locations(self):
+    def locations(self) -> list[ToolCallLocation]:
         return [self.tool_location(self.path, line=self.location_line)]
 
 
@@ -50,20 +57,25 @@ class Input(InputBase):
     replace_all: bool = Field(default=False, description="Replace every exact occurrence.")
 
     @property
-    def title(self):
+    def title(self) -> str:
         return f"Editing `{self.path.name}`"
 
     @property
-    def content(self):
+    def content(self) -> list[ProjectionContent]:
         location = self.tool_location(self.path)
         return [FileEditToolCallContent(type="diff", path=location.path, old_text=self.old_text, new_text=self.new_text)]
 
     @property
-    def locations(self):
+    def locations(self) -> list[ToolCallLocation]:
         return [self.tool_location(self.path)]
 
+
 class Edit(Tool, Input):
-    """Edit a file by exact string replacement."""
+    """
+
+    Edit a file by exact string replacement.
+
+    """
 
     KIND = Kinds.MOVE
 
@@ -95,7 +107,7 @@ class Edit(Tool, Input):
 
 
 class ValidEdit(Edit):
-    async def validate(self):
+    async def validate(self) -> None:
         if not self.path.is_file():
             raise ValidationAbort(f'Path "{self.path}" does not exist.')
         if not self.old_text:
@@ -112,9 +124,8 @@ class ValidEdit(Edit):
             )
 
 
-
 class EditWarnings(SimilarityValidator, Edit):
-    async def validate(self):
+    async def validate(self) -> None:
         messages = self.similarity_warnings(
             self.old_text,
             self.new_text,

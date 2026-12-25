@@ -1,10 +1,16 @@
-from typing import Any
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
 
 from pydantic import BaseModel, Field
+
 from xah.toolsets.base.output import Output
 from xah.toolsets.base.input import Input as InputBase
 from xah.toolsets.base.tool import Kinds
 from xah.toolsets.web.base import WebTool
+
+if TYPE_CHECKING:
+    from xah.toolsets.base.projection.base import ProjectionContent
 
 
 class WebSearchResult(BaseModel):
@@ -25,16 +31,20 @@ class Input(InputBase):
     query: str = Field(description="Web search query.")
 
     @property
-    def title(self):
+    def title(self) -> str:
         return f"Searching the web for `{self.preview(self.query, limit=20)}`"
 
     @property
-    def content(self):
+    def content(self) -> list[ProjectionContent]:
         return [self.content_block(f"Query: {self.query}")]
 
 
 class Search(WebTool, Input):
-    """Search the web and return relevant sources and an answer."""
+    """
+
+    Search the web and return relevant sources and an answer.
+
+    """
 
     KIND = Kinds.SEARCH
 

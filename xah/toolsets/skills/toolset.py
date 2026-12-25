@@ -1,4 +1,5 @@
 from functools import cached_property
+from typing import TYPE_CHECKING
 
 from pydantic_deep import SkillsDirectory
 
@@ -8,6 +9,9 @@ from xah.class_collections import classes
 from xah.toolsets.catalogue import Catalogue
 from xah.toolsets.skills.load import Load
 from xah.toolsets.skills.skill import Skill
+
+if TYPE_CHECKING:
+    from xah.settings import Settings
 
 
 class Skills(Catalogue):
@@ -26,7 +30,7 @@ class Skills(Catalogue):
     def Tools(cls):
         return [Load]
 
-    def __init__(self, settings, cwd: Path, activated: bool = True):
+    def __init__(self, settings: Settings, cwd: Path, activated: bool = True) -> None:
         self.path = settings.path.skills.resolve()
         self.cwd = (cwd / settings.path.agents_dir / settings.path.skills_dir).resolve()
         super().__init__(activated=activated)

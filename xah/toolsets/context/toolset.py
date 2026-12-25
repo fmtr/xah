@@ -1,6 +1,3 @@
-from typing import ClassVar
-
-from cached_classproperty import cached_classproperty
 from corio import strings
 from xah.class_collections import classes
 
@@ -9,7 +6,11 @@ from xah.toolsets.context.compact import Compact
 
 
 class Context(Toolset):
-    """Manage the conversation context."""
+    """
+
+    Manage the conversation context.
+
+    """
 
     COMPACTION_REQUIRED_MESSAGE: ClassVar[str] = strings.trim("""
         URGENT: Context usage is {usage:.0%}. Stop the current task.

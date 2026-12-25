@@ -6,6 +6,7 @@ from contextlib import AsyncExitStack
 from typing import Self
 
 from acp import spawn_agent_process
+from acp.schema import PromptResponse
 from corio import Path
 from pydantic import JsonValue
 from pydantic_core import to_json
@@ -26,6 +27,11 @@ class ExternalController(Controller[str]):
     @classmethod
     async def start(cls, command: list[str], workspace: Path, *, cwd: Path | None = None,
                     call_id: str | None = None, run: LocalRun | None = None) -> Self:
+        """
+
+        Spawn the agent process and open its ACP session.
+
+        """
         self = cls()
         environment = os.environ.copy()
         environment.pop(RUN_DIR, None)
@@ -60,14 +66,19 @@ class ExternalController(Controller[str]):
         self.prompt_started = False
         return turn
 
-    async def prompt(self, message: str):
+    async def prompt(self, message: str) -> PromptResponse:
         self.prompt_started = True
         self.record('prompt', message)
         response = await super().prompt(message)
         self.record('result', response.model_dump(mode='json', exclude_none=True))
         return response
 
-    def record(self, kind: str, data: JsonValue):
+    def record(self, kind: str, data: JsonValue) -> None:
+        """
+
+        Record a session event and mirror it into the run transcript.
+
+        """
         super().record(kind, data)
         if self.transcript:
             self.transcript.write(to_json(self.events[-1]) + b'\n')
@@ -78,7 +89,7 @@ class ExternalController(Controller[str]):
             self.message_id = message_id or self.message_id
             self.chunks.append(data['content']['text'])
 
-    async def cancel(self):
+    async def cancel(self) -> None:
         if self.status != Status.RUNNING:
             return
         if self.prompt_started:
@@ -88,5 +99,5 @@ class ExternalController(Controller[str]):
             self.worker.cancel()
         await asyncio.gather(self.worker, return_exceptions=True)
 
-    async def disconnect(self):
+    async def disconnect(self) -> None:
         await self.resources.aclose()

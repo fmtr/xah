@@ -1,4 +1,5 @@
 from contextlib import asynccontextmanager
+from collections.abc import AsyncIterator
 from typing import Annotated, ClassVar
 
 from corio.db.search.builder import Builder
@@ -8,7 +9,11 @@ from corio.function import ccp
 
 
 class WebPage(Document):
-    """A fetched web page stored as searchable Markdown."""
+    """
+
+    A fetched web page stored as searchable Markdown.
+
+    """
 
     collection_id: Annotated[str, Index()]
     title: Annotated[str, Index()]
@@ -31,12 +36,16 @@ class WebPage(Document):
 
 
 class WebPageBuilder(Builder):
-    """Build a WebPage collection from runtime documents."""
+    """
+
+    Build a WebPage collection from runtime documents.
+
+    """
 
     Document = WebPage
 
     @asynccontextmanager
-    async def disable_hnsw(self):
+    async def disable_hnsw(self) -> AsyncIterator[None]:
         yield
 
     def get_point(self, data: WebPage) -> Point:

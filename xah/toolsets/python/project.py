@@ -12,7 +12,11 @@ from xah.toolsets.terminal.base import TerminalTool
 
 
 class ProjectInput(InputBase):
-    """Select a project under the configured working directory."""
+    """
+
+    Select a project under the configured working directory.
+
+    """
 
     project: Annotated[Path | None, Permissions(Permissions.Read)] = Field(
         default=None,
@@ -32,7 +36,11 @@ class EnsureVenv(Tool, ProjectInput):
 
 
 class PythonProjectTool(TerminalTool):
-    """Run from the selected project's root."""
+    """
+
+    Run from the selected project's root.
+
+    """
 
     @classes
     def Validators(cls):

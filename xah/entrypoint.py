@@ -3,7 +3,7 @@
 from xah.settings import Settings
 
 
-def main():
+def main() -> None:
 
     Settings().launch()
     from xah.harness.base import HarnessAcp

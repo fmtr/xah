@@ -18,6 +18,12 @@ from xah.toolsets.fs.permissions import Permissions
 
 @dataclass
 class Turn[T]:
+    """
+
+    One prompt sent through a controller session and its eventual result.
+
+    """
+
     number: int
     message: str
     status: Status = Status.RUNNING
@@ -32,32 +38,47 @@ class Controller[T](InteractiveClient):
 
     """
 
-    def __init__(self):
+    def __init__(self) -> None:
         super().__init__()
         self.id: str
         self.turns: list[Turn[T]] = []
-        self.events = []
+        self.events: list[dict[str, JsonValue | int]] = []
         self.worker: asyncio.Task | None = None
         self.notify: Callable[[Turn[T]], None] | None = None
         self.process_result: Callable[[T], Awaitable[T]] | None = None
         self.closed = False
 
-    async def open_session(self, workspace: Path, call_id: str | None = None):
+    async def open_session(self, workspace: Path, call_id: str | None = None) -> None:
         await super().open_session(workspace)
         self.id = get_hash_readable(call_id or self.session_id, length=4)
 
-    def record(self, kind: str, data: JsonValue):
+    def record(self, kind: str, data: JsonValue) -> None:
+        """
+
+        Keep a session event against the turn that produced it.
+
+        """
         self.events.append(dict(turn=len(self.turns), kind=kind, data=data))
 
     @property
     def status(self) -> Status:
+        """
+
+        Current turn state of this controller session.
+
+        """
         if self.closed:
             return Status.CLOSED
         if self.worker and not self.worker.done():
             return Status.RUNNING
         return Status.READY
 
-    async def configure(self, options: Options):
+    async def configure(self, options: Options) -> None:
+        """
+
+        Change the session's configurable options between turns.
+
+        """
         if self.status != Status.READY:
             raise ModelRetry('Wait for the current turn to finish before configuring the agent.')
         if 'model' in options:
@@ -66,7 +87,7 @@ class Controller[T](InteractiveClient):
         if options:
             await self._apply_options(options)
 
-    async def _apply_options(self, options: Options):
+    async def _apply_options(self, options: Options) -> None:
         advertised = {option.id: option for option in self.config}
         for key, value in options.items():
             option = advertised.get(key)
@@ -82,6 +103,11 @@ class Controller[T](InteractiveClient):
         await super().configure(options)
 
     def send(self, message: str) -> Turn[T]:
+        """
+
+        Start a background turn and return its pending turn record.
+
+        """
         if self.status != Status.READY:
             raise ValueError('Agent is not ready')
         turn = Turn(len(self.turns) + 1, message)
@@ -94,7 +120,7 @@ class Controller[T](InteractiveClient):
     @abstractmethod
     def output(self) -> T: ...
 
-    async def _run(self, turn: Turn[T]):
+    async def _run(self, turn: Turn[T]) -> None:
         response = await self.prompt(turn.message)
         if response.stop_reason == 'cancelled':
             turn.status = Status.CANCELLED
@@ -109,7 +135,7 @@ class Controller[T](InteractiveClient):
         turn.output = output
         turn.status = Status.COMPLETED
 
-    def _finished(self, turn: Turn[T], worker: asyncio.Task):
+    def _finished(self, turn: Turn[T], worker: asyncio.Task) -> None:
         if worker.cancelled():
             turn.status = Status.CANCELLED
         elif error := worker.exception():
@@ -119,12 +145,17 @@ class Controller[T](InteractiveClient):
             self.notify(turn)
 
     @abstractmethod
-    async def cancel(self): ...
+    async def cancel(self) -> None: ...
 
     @abstractmethod
-    async def disconnect(self): ...
+    async def disconnect(self) -> None: ...
 
-    async def close(self):
+    async def close(self) -> None:
+        """
+
+        Stop the running turn and end the ACP session.
+
+        """
         self.notify = None
         await self.cancel()
         self.closed = True

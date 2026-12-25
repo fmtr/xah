@@ -5,7 +5,7 @@ from xah.toolsets.subagent.base import AgentTool, Summary
 
 class Input(InputBase):
     @property
-    def title(self):
+    def title(self) -> str:
         return 'List subagents'
 
 
@@ -13,7 +13,7 @@ class StatusOutput(Output):
     agents: list[Summary]
 
     @property
-    def title(self):
+    def title(self) -> str:
         return f'Subagents · {len(self.agents)}'
 
 

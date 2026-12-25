@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 from dataclasses import dataclass
 from datetime import UTC, datetime
 
@@ -10,7 +12,7 @@ from xah.toolsets.base.tool import Kinds, Tool
 
 class Input(InputBase):
     @property
-    def title(self):
+    def title(self) -> str:
         return "Compacting conversation"
 
     summary: str = Field(

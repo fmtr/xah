@@ -22,7 +22,11 @@ class Status(StrEnum):
 
 
 class Output(InputOutputBase, dm.Base):
-    """Base class for structured tool results and their projections."""
+    """
+
+    Base class for structured tool results and their projections.
+
+    """
 
     call_id: SkipJsonSchema[str | None] = Field(default=None, exclude=True)
     request: SkipJsonSchema[ProjectionRequestOutput | None] = Field(
@@ -87,7 +91,11 @@ class OutputString(Output):
 
 
 class InvalidInputOutput(Output):
-    """Fallback output used when tool input validation fails."""
+    """
+
+    Fallback output used when tool input validation fails.
+
+    """
 
     request: SkipJsonSchema[ProjectionRequestInput | None] = Field(
         default=None,

@@ -1,4 +1,11 @@
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
+
 from xah.toolsets.subagent.base import AgentInput, Managed, Summary, Wait
+
+if TYPE_CHECKING:
+    from xah.toolsets.base.projection.base import ProjectionContent
 
 
 class Input(AgentInput):
@@ -6,11 +13,11 @@ class Input(AgentInput):
     wait: Wait = 5
 
     @property
-    def title(self):
+    def title(self) -> str:
         return f'Send to agent `{self.id}` · {self.preview(self.message, limit=48)}'
 
     @property
-    def content(self):
+    def content(self) -> list[ProjectionContent]:
         return [self.content_block(self.message)]
 
 

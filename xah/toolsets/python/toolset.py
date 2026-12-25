@@ -10,7 +10,11 @@ from xah.toolsets.python.analysis import AnalysisEnvironment
 
 
 class Python(Toolset):
-    """Python execution, package management, and test tools."""
+    """
+
+    Python execution, package management, and test tools.
+
+    """
 
     POLICY = options.Policy.Policies.AUTO
 

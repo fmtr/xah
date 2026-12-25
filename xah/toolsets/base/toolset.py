@@ -1,25 +1,24 @@
 from __future__ import annotations
 
 import traceback
+from collections.abc import Awaitable, Callable
 from functools import cached_property
-from typing import Any, ClassVar, Generic, TypeVar
+from typing import Any, ClassVar, Generic
 
 from cached_classproperty import cached_classproperty
 from pydantic import ValidationError, ConfigDict
 from pydantic_ai import ModelRetry, RunContext, Tool as PydanticTool, ToolFailed
 from pydantic_ai.messages import InstructionPart, SystemPromptPart
-from pydantic_ai.tools import ToolDefinition
-from acp.schema import ToolCallStatus
 from pydantic_ai.toolsets import FunctionToolset, ToolsetTool
+from pydantic_ai.tools import ToolDefinition
+from pydantic_acp.projection import ToolProjection
+from acp.schema import ToolCallStatus
 
 from corio import Path, strings
-from corio.function import ccp, cp
 from corio.iterator import ilist
-from corio.tools import Empty
-from xah.class_collections import classes
 from xah.obs import logger
 from xah.toolsets.base.approval import ApprovalRequiredToolsetMetadata
-from xah.toolsets.base.common import ToolsetBase
+from xah.toolsets.base.common import DepsT, ToolsetBase
 from xah.toolsets.base.common import ToolsetInfo as ToolsetInfo
 from xah.toolsets.base.threshold import Threshold
 from xah.toolsets.base.output import (
@@ -31,77 +30,36 @@ from xah.toolsets.base.output import (
 from xah.toolsets.base.input import Input
 from xah.toolsets.base.projection.input import ProjectionRequestInput
 from xah.toolsets.base.projection.output import ProjectionRequestOutput
-from xah.toolsets.base.tool import Tool, ToolState, Validation
+from xah.toolsets.base.tool import Tool, Validation
 
 
-AgentDepsT = TypeVar("AgentDepsT", contravariant=True)
+class Toolset(ToolsetBase, FunctionToolset[DepsT], Generic[DepsT]):
+    """
 
+    Base class for a named group of framework-registered tools.
 
-class Toolset(ToolsetBase, FunctionToolset[AgentDepsT], Generic[AgentDepsT]):
+    """
 
     model_config = ConfigDict(ignored_types=(cached_classproperty,))
 
     MAX_INLINE_OUTPUT_LENGTH: ClassVar[int] = Threshold.INLINE_OUTPUT_CHARS
 
-    @ccp
-    def prefix(cls) -> str:
-        return f"{cls.name}-"
-
     @property
     def tool_names(self) -> list[str]:
+        """
+
+        List the bare names of every tool this toolset exposes.
+
+        """
         return [tool_class.suffix for tool_class in self.Tools]
 
-    async def get_instructions(self, ctx: RunContext[AgentDepsT]) -> list[InstructionPart]:
+    async def get_instructions(self, ctx: RunContext[DepsT]) -> list[InstructionPart]:
+        """
+
+        Collect the tool-level instructions contributed by this toolset's tools.
+
+        """
         return [part for tool in self.Tools for part in tool.get_instructions(self)]
-
-    @classes
-    def Tools(cls) -> list[type[Tool]]:
-        return []
-
-    @cp
-    def states(self) -> dict[tuple[type[Tool], type[Tool]], ToolState]:
-        state_classes = []
-        for tool_class in self.Tools:
-            state_classes.append(((tool_class, tool_class), tool_class))
-            state_classes.extend(
-                ((tool_class, validator_class), validator_class)
-                for validator_class in tool_class.Validators
-            )
-
-        return {
-            state_key: state_class.State()
-            for state_key, state_class in state_classes
-        }
-
-    def state_for(
-        self,
-        owner_class: type[Tool],
-        state_class: type[Tool],
-    ) -> ToolState:
-        return self.states[(owner_class, state_class)]
-
-    @classmethod
-    def get_name(cls, tool_class: type[Tool]) -> str:
-        return f"{cls.prefix}{tool_class.suffix}"
-
-    @classmethod
-    def get_suffix(cls, name: str) -> str:
-        return name.removeprefix(cls.prefix)
-
-    @classmethod
-    def get_tool(cls, name: str, default=Empty) -> Any:
-        if name.startswith(cls.prefix):
-            suffix = cls.get_suffix(name)
-        elif "-" in name:
-            if default is Empty:
-                raise KeyError(name)
-            return default
-        else:
-            suffix = name
-
-        if default is Empty:
-            return cls.Tools.suffix[suffix]
-        return cls.Tools.suffix.get(suffix, default)
 
     @classmethod
     def project_start(
@@ -110,7 +68,12 @@ class Toolset(ToolsetBase, FunctionToolset[AgentDepsT], Generic[AgentDepsT]):
         *,
         cwd: Path | None = None,
         raw_input: Any = None,
-    ):
+    ) -> ToolProjection | None:
+        """
+
+        Project a pending tool call from its raw arguments before it runs.
+
+        """
         tool_class = cls.get_tool(tool_name, None)
         if tool_class is None:
             return None
@@ -141,7 +104,12 @@ class Toolset(ToolsetBase, FunctionToolset[AgentDepsT], Generic[AgentDepsT]):
     def projection_error(
         exception: Exception,
         request: ProjectionRequestInput | ProjectionRequestOutput,
-    ):
+    ) -> ToolProjection:
+        """
+
+        Project a failed projection as an error the agent and UI can still see.
+
+        """
         logger.error(f"Tool projection failed: {exception}", _exc_info=True)
         stack_trace = "".join(traceback.format_exception(exception))
         return ProjectionErrorOutput(stack_trace=stack_trace, request=request).projection
@@ -156,7 +124,12 @@ class Toolset(ToolsetBase, FunctionToolset[AgentDepsT], Generic[AgentDepsT]):
         raw_output: Any = None,
         serialized_output: str,
         status: ToolCallStatus,
-    ):
+    ) -> ToolProjection | None:
+        """
+
+        Project a tool call's partial result while it is still running.
+
+        """
         tool_class = cls.get_tool(tool_name, None)
         if tool_class is None:
             return None
@@ -190,7 +163,7 @@ class Toolset(ToolsetBase, FunctionToolset[AgentDepsT], Generic[AgentDepsT]):
         except Exception as exception:
             return cls.projection_error(exception, request)
 
-    def __init__(self, activated: bool = True, **kwargs):
+    def __init__(self, activated: bool = True, **kwargs: Any) -> None:
         del kwargs
         self.activated = activated
         super().__init__(id=self.name)
@@ -199,14 +172,24 @@ class Toolset(ToolsetBase, FunctionToolset[AgentDepsT], Generic[AgentDepsT]):
 
     @staticmethod
     def feedback(ctx: RunContext, message: str | SystemPromptPart) -> None:
+        """
+
+        Send an out-of-band note from a tool to the running harness.
+
+        """
         ctx.deps.feedback.notify(message)
 
     async def raise_errors(
         self,
-        method,
-        *args,
+        method: Callable[..., Awaitable[Any]],
+        *args: Any,
         is_stacktrace_private: bool = True,
-    ):
+    ) -> Any:
+        """
+
+        Run a tool hook, converting unexpected failures into tool failures.
+
+        """
         try:
             return await method(*args)
         except (ModelRetry, ToolFailed):
@@ -219,9 +202,13 @@ class Toolset(ToolsetBase, FunctionToolset[AgentDepsT], Generic[AgentDepsT]):
             raise ToolFailed(stack_trace)
 
     def register(self, tool_class: type[Tool]) -> None:
-        """Register the framework-facing constructor for a tool class."""
+        """
+
+        Register the framework-facing constructor for a tool class.
+
+        """
         async def get_instance(
-            ctx: RunContext[AgentDepsT],
+            ctx: RunContext[DepsT],
             **tool_args: Any,
         ) -> Tool:
             return self.instances.call_id[ctx.tool_call_id]
@@ -235,31 +222,66 @@ class Toolset(ToolsetBase, FunctionToolset[AgentDepsT], Generic[AgentDepsT]):
         )
         self.add_tool(pydantic_tool)
 
-    def after_compress(self):
+    def after_compress(self) -> None:
+        """
+
+        Compact every tool state after the conversation history is compressed.
+
+        """
         for state in self.states.values():
             state.after_compress()
 
     @cached_property
-    def wrapper(self) -> ApprovalRequiredToolsetMetadata[AgentDepsT]:
+    def wrapper(self) -> ApprovalRequiredToolsetMetadata[DepsT]:
+        """
+
+        Wrap this toolset so the framework requests approval before tool calls.
+
+        """
         return ApprovalRequiredToolsetMetadata(self, self.validate)
 
-    def as_acp_toolset(self) -> ApprovalRequiredToolsetMetadata[AgentDepsT]:
+    def as_acp_toolset(self) -> ApprovalRequiredToolsetMetadata[DepsT]:
+        """
+
+        Return the toolset object handed to the ACP agent.
+
+        """
         return self.wrapper
 
     @cached_property
     def instances(self) -> ilist[Tool]:
+        """
+
+        Track the tool instances validated but not yet finished.
+
+        """
         return ilist()
 
     @cached_property
     def outputs(self) -> ilist[Output] | None:
+        """
+
+        Collect this toolset's outputs when output capture is enabled.
+
+        """
         return None
 
     def enable_output_capture(self) -> None:
+        """
+
+        Start recording this toolset's outputs for the current prompt.
+
+        """
         if self.outputs is None:
             self.outputs = ilist()
 
     @staticmethod
     def validation_error_message(error: ValidationError) -> str:
+        """
+
+        Flatten a pydantic input error into one agent-readable message.
+
+        """
         details = error.errors(
             include_context=False,
             include_input=False,
@@ -275,10 +297,15 @@ class Toolset(ToolsetBase, FunctionToolset[AgentDepsT], Generic[AgentDepsT]):
 
     def init_tool(
         self,
-        ctx: RunContext[AgentDepsT],
+        ctx: RunContext[DepsT],
         tool_def: ToolDefinition,
         tool_args: dict[str, Any],
     ) -> Tool:
+        """
+
+        Build a tool instance from the framework's arguments, retrying bad input.
+
+        """
         tool_class = self.get_tool(tool_def.name)
         try:
             instance = tool_class(
@@ -293,10 +320,15 @@ class Toolset(ToolsetBase, FunctionToolset[AgentDepsT], Generic[AgentDepsT]):
 
     async def validate(
         self,
-        ctx: RunContext[AgentDepsT],
+        ctx: RunContext[DepsT],
         tool_def: ToolDefinition,
         tool_args: dict[str, Any],
     ) -> Validation:
+        """
+
+        Validate a tool call and retain the instance for the later tool call.
+
+        """
         instance = self.init_tool(ctx, tool_def, tool_args)
         self.instances.append(instance)
         keep_instance = False
@@ -310,12 +342,22 @@ class Toolset(ToolsetBase, FunctionToolset[AgentDepsT], Generic[AgentDepsT]):
             if not keep_instance:
                 self.instances.remove(instance)
 
-    async def after_approval(self, instance: Tool):
+    async def after_approval(self, instance: Tool) -> None:
+        """
+
+        Run post-approval hooks once the user has approved a tool call.
+
+        """
         await self.raise_errors(instance.after_approval)
         for validator in instance.validators:
             await self.raise_errors(validator.after_approval)
 
-    async def after_decline(self, tool_call_id: str):
+    async def after_decline(self, tool_call_id: str) -> None:
+        """
+
+        Run post-decline hooks and discard the declined tool instance.
+
+        """
         instance = self.instances.call_id[tool_call_id]
         try:
             await self.raise_errors(instance.after_decline)
@@ -325,6 +367,11 @@ class Toolset(ToolsetBase, FunctionToolset[AgentDepsT], Generic[AgentDepsT]):
             self.instances.remove(instance)
 
     def externalize_output(self, output: Output, tool: Tool) -> Output:
+        """
+
+        Replace an oversized tool output with a reference to its artifact file.
+
+        """
         if not tool.EXTERNALIZE_OUTPUT:
             return output
 
@@ -353,10 +400,14 @@ class Toolset(ToolsetBase, FunctionToolset[AgentDepsT], Generic[AgentDepsT]):
         self,
         name: str,
         tool_args: dict[str, Any],
-        ctx: RunContext[AgentDepsT],
-        tool: ToolsetTool[AgentDepsT],
-    ) -> Any:
-        """Execute the retained tool instance after validation and approval."""
+        ctx: RunContext[DepsT],
+        tool: ToolsetTool[DepsT],
+    ) -> Output:
+        """
+
+        Execute the retained tool instance after validation and approval.
+
+        """
         if ctx.tool_call_id not in self.instances.call_id:
             await self.validate(ctx, tool.tool_def, tool_args)
         instance = self.instances.call_id[ctx.tool_call_id]

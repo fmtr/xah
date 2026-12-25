@@ -1,13 +1,18 @@
-from functools import cached_property
-from typing import Literal
+from __future__ import annotations
 
-from pydantic import Field
+from functools import cached_property
+from typing import TYPE_CHECKING, Literal
+
 from corio import strings
 from corio.function import ccp
 from corio.shell import arg, ex
 from corio.shell.dsl.expression import Expression
+from pydantic import Field
 from xah.toolsets.python.project import ProjectInput, PythonProjectTool
 from xah.toolsets.terminal.base import TerminalOutput
+
+if TYPE_CHECKING:
+    from xah.toolsets.base.projection.base import ProjectionContent
 
 
 class TestOutput(TerminalOutput):
@@ -20,20 +25,24 @@ class Input(ProjectInput):
     coverage: bool = Field(default=False, description="Collect coverage and show missing lines.")
 
     @property
-    def title(self):
+    def title(self) -> str:
         if not self.tests:
             return "Running Python test suite"
         test_count = strings.suffix_plural(len(self.tests), "Python test")
         return f"Running {test_count}"
 
     @property
-    def content(self):
+    def content(self) -> list[ProjectionContent]:
         command = strings.join(("pytest", *self.tests))
         return [self.content_block(self.code_block(command, language="bash"))]
 
 
 class Test(PythonProjectTool, Input):
-    """Run pytest in the selected Python project."""
+    """
+
+    Run pytest in the selected Python project.
+
+    """
 
     @property
     def env(self) -> dict[str, str]:

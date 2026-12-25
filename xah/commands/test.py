@@ -5,7 +5,11 @@ from xah.commands.base import Command
 
 
 class SubTest(Command):
-    """Run a nested test command."""
+    """
+
+    Run a nested test command.
+
+    """
 
     value: str = "nested"
 
@@ -18,7 +22,11 @@ class SubTest(Command):
 
 
 class Test(Command):
-    """Run a test command."""
+    """
+
+    Run a test command.
+
+    """
 
     sub: CliSubCommand[SubTest]
     value: str = "test"

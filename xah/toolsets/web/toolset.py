@@ -16,7 +16,11 @@ from xah.toolsets.web.websocket_send import WebSocketSend
 
 
 class Web(Toolset):
-    """Search and research the web."""
+    """
+
+    Search and research the web.
+
+    """
 
     @cached_property
     def client(self) -> AsyncTavilyClient:

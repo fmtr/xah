@@ -1,4 +1,6 @@
-from typing import Annotated
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, Annotated
 
 from pydantic import Field
 
@@ -9,6 +11,11 @@ from xah.toolsets.base.output import Output
 from xah.toolsets.base.tool import Kinds, Tool
 from xah.toolsets.fs.permissions import Permissions
 
+if TYPE_CHECKING:
+    from acp.schema import ToolCallLocation
+
+    from xah.toolsets.base.projection.base import ProjectionContent
+
 
 class MkdirOutput(Output):
     path: Path
@@ -18,7 +25,7 @@ class MkdirOutput(Output):
         return f"Created directory '{self.path}'."
 
     @property
-    def content(self):
+    def content(self) -> list[ProjectionContent]:
         return [self.content_block(self.agent)]
 
 
@@ -28,16 +35,20 @@ class Input(InputBase):
     )
 
     @property
-    def title(self):
+    def title(self) -> str:
         return f"Creating directory `{self.path.name}`"
 
     @property
-    def locations(self):
+    def locations(self) -> list[ToolCallLocation]:
         return [self.tool_location(self.path)]
 
 
 class Mkdir(Tool, Input):
-    """Create one directory path."""
+    """
+
+    Create one directory path.
+
+    """
 
     KIND = Kinds.MOVE
 

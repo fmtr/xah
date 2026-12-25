@@ -1,8 +1,10 @@
+from __future__ import annotations
+
 from collections.abc import Sequence
 from functools import cached_property
 from secrets import token_hex
 from textwrap import indent
-from typing import ClassVar
+from typing import TYPE_CHECKING, ClassVar
 
 from cached_classproperty import cached_classproperty
 from pydantic import Field
@@ -25,6 +27,12 @@ from xah.toolsets.shell.option import AdversaryModel
 from xah.toolsets.terminal.base import TerminalOutput, TerminalTool
 from xah.toolsets.terminal.toolset import Terminals
 
+if TYPE_CHECKING:
+    from pydantic_ai import Agent
+
+    from xah.harness.deps import HarnessAgentDeps
+    from xah.toolsets.base.projection.base import ProjectionContent
+
 
 class AdversaryDecision(dm.Base):
     block: bool = Field(description="Whether the shell command should be blocked.")
@@ -34,15 +42,20 @@ class AdversaryDecision(dm.Base):
 
 
 class HarnessTerminalAdversary(Harness):
+    """
+
+    Review a pending shell command and decide whether to block it.
+
+    """
+
     @cached_property
-    def output(self):
+    def output(self) -> type[AdversaryDecision]:
         return AdversaryDecision
 
     @classes
     def Instructions(cls):
         # The reviewer gets its review prompt and the parent's path notifications only.
         return []
-
 
     @classes
     def Toolsets(cls):
@@ -66,16 +79,20 @@ class Input(InputBase):
     script: str = Field(description="Shell script to execute in the working directory.")
 
     @property
-    def title(self):
+    def title(self) -> str:
         return f"Running shell script `{self.preview(self.script, limit=20)}`"
 
     @property
-    def content(self):
+    def content(self) -> list[ProjectionContent]:
         return [self.content_block(self.code_block(self.script))]
 
 
 class Run(TerminalTool, Input):
-    """Run a shell command in the working directory."""
+    """
+
+    Run a shell command in the working directory.
+
+    """
 
     @ccp
     def Output(cls) -> type[ShellOutput]:
@@ -93,7 +110,7 @@ class Run(TerminalTool, Input):
 
 class AdversarialApproval(Run):
     @cached_classproperty
-    def State(cls):
+    def State(cls) -> type[ToolState]:
         class State(ToolState):
             approveds: set[str] = Field(default_factory=set)
             declineds: set[str] = Field(default_factory=set)
@@ -250,7 +267,7 @@ class AdversarialApproval(Run):
         return harness
 
     @cached_property
-    def agent(self):
+    def agent(self) -> Agent[HarnessAgentDeps, AdversaryDecision]:
         return self.harness.agent
 
     async def get_decision(self) -> AdversaryDecision:
@@ -263,7 +280,7 @@ class AdversarialApproval(Run):
         ).output
         return decision
 
-    async def validate(self):
+    async def validate(self) -> None:
         if self.policy.value == Policy.Policies.FULL:
             return
 
@@ -277,10 +294,10 @@ class AdversarialApproval(Run):
             reasons = decision.reasons + [script]
             self.validation.messages.approval.extend(reasons)
 
-    async def after_approval(self):
+    async def after_approval(self) -> None:
         reasons = self.state.pending.pop(self.ctx.tool_call_id, set())
         self.state.approveds.update(reasons)
 
-    async def after_decline(self):
+    async def after_decline(self) -> None:
         reasons = self.state.pending.pop(self.ctx.tool_call_id, set())
         self.state.declineds.update(reasons)

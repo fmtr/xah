@@ -17,12 +17,17 @@ from crawl4ai import (
 from crawl4ai.antibot_detector import is_blocked
 from pydantic import BaseModel
 from pydantic_ai import ToolFailed
+from tavily import AsyncTavilyClient
 
 from xah.toolsets.base.tool import Tool
 
 
 class FetchResult(BaseModel):
-    """The readable result or failure explanation for one URL."""
+    """
+
+    The readable result or failure explanation for one URL.
+
+    """
 
     url: str
     title: str | None = None
@@ -38,7 +43,7 @@ class WebTool(Tool):
     FETCH_TIMEOUT: ClassVar[int] = 60
 
     @cached_property
-    def client(self):
+    def client(self) -> AsyncTavilyClient:
         return self.toolset.client
 
     @cached_property
@@ -61,7 +66,7 @@ class WebTool(Tool):
             max_retries=0,
         )
 
-    async def fetch_url(self, crawler, url) -> FetchResult:
+    async def fetch_url(self, crawler: AsyncWebCrawler, url: str) -> FetchResult:
         try:
             async with asyncio.timeout(self.FETCH_TIMEOUT):
                 result = await crawler.arun(url, config=self.config)

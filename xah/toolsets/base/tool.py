@@ -2,10 +2,7 @@ from __future__ import annotations
 
 from enum import StrEnum, auto
 from functools import cached_property
-from typing import TYPE_CHECKING, ClassVar, Self
-
-if TYPE_CHECKING:
-    from xah.toolsets.base.toolset import Toolset
+from typing import TYPE_CHECKING, Any, ClassVar, Self
 
 from cached_classproperty import cached_classproperty
 from pydantic import Field, InstanceOf, model_validator
@@ -13,19 +10,30 @@ from pydantic.json_schema import SkipJsonSchema
 
 from pydantic_ai import RunContext
 from pydantic_ai.messages import InstructionPart, SystemPromptPart
-from pydantic_ai.toolsets import FunctionToolset
 
 from corio import Path, dm, strings
 from corio.function import ccp, cp
 from corio.iterator import ilist
 from corio.strings import get_docstring
 from xah.class_collections import classes
+from xah.options.base import Policies, Policy
 from xah.options.path import PathCwd
+from xah.toolsets.base.common import ToolsetBase
 from xah.toolsets.base.input import Input as InputBase
 from xah.toolsets.fs.permissions import Permissions
 
+if TYPE_CHECKING:
+    from xah.harness.deps import HarnessAgentDeps
+    from xah.toolsets.base.toolset import Toolset
+
 
 class Kinds(StrEnum):
+    """
+
+    Action a tool performs, used for policy and approval decisions.
+
+    """
+
     READ = auto()
     EDIT = auto()
     DELETE = auto()
@@ -39,10 +47,18 @@ class Kinds(StrEnum):
 
 
 class ToolState(dm.Base):
-    """Serializable state shared by instances of one tool class."""
+    """
 
-    def after_compress(self):
-        pass
+    Serializable state shared by instances of one tool class.
+
+    """
+
+    def after_compress(self) -> None:
+        """
+
+        Rebuild anything compaction dropped from the conversation.
+
+        """
 
 
 class MessageList(ilist[str]):
@@ -52,6 +68,12 @@ class MessageList(ilist[str]):
 
 
 class Messages(dm.Base):
+    """
+
+    Validation messages grouped by how they reach the agent.
+
+    """
+
     approval: MessageList = Field(default_factory=MessageList)
     decline: MessageList = Field(default_factory=MessageList)
     errors: MessageList = Field(default_factory=MessageList)
@@ -59,10 +81,20 @@ class Messages(dm.Base):
 
 
 class ValidationAbort(Exception):
-    """Signal that validation must stop and report an error."""
+    """
+
+    Signal that validation must stop and report an error.
+
+    """
 
 
 class Validation(dm.Base):
+    """
+
+    Result of validating one tool call, including whether approval is required.
+
+    """
+
     messages: Messages = Field(default_factory=Messages)
     approval: bool = False
     abort: bool = False
@@ -76,7 +108,7 @@ class Tool(dm.Base):
     KIND: ClassVar[Kinds] = Kinds.OTHER
 
     ctx: SkipJsonSchema[InstanceOf[RunContext]] = Field(exclude=True)
-    toolset: SkipJsonSchema[InstanceOf[FunctionToolset]] = Field(exclude=True)
+    toolset: SkipJsonSchema[InstanceOf[ToolsetBase]] = Field(exclude=True)
     validation: SkipJsonSchema[InstanceOf[Validation]] = Field(
         default_factory=Validation,
         exclude=True,
@@ -84,10 +116,20 @@ class Tool(dm.Base):
 
     @ccp
     def State(cls) -> type[ToolState]:
+        """
+
+        State class shared by every instance of this tool class.
+
+        """
         return ToolState
 
     @ccp
     def input(cls) -> type[InputBase] | None:
+        """
+
+        Input model this tool declares, if any.
+
+        """
         for base in cls.__mro__:
             if base is InputBase or issubclass(base, Tool):
                 continue
@@ -104,7 +146,7 @@ class Tool(dm.Base):
     def call_id(self) -> str:
         return self.ctx.tool_call_id
 
-    def model_post_init(self, __context):
+    def model_post_init(self, __context: Any) -> None:
         if self.state is None:
             self.state = self.State()
 
@@ -113,10 +155,20 @@ class Tool(dm.Base):
 
     @cached_classproperty
     def suffix(cls) -> str:
+        """
+
+        Tool name without its toolset prefix.
+
+        """
         return cls.NAME or cls.__name__
 
     @cached_classproperty
     def description(cls) -> str | None:
+        """
+
+        Agent-facing tool description taken from the class docstring.
+
+        """
         if cls.DESCRIPTION:
             return cls.DESCRIPTION
 
@@ -127,14 +179,29 @@ class Tool(dm.Base):
 
     @classmethod
     def get_instructions(cls, toolset: Toolset) -> list[InstructionPart]:
+        """
+
+        Instructions this tool adds to the agent when its toolset is active.
+
+        """
         return []
 
     @classes
     def Validators(cls) -> list[type[Tool]]:
+        """
+
+        Extra tool classes that validate this tool's call.
+
+        """
         return []
 
     @cp
     def validators(self) -> ilist[Self]:
+        """
+
+        Instantiate this tool's validators sharing its validation and state.
+
+        """
         validators = ilist()
         for validator_class in self.Validators:
             validator = validator_class.model_validate(self, from_attributes=True)
@@ -147,8 +214,22 @@ class Tool(dm.Base):
     def cwd(self) -> Path:
         return self.ctx.deps.options.cls[PathCwd].value
 
+    @property
+    def deps(self) -> HarnessAgentDeps:
+        """
+
+        Harness dependencies of the run performing this tool call.
+
+        """
+        return self.ctx.deps
+
     @model_validator(mode="after")
-    def resolve_paths(self):
+    def resolve_paths(self) -> Self:
+        """
+
+        Resolve every path field against its declared permissions.
+
+        """
         for name, field in type(self).model_fields.items():
             for metadata in field.metadata:
                 if not isinstance(metadata, Permissions):
@@ -166,6 +247,11 @@ class Tool(dm.Base):
         path: Path | list[Path] | None,
         metadata: Permissions,
     ) -> Path | list[Path]:
+        """
+
+        Resolve one path against the run's working directory and permissions.
+
+        """
         if type(path) is list:
             return [self.resolve(item, metadata) for item in path]
 
@@ -184,9 +270,7 @@ class Tool(dm.Base):
         return self.toolset.get_name(type(self))
 
     @cached_property
-    def policy(self):
-        from xah.options.base import Policy
-
+    def policy(self) -> Policy:
         return self.toolset.options.cls[Policy]
 
     @cached_property
@@ -195,10 +279,12 @@ class Tool(dm.Base):
 
     @cached_property
     def is_auto(self) -> bool:
-        """Return whether the toolset uses automatic approval policy."""
-        from xah.options import base as options
+        """
 
-        return self.policy.value == options.Policy.Policies.AUTO
+        Return whether the toolset uses automatic approval policy.
+
+        """
+        return self.policy.value == Policies.AUTO
 
     @property
     def is_stacktrace_private(self) -> bool:
@@ -206,12 +292,22 @@ class Tool(dm.Base):
 
     @property
     def messages(self) -> MessageList:
+        """
+
+        Message list this tool should report problems into.
+
+        """
         if self.is_auto:
             return self.validation.messages.errors
 
         return self.validation.messages.warnings
 
     def feedback(self, message: str | SystemPromptPart) -> None:
+        """
+
+        Send an out-of-band note about this call to the running harness.
+
+        """
         from xah.toolsets.base.toolset import Toolset
 
         feedback = message if isinstance(message, str) else message.content
@@ -221,7 +317,12 @@ class Tool(dm.Base):
         )
         Toolset.feedback(self.ctx, feedback)
 
-    async def validate(self):
+    async def validate(self) -> None:
+        """
+
+        Run this tool's validators and record their approval and errors.
+
+        """
         self.validation.approval = self.approval
         for validator in self.validators:
             try:
@@ -233,11 +334,27 @@ class Tool(dm.Base):
             if self.validation.abort:
                 break
 
-    async def on_run(self):
+    async def run(self) -> Any:
+        """
+
+        Perform the tool call and return its raw result.
+
+        """
+        raise NotImplementedError
+
+    async def on_run(self) -> Any:
         return await self.run()
 
-    async def after_approval(self):
-        pass
+    async def after_approval(self) -> None:
+        """
 
-    async def after_decline(self):
-        pass
+        Apply side effects once the user has approved this call.
+
+        """
+
+    async def after_decline(self) -> None:
+        """
+
+        Undo preparation once the user has declined this call.
+
+        """

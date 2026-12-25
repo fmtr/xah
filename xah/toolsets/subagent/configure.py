@@ -8,7 +8,7 @@ class Input(AgentInput):
     options: Options
 
     @property
-    def title(self):
+    def title(self) -> str:
         keys = ', '.join(self.options)
         return f'Configure agent `{self.id}` · {keys}'
 
@@ -17,7 +17,7 @@ class Configuration(Output):
     options: Options
 
     @property
-    def title(self):
+    def title(self) -> str:
         return f'{self.request.input.title} · {len(self.options)} options'
 
 

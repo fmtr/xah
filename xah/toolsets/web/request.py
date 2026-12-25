@@ -1,8 +1,10 @@
+from __future__ import annotations
+
 import json
 from http import HTTPStatus
 from email.message import Message
 from enum import StrEnum, auto
-from typing import Annotated
+from typing import TYPE_CHECKING, Annotated, Any
 from urllib.parse import urlencode
 
 import httpx
@@ -14,14 +16,26 @@ from xah.toolsets.base.input import Input as InputBase
 from xah.toolsets.base.tool import Kinds
 from xah.toolsets.web.base import WebTool
 
+if TYPE_CHECKING:
+    from xah.toolsets.base.projection.base import ProjectionContent
+
 
 type JsonValue = None | bool | int | float | str | list[JsonValue] | dict[str, JsonValue]
 
 
 class Method(StrEnum):
-    """HTTP methods supported by the request tool."""
+    """
 
-    def _generate_next_value_(name, start, count, last_values):
+    HTTP methods supported by the request tool.
+
+    """
+
+    def _generate_next_value_(
+        name: str,
+        start: int,
+        count: int,
+        last_values: list[Any],
+    ) -> str:
         return name
 
     DELETE = auto()
@@ -34,7 +48,11 @@ class Method(StrEnum):
 
 
 class ContentType(StrEnum):
-    """Content types with special handling in the request tool."""
+    """
+
+    Content types with special handling in the request tool.
+
+    """
 
     HEADER = "Content-Type"
     HEADER_LOW = HEADER.lower()
@@ -52,7 +70,11 @@ class ContentType(StrEnum):
 
 
 class Response(Output):
-    """The useful parts of an HTTP response returned to the model."""
+    """
+
+    The useful parts of an HTTP response returned to the model.
+
+    """
 
     status_code: int = Field(description="The HTTP response status code.")
     headers: dict[str, str] = Field(description="The HTTP response headers.")
@@ -96,7 +118,11 @@ class Input(InputBase):
 
 
 class RequestBase(WebTool, Input):
-    """Shared request fields and execution for HTTP API tools."""
+    """
+
+    Shared request fields and execution for HTTP API tools.
+
+    """
 
     KIND = Kinds.FETCH
 
@@ -173,28 +199,30 @@ class RequestInput(Input):
     headers: dict[str, str] = Field(default_factory=dict, description="Request headers.")
 
     @property
-    def title(self):
+    def title(self) -> str:
         return f"{self.request.tool_name} **{self.method}** `{self.preview(self.url, limit=80)}`"
 
     @property
-    def content(self):
+    def content(self) -> list[ProjectionContent]:
         return [self.content_block(f"{self.method} {self.url}")]
 
 
 class EndpointInput(Input):
-    """Input base for requests addressed by a relative endpoint."""
+    """
+
+    Input base for requests addressed by a relative endpoint.
+
+    """
 
     endpoint: str
 
     @property
-    def title(self):
+    def title(self) -> str:
         return f"{self.request.tool_name} **{self.method}** `{self.preview(self.endpoint, limit=80)}`"
 
     @property
-    def content(self):
+    def content(self) -> list[ProjectionContent]:
         return [self.content_block(f"{self.method} {self.endpoint}")]
-
-
 
 
 class Request(RequestInput, RequestBase):

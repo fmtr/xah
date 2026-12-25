@@ -1,4 +1,6 @@
-from typing import ClassVar, Self
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, ClassVar, Self
 
 from jedi.api.classes import Name
 
@@ -6,6 +8,9 @@ from corio import strings
 from corio.function import ccp
 from xah.toolsets.base.tool import Kinds
 from xah.toolsets.python.analysis import AnalysisOutput, AnalysisTool, PythonObjectType, SymbolInput, SymbolLocation
+
+if TYPE_CHECKING:
+    from acp.schema import ContentToolCallContent
 
 
 class Input(SymbolInput):
@@ -47,7 +52,7 @@ class InspectOutput(AnalysisOutput):
     result_label = "definition"
     matches: list[Definition]
 
-    def match_content(self, match: Definition):
+    def match_content(self, match: Definition) -> ContentToolCallContent:
         sections = [match.summary]
         if match.start_line is not None and match.end_line is not None:
             sections.append(f"Lines: {match.start_line}–{match.end_line}")

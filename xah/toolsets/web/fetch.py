@@ -1,4 +1,6 @@
-from typing import Annotated
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, Annotated, Any
 
 from pydantic import Field
 
@@ -9,17 +11,20 @@ from xah.toolsets.base.input import Input as InputBase
 from xah.toolsets.base.tool import Kinds
 from xah.toolsets.web.base import FetchResult, WebTool
 
+if TYPE_CHECKING:
+    from xah.toolsets.base.projection.base import ProjectionContent
+
 
 class FetchOutput(Output):
     results: list[FetchResult]
 
     @property
-    def agent(self) -> list[dict]:
+    def agent(self) -> list[dict[str, Any]]:
         return self.model_dump(mode="json")["results"]
 
     @property
-    def content(self):
-        content = []
+    def content(self) -> list[ProjectionContent]:
+        content: list[ProjectionContent] = []
         for result in self.results:
             title = result.title or result.url
             if result.succeeded:
@@ -43,18 +48,22 @@ class Input(InputBase):
     urls: Annotated[list[str], Field(min_length=1, description="One or more web page URLs to fetch.")]
 
     @property
-    def title(self):
+    def title(self) -> str:
         if len(self.urls) == 1:
             return f"Fetching `{self.urls[0]}`"
         return f"Fetching {len(self.urls)} URLs"
 
     @property
-    def content(self):
+    def content(self) -> list[ProjectionContent]:
         return [self.content_block(strings.join(self.urls, sep="\n"))]
 
 
 class Fetch(WebTool, Input):
-    """Fetch web pages and return their readable text."""
+    """
+
+    Fetch web pages and return their readable text.
+
+    """
 
     KIND = Kinds.FETCH
 

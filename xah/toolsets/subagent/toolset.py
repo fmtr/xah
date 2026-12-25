@@ -60,7 +60,7 @@ class Subagent(Toolset):
         """)
         return notice
 
-    async def cancel_turns(self):
+    async def cancel_turns(self) -> None:
         from xah.harness.controller.status import Status
 
         for agent in self.agents:
@@ -69,7 +69,7 @@ class Subagent(Toolset):
                 self.cancellations.append(self.cancellation_notice(agent))
         await asyncio.gather(*(agent.cancel() for agent in self.agents))
 
-    async def close_session(self):
+    async def close_session(self) -> None:
         await asyncio.gather(*(agent.close() for agent in self.agents))
         self.agents.clear()
 

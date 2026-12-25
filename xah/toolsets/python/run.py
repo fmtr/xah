@@ -1,15 +1,21 @@
-from functools import cached_property
+from __future__ import annotations
 
-from cached_classproperty import cached_classproperty
+from functools import cached_property
+from typing import TYPE_CHECKING
+
 from pydantic import Field
 
 from corio import strings
 from corio.function import ccp
 from corio.shell import ex
+from corio.shell.dsl.expression import Expression
 from xah.class_collections import classes
 from xah.toolsets.base.tool import ValidationAbort
 from xah.toolsets.python.project import ProjectInput, PythonProjectTool
 from xah.toolsets.terminal.base import TerminalOutput
+
+if TYPE_CHECKING:
+    from xah.toolsets.base.projection.base import ProjectionContent
 
 
 class PythonRunOutput(TerminalOutput):
@@ -20,20 +26,24 @@ class Input(ProjectInput):
     args: list[str] = Field(description="Arguments to pass to Python as plain tokens.")
 
     @property
-    def title(self):
+    def title(self) -> str:
         if not self.args:
             return "Running Python"
         args = self.preview(strings.join(self.args, sep=" "), limit=20)
         return f"Running Python `{args}`"
 
     @property
-    def content(self):
+    def content(self) -> list[ProjectionContent]:
         command = strings.join(("python", *self.args))
         return [self.content_block(self.code_block(command, language="bash"))]
 
 
 class Run(PythonProjectTool, Input):
-    """Run Python in the selected project, with script paths relative to its root."""
+    """
+
+    Run Python in the selected project, with script paths relative to its root.
+
+    """
 
     @ccp
     def Output(cls) -> type[PythonRunOutput]:
@@ -44,12 +54,12 @@ class Run(PythonProjectTool, Input):
         return [*super().Validators, ValidArguments]
 
     @cached_property
-    def expression(self):
+    def expression(self) -> Expression:
         return ex.python(*self.args)
 
 
 class ValidArguments(Run):
-    async def validate(self):
+    async def validate(self) -> None:
         if not self.args:
             raise ValidationAbort("No arguments provided.")
 

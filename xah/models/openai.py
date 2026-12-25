@@ -1,28 +1,49 @@
+from __future__ import annotations
+
 from functools import cached_property
+from typing import TYPE_CHECKING, Any, ClassVar
 
 import httpx2
 from pydantic_ai import ModelSettings
+from pydantic_ai.models import Model
 from pydantic_ai.models.openai import OpenAIChatModel, OpenAIResponsesModel
 from pydantic_ai.providers.openai import OpenAIProvider
 
 from xah.commands.providers import ProviderCommand
 from xah.models.base import CatalogueModel, Provider
 
+if TYPE_CHECKING:
+    from xah.options.thinking import ThinkingEffort
+
 
 class OpenAICommand(ProviderCommand):
-    """Manage OpenAI models."""
+    """
+
+    Manage OpenAI models.
+
+    """
 
     NAME = 'openai'
 
 
 class StrataCommand(ProviderCommand):
-    """Manage Strata models."""
+    """
+
+    Manage Strata models.
+
+    """
 
     NAME = 'strata'
 
 
 class CatalogueBackend(OpenAIProvider):
-    def __init__(self, name: str, **options):
+    """
+
+    An OpenAI provider that names the catalogue it belongs to.
+
+    """
+
+    def __init__(self, name: str, **options: Any) -> None:
         super().__init__(**options)
         self.catalogue_name = name
 
@@ -32,12 +53,18 @@ class CatalogueBackend(OpenAIProvider):
 
 
 class OpenAICompatible(Provider):
-    model_type = OpenAIResponsesModel
+    """
+
+    A provider that speaks the OpenAI-compatible chat and responses APIs.
+
+    """
+
+    model_type: ClassVar[type[Model]] = OpenAIResponsesModel
     model_settings = ModelSettings(openai_reasoning_summary='detailed')
     compaction_threshold = 2 / 3
 
     @cached_property
-    def client_options(self):
+    def client_options(self) -> dict[str, Any]:
         return {}
 
     @cached_property
@@ -71,6 +98,12 @@ class OpenAICompatible(Provider):
 
 
 class OpenAI(OpenAICompatible):
+    """
+
+    The hosted OpenAI API provider.
+
+    """
+
     Command = OpenAICommand
     name = 'openai'
     seeds = ('gpt-6-luna',)
@@ -80,13 +113,19 @@ class OpenAI(OpenAICompatible):
         return bool(self.settings.providers.openai.api_key or self.settings.providers.openai.base_url)
 
     @cached_property
-    def client_options(self):
+    def client_options(self) -> dict[str, Any]:
         settings = self.settings.providers.openai
         api_key = settings.api_key.get_secret_value() if settings.api_key else 'api-key-not-set'
         return {'api_key': api_key, 'base_url': settings.base_url or 'https://api.openai.com/v1'}
 
 
 class Strata(OpenAICompatible):
+    """
+
+    An on-demand OpenAI-compatible deployment with declared reasoning levels.
+
+    """
+
     Command = StrataCommand
     name = 'strata'
     # Strata's /v1/models does not advertise reasoning levels. Deployments
@@ -94,7 +133,7 @@ class Strata(OpenAICompatible):
     reasoning_levels = {}
 
     @cached_property
-    def thinking_options(self):
+    def thinking_options(self) -> dict[str, ThinkingEffort]:
         from acp.schema import SessionConfigSelectOption
         from xah.options.thinking import ThinkingEffort
 
@@ -103,7 +142,7 @@ class Strata(OpenAICompatible):
             for name, levels in self.reasoning_levels.items()
         }
 
-    def thinking_option(self, name):
+    def thinking_option(self, name: str) -> ThinkingEffort | None:
         return self.thinking_options.get(name)
     seeds = ()
     model_type = OpenAIChatModel

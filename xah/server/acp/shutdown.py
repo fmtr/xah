@@ -10,6 +10,11 @@ from xah.obs import logger
 
 
 async def serve_until_sigterm(server: Server) -> None:
+    """
+
+    Serve ACP clients until SIGTERM, then close once active requests finish.
+
+    """
     shutdown_requested = asyncio.Event()
     loop = asyncio.get_running_loop()
     loop.add_signal_handler(signal.SIGTERM, shutdown_requested.set)

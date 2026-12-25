@@ -1,13 +1,22 @@
 from dataclasses import dataclass
-from typing import ClassVar
+from typing import TYPE_CHECKING, ClassVar
 
 from corio import Path
 
 from xah.options.path import PathRead, PathWrite, SelectPath
 
+if TYPE_CHECKING:
+    from xah.harness.deps import HarnessAgentDeps
+
 
 @dataclass
 class Permissions:
+    """
+
+    How a tool path is resolved against one session directory permission.
+
+    """
+
     permission: type[SelectPath]
     must_exist: bool | None = None
     resolve_project: bool = False
@@ -17,7 +26,7 @@ class Permissions:
     Read: ClassVar[type[SelectPath]] = PathRead
     Write: ClassVar[type[SelectPath]] = PathWrite
 
-    def resolve(self, deps, path: Path) -> Path:
+    def resolve(self, deps: HarnessAgentDeps, path: Path) -> Path:
         resolved = path.resolve()
         permission = self.permission.__name__
         allowed = deps.options.name[permission].value

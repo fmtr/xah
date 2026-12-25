@@ -1,5 +1,7 @@
+from __future__ import annotations
+
 import os
-from typing import ClassVar
+from typing import TYPE_CHECKING, ClassVar, Self
 
 from acp.schema import SessionConfigSelectOption
 from pydantic import Field
@@ -7,8 +9,17 @@ from corio import Path, strings
 from corio.paths import PackagePaths
 from xah.options import base as options
 
+if TYPE_CHECKING:
+    from xah.harness.deps import HarnessAgentDeps
+
 
 class SelectPath(options.Select):
+    """
+
+    A select option holding one directory available to the tools.
+
+    """
+
     DEFAULT: ClassVar[str] = "."
     PERMISSION: ClassVar[str]
     cwd: Path
@@ -21,7 +32,12 @@ class SelectPath(options.Select):
         cwd: Path,
         value: str | None = None,
         description: str = "Directory available to tools.",
-    ):
+    ) -> Self:
+        """
+
+        Offer every directory below the working directory as a selectable root.
+
+        """
         directories = []
         for current, child_directories, _files in os.walk(cwd):
             child_directories[:] = [
@@ -52,7 +68,12 @@ class SelectPath(options.Select):
 
     delegation: tuple[SelectPath, Path] | None = Field(default=None, exclude=True, repr=False)
 
-    def delegate(self, parent: SelectPath, root: Path):
+    def delegate(self, parent: SelectPath, root: Path) -> None:
+        """
+
+        Restrict this option to a directory granted by a parent option.
+
+        """
         self.delegation = parent, root
         self.current_value = str(root)
         self.options = [SessionConfigSelectOption(name=str(root), value=str(root))]
@@ -67,10 +88,10 @@ class SelectPath(options.Select):
             raise ValueError(f'{root} is outside the delegated {self.name} permission')
         return root
 
-    def notify(self, deps):
+    def notify(self, deps: HarnessAgentDeps) -> None:
         deps.feedback.notify(strings.trim(self.PERMISSION.format(value=self.value)))
 
-    def after_compress(self, deps):
+    def after_compress(self, deps: HarnessAgentDeps) -> None:
         self.notify(deps)
 
 
@@ -86,7 +107,7 @@ class PathRead(SelectPath):
 class PathWrite(SelectPath):
     PERMISSION = '## Write Access\nYou have write access to "{value}".'
 
-    def set_value(self, value: str, deps) -> bool:
+    def set_value(self, value: str, deps: HarnessAgentDeps) -> bool:
         if not super().set_value(value, deps):
             return False
         read = deps.options.cls[deps.PathRead]

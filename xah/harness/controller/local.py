@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import asyncio
 from functools import cached_property
-from typing import Self
+from typing import TYPE_CHECKING, Any, Self
 
 from acp.schema import DeniedOutcome, RequestPermissionResponse
 from corio import Path
@@ -11,17 +11,27 @@ from pydantic_acp import MemorySessionStore
 
 from xah.harness.base import HarnessAcp
 from xah.harness.controller.base import Controller
-from xah.harness.deps import HarnessAgentDeps
+from xah.harness.deps import HarnessAgentDeps, HarnessDeps
 from xah.options.base import Policies, Policy
 from xah.options.path import PathCwd, SelectPath
+from xah.settings import Settings
 from xah.server.acp.prompt_execution import PromptExecution
 from xah.server.acp.usage import UsageReporterRegistry
 from xah.harness.controller.status import Status
 from xah.toolsets.fs.permissions import Permissions
 
+if TYPE_CHECKING:
+    from pydantic_acp.runtime.prompts import PromptRunOutcome
+
 
 class Execution(PromptExecution):
-    async def run_prompt(self, **kwargs):
+    """
+
+    Prompt execution that keeps the final agent output for the controller.
+
+    """
+
+    async def run_prompt(self, **kwargs: Any) -> PromptRunOutcome:
         self.output = None
         outcome = await super().run_prompt(**kwargs)
         self.output = outcome.result.output
@@ -29,10 +39,21 @@ class Execution(PromptExecution):
 
 
 class LocalController[T](Controller[T]):
+    """
+
+    Run a subagent harness in-process with grants delegated by its parent.
+
+    """
+
     @classmethod
     async def start(cls, runtime: type[HarnessAcp], parent: HarnessAgentDeps, *,
                     read: Path | None = None, write: Path | None = None, call_id: str | None = None,
                     policies: dict[str, str] | None = None) -> Self:
+        """
+
+        Start a child harness restricted to the parent's model and path grants.
+
+        """
         model_id = parent.model_id
         cwd = parent.options.cls[PathCwd].value
         roots = {}
@@ -43,19 +64,19 @@ class LocalController[T](Controller[T]):
 
         class Child(runtime):
             @cached_property
-            def settings(self):
+            def settings(self) -> Settings:
                 return parent.settings
 
             @cached_property
-            def session_store(self):
+            def session_store(self) -> MemorySessionStore:
                 return MemorySessionStore()
 
             @cached_property
-            def command_types(self):
+            def command_types(self) -> ilist:
                 return ilist()
 
             @cached_property
-            def deps(self):
+            def deps(self) -> HarnessDeps:
                 deps = super().deps
                 deps.runtime = runtime
                 for toolset in deps.toolsets.all:
@@ -70,7 +91,7 @@ class LocalController[T](Controller[T]):
                         option.delegate(parent.options.name[option.name], roots[option.name])
                 return deps
 
-            async def start_session(self):
+            async def start_session(self) -> None:
                 # No user profile or restored session may override the delegated grants.
                 await asyncio.gather(*(provider.startup(self.deps) for provider in self.providers))
                 self.deps.notify_options()
@@ -95,14 +116,19 @@ class LocalController[T](Controller[T]):
     def output(self) -> T:
         return self.execution.output
 
-    async def request_permission(self, **kwargs):
+    async def request_permission(self, **kwargs: Any) -> RequestPermissionResponse:
+        """
+
+        Deny every permission request; subagents run under the parent's policy.
+
+        """
         return RequestPermissionResponse(outcome=DeniedOutcome(outcome='cancelled'))
 
-    async def cancel(self):
+    async def cancel(self) -> None:
         if self.status == Status.RUNNING:
             self.worker.cancel()
             await asyncio.gather(self.worker, return_exceptions=True)
         await self.connection.cancel_descendants(self.session_id)
 
-    async def disconnect(self):
+    async def disconnect(self) -> None:
         await self.connection.close_session(session_id=self.session_id)

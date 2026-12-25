@@ -11,7 +11,7 @@ class Input(AgentInput):
     turn: int | None = Field(default=None, ge=1)
 
     @property
-    def title(self):
+    def title(self) -> str:
         return f'Result for agent `{self.id}`'
 
 
@@ -20,7 +20,7 @@ class ResultOutput(Output):
     output: JsonValue
 
     @property
-    def title(self):
+    def title(self) -> str:
         return f'{self.request.input.title} · turn {self.turn}'
 
 

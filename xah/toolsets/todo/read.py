@@ -1,22 +1,33 @@
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
+
 from corio.function import ccp
 from xah.toolsets.base.input import Input as InputBase
 from xah.toolsets.base.tool import Kinds, Tool
 
 from xah.toolsets.todo.list import TodoList
 
+if TYPE_CHECKING:
+    from xah.toolsets.base.projection.base import ProjectionContent
+
 
 class Input(InputBase):
     @property
-    def title(self):
+    def title(self) -> str:
         return "Reading todos"
 
     @property
-    def content(self):
+    def content(self) -> list[ProjectionContent]:
         return [self.content_block("Read current todo list")]
 
 
 class Read(Tool, Input):
-    """Read the current todo list and task IDs."""
+    """
+
+    Read the current todo list and task IDs.
+
+    """
 
     KIND = Kinds.THINK
 

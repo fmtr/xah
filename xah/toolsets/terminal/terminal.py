@@ -1,10 +1,12 @@
+from __future__ import annotations
+
 import asyncio
 import os
 import signal
 import time
 from collections.abc import Callable
 from enum import StrEnum, auto
-from typing import ClassVar
+from typing import TYPE_CHECKING, ClassVar
 
 from pydantic import Field, InstanceOf
 from pydantic.json_schema import SkipJsonSchema
@@ -13,7 +15,8 @@ from corio import Path, dm
 from corio.function import cp
 from corio.shell.dsl.expression import Expression
 
-
+if TYPE_CHECKING:
+    from io import BufferedWriter
 
 
 class TerminalStatus(StrEnum):
@@ -32,7 +35,11 @@ class TerminalInput(dm.Base):
 
 
 class Terminal(dm.Base):
-    """A background process with captured output and sent input in its log."""
+    """
+
+    A background process with captured output and sent input in its log.
+
+    """
 
     READ_CHUNK_SIZE: ClassVar[int] = 4096
     TAIL_LENGTH: ClassVar[int] = 256
@@ -66,6 +73,11 @@ class Terminal(dm.Base):
         return time.monotonic() - self._last_output_at
 
     def tail(self, length: int | None = None) -> str:
+        """
+
+        Read the last bytes of the terminal log.
+
+        """
         if length is None:
             length = self.TAIL_LENGTH
         with self.output_path.open("rb") as file:
@@ -88,12 +100,22 @@ class Terminal(dm.Base):
             return file.read(max_chars)
 
     @cp
-    def process(self) -> asyncio.Task:
+    def process(self) -> asyncio.Task[None]:
+        """
+
+        Start the subprocess task and record when it began.
+
+        """
         self._started_at = time.monotonic()
         self._last_output_at = self._started_at
         return asyncio.create_task(self._run())
 
     def set(self, status: TerminalStatus) -> None:
+        """
+
+        Update the status and notify the callback when it changes.
+
+        """
         if self.status == status:
             return
         self.status = status
@@ -120,7 +142,12 @@ class Terminal(dm.Base):
         self._process_handle.stdin.write(raw.encode("utf-8"))
         await self._process_handle.stdin.drain()
 
-    async def _read(self, stream: asyncio.StreamReader, output_file) -> None:
+    async def _read(self, stream: asyncio.StreamReader, output_file: BufferedWriter) -> None:
+        """
+
+        Copy subprocess output into the terminal log as it arrives.
+
+        """
         while chunk := await stream.read(self.READ_CHUNK_SIZE):
             output_file.write(chunk)
             output_file.flush()
@@ -128,6 +155,11 @@ class Terminal(dm.Base):
             self._last_output_at = time.monotonic()
 
     async def _run(self) -> None:
+        """
+
+        Run the subprocess, capture its streams, and record its final status.
+
+        """
         readers = []
         terminated = False
         output_file = self.output_path.open("ab")
@@ -186,6 +218,11 @@ class Terminal(dm.Base):
             self.on_status = None
 
     async def _terminate(self, process: asyncio.subprocess.Process) -> None:
+        """
+
+        Kill the whole process group of a stopped subprocess.
+
+        """
         try:
             os.killpg(process.pid, signal.SIGKILL)
         except ProcessLookupError:

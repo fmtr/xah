@@ -18,15 +18,18 @@ class Input(InputBase):
     terminal_id: str | None = Field(default=None, description="Identifier of the background terminal.")
 
     @property
-    def title(self):
+    def title(self) -> str:
         if self.terminal_id is None:
             return "Listing terminal statuses"
         return f"Checking terminal `{self.terminal_id}`"
 
 
-
 class Status(Input, TerminalManagementTool):
-    """Return the status and a short output tail of a background terminal."""
+    """
+
+    Return the status and a short output tail of a background terminal.
+
+    """
 
     @ccp
     def Output(cls) -> type[StatusOutput]:

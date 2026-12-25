@@ -1,5 +1,7 @@
+from __future__ import annotations
+
 import asyncio
-from typing import Annotated
+from typing import TYPE_CHECKING, Annotated, Self
 
 from corio import Path
 from corio.hash import get_hash_readable
@@ -16,6 +18,11 @@ from xah.toolsets.base.tool import Kinds
 from xah.toolsets.fs.permissions import Permissions
 from xah.toolsets.subagent.base import AgentTool
 
+if TYPE_CHECKING:
+    from acp.schema import ToolCallLocation
+
+    from xah.toolsets.base.projection.base import ProjectionContent
+
 
 class LaunchInput(Input):
     workspace: Annotated[Path | None, Permissions(Permissions.Read, default_to_cwd=False)] = Field(
@@ -26,13 +33,13 @@ class LaunchInput(Input):
     )
 
     @model_validator(mode='after')
-    def check_workspace(self):
+    def check_workspace(self) -> Self:
         if self.workspace and self.workspace_template:
             raise ValueError('Choose workspace or workspace_template, not both.')
         return self
 
     @property
-    def content(self):
+    def content(self) -> list[ProjectionContent]:
         if self.workspace:
             workspace = f'Use in place: {self.inline_code(str(self.workspace))}'
         elif self.workspace_template:
@@ -49,12 +56,11 @@ class Launched(Output):
     transcript: Path
 
     @property
-    def title(self):
+    def title(self) -> str:
         return f'{self.request.input.title} → agent `{self.id}`'
 
-
     @property
-    def content(self):
+    def content(self) -> list[ProjectionContent]:
         details = [
             f'- **Workspace:** {self.inline_code(str(self.workspace))}',
             f'- **Log:** {self.inline_code(str(self.log))}',
@@ -63,7 +69,7 @@ class Launched(Output):
         return [self.content_block('\n'.join(details))]
 
     @property
-    def locations(self):
+    def locations(self) -> list[ToolCallLocation]:
         return [self.tool_location(self.log), self.tool_location(self.transcript)]
 
 
@@ -71,10 +77,10 @@ class LaunchBase(AgentTool):
     KIND = Kinds.EXECUTE
 
     @property
-    def approval(self):
+    def approval(self) -> bool:
         return True
 
-    async def run(self):
+    async def run(self) -> Launched:
         registry = self.registry
         command = self.expression.tokens()
         if self.workspace:
@@ -102,7 +108,7 @@ class ExpressionInput(LaunchInput):
     args: list[str] = Field(default_factory=list)
 
     @property
-    def title(self):
+    def title(self) -> str:
         return f'Launch ACP agent {self.inline_code(str(self.expression))}'
 
     @property

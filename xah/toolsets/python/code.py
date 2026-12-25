@@ -6,7 +6,11 @@ from xah.toolsets.python.project import PythonProjectTool
 
 
 class PythonCode(PythonProjectTool):
-    """Run a tool-provided Python source fragment in the current environment."""
+    """
+
+    Run a tool-provided Python source fragment in the current environment.
+
+    """
 
     @property
     def code_args(self) -> tuple[str, ...]:

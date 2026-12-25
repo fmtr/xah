@@ -1,3 +1,7 @@
+from __future__ import annotations
+
+from typing import Self
+
 from pydantic import model_validator
 
 from corio import Path
@@ -11,7 +15,7 @@ class FileTool(Tool):
         return [SecretValidator]
 
     @model_validator(mode="after")
-    def require_file(self):
+    def require_file(self) -> Self:
         if self.path.is_dir():
             raise ValueError(f"'{self.path}' is a directory")
         return self
@@ -23,7 +27,7 @@ class SecretValidator(FileTool):
     def is_secret(self) -> bool:
         return any(self.path.match(glob) for glob in self.ctx.deps.settings.path.secrets)
 
-    async def validate(self):
+    async def validate(self) -> None:
         if not self.is_secret():
             return
 

@@ -4,6 +4,7 @@ import asyncio
 from abc import abstractmethod
 from collections.abc import Callable
 from dataclasses import dataclass
+from typing import TYPE_CHECKING
 
 from acp import PROTOCOL_VERSION
 from acp.helpers import SessionUpdate, text_block
@@ -17,18 +18,31 @@ from acpremote import connect_remote_agent
 from corio import Path
 from pydantic import JsonValue
 
+if TYPE_CHECKING:
+    from typing import Any
+
+    from acp.client.connection import ClientSideConnection
+    from acp.schema import PromptResponse
+    from acpremote.client import RemoteClientConnection
+
 
 type Options = dict[str, str | bool]
 
 
 @dataclass
 class Permission:
+    """
+
+    One pending tool-call approval awaiting a client choice.
+
+    """
+
     call: ToolCallUpdate
     options: list[PermissionOption]
     answer: asyncio.Future[str | None]
 
     @property
-    def details(self):
+    def details(self) -> dict[str, JsonValue]:
         return dict(call=self.call.model_dump(mode='json', exclude_none=True), options=[
             option.model_dump(mode='json') for option in self.options
         ])
@@ -41,24 +55,35 @@ class InteractiveClient(Client):
 
     """
 
-    def __init__(self):
+    def __init__(self) -> None:
         self.config: list[SessionConfigOptionSelect | SessionConfigOptionBoolean] = []
         self.commands: list[dict[str, JsonValue]] = []
         self.pending: dict[int, Permission] = {}
         self.on_permission: Callable[[int], None] | None = None
         self.requests = 0
         self.session_id: str | None = None
-        self.remote = None
+        self.remote: RemoteClientConnection | None = None
+        self.connection: ClientSideConnection
 
     @abstractmethod
-    def record(self, kind: str, data: JsonValue): ...
+    def record(self, kind: str, data: JsonValue) -> None: ...
 
-    async def connect(self, url: str, workspace: Path):
+    async def connect(self, url: str, workspace: Path) -> None:
+        """
+
+        Open the remote websocket and start a session rooted at the workspace.
+
+        """
         self.remote = await connect_remote_agent(self, url)
         self.connection = self.remote.connection
         await self.open_session(workspace)
 
-    async def open_session(self, workspace: Path):
+    async def open_session(self, workspace: Path) -> None:
+        """
+
+        Initialize the protocol and create the session the client drives.
+
+        """
         from acp.schema import (
             BooleanConfigOptionCapabilities, ClientCapabilities, ClientSessionCapabilities,
             SessionConfigOptionsCapabilities,
@@ -72,7 +97,7 @@ class InteractiveClient(Client):
         self.config = session.config_options or []
         self.record('session', session.model_dump(mode='json', exclude_none=True))
 
-    async def configure(self, options: Options):
+    async def configure(self, options: Options) -> None:
         for key, value in options.items():
             result = await self.connection.set_config_option(
                 session_id=self.session_id, config_id=key, value=value,
@@ -80,10 +105,15 @@ class InteractiveClient(Client):
             self.config = result.config_options
             self.record('configured', result.model_dump(mode='json', exclude_none=True))
 
-    async def prompt(self, message: str):
+    async def prompt(self, message: str) -> PromptResponse:
         return await self.connection.prompt(session_id=self.session_id, prompt=[text_block(message)])
 
-    async def session_update(self, session_id: str, update: SessionUpdate | ConfigOptionUpdate | UsageUpdate, **kwargs):
+    async def session_update(
+        self,
+        session_id: str,
+        update: SessionUpdate | ConfigOptionUpdate | UsageUpdate,
+        **kwargs: Any,
+    ) -> None:
         data = update.model_dump(mode='json', exclude_none=True)
         if isinstance(update, ConfigOptionUpdate):
             self.config = update.config_options
@@ -91,7 +121,18 @@ class InteractiveClient(Client):
             self.commands = data['available_commands']
         self.record(update.session_update, data)
 
-    async def request_permission(self, session_id: str, tool_call: ToolCallUpdate, options: list[PermissionOption], **kwargs):
+    async def request_permission(
+        self,
+        session_id: str,
+        tool_call: ToolCallUpdate,
+        options: list[PermissionOption],
+        **kwargs: Any,
+    ) -> RequestPermissionResponse:
+        """
+
+        Queue the approval request and wait for the client's chosen option.
+
+        """
         self.requests += 1
         key = self.requests
         permission = Permission(tool_call, options, asyncio.get_running_loop().create_future())
@@ -107,7 +148,12 @@ class InteractiveClient(Client):
             return RequestPermissionResponse(outcome=DeniedOutcome(outcome='cancelled'))
         return RequestPermissionResponse(outcome=AllowedOutcome(outcome='selected', option_id=choice))
 
-    def respond(self, key: int, choice: str | None):
+    def respond(self, key: int, choice: str | None) -> None:
+        """
+
+        Answer a pending permission request with an advertised option id.
+
+        """
         request = self.pending.get(key)
         if not request or request.answer.done():
             raise ValueError('No such pending permission')
@@ -116,7 +162,12 @@ class InteractiveClient(Client):
         request.answer.set_result(choice)
         self.record('response', dict(request=key, choice=choice))
 
-    def dismiss(self):
+    def dismiss(self) -> None:
+        """
+
+        Cancel every permission request the client has not answered.
+
+        """
         for key, permission in self.pending.items():
             if not permission.answer.done():
                 self.respond(key, None)

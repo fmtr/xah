@@ -24,7 +24,11 @@ from xah.toolsets.base.mcp import ToolsetMCP
 
 
 class GoogleWorkspaceOAuth(OAuth):
-    """Persist the authorization URL while the user completes sign-in."""
+    """
+
+    Persist the authorization URL while the user completes sign-in.
+
+    """
 
     show_url: Callable[[str], None] | None = None
 
@@ -39,7 +43,7 @@ class GoogleWorkspaceOAuth(OAuth):
         callback_port: int | None,
         callback_timeout: float,
         token_storage: MemoryStore | FernetEncryptionWrapper,
-    ):
+    ) -> None:
         self.requested_scope = " ".join(scopes)
         self.auth_url_path = auth_url_path
         super().__init__(
@@ -72,7 +76,13 @@ class GoogleWorkspaceOAuth(OAuth):
 
 
 class GmailAuth(AuthTarget):
-    def __init__(self, client: Client):
+    """
+
+    The sign-in state of the Gmail MCP client.
+
+    """
+
+    def __init__(self, client: Client) -> None:
         self.client = client
 
     async def connected(self) -> bool:
@@ -93,7 +103,11 @@ class GmailAuth(AuthTarget):
 
 
 class GmailCommand(ServiceCommand):
-    """Manage Gmail MCP authentication."""
+    """
+
+    Manage Gmail MCP authentication.
+
+    """
 
     NAME = "gmail"
     auth: CliSubCommand[Auth]
@@ -104,7 +118,11 @@ class GmailCommand(ServiceCommand):
 
 
 class Gmail(ToolsetMCP):
-    """Connect to Google's Gmail MCP server."""
+    """
+
+    Connect to Google's Gmail MCP server.
+
+    """
 
     Command = GmailCommand
     URL: ClassVar[str] = "https://gmailmcp.googleapis.com/mcp/v1self"

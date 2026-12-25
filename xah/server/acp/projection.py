@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from dataclasses import replace
+from typing import TYPE_CHECKING
 
 from pydantic_acp.projection import (
     _is_output_tool,
@@ -15,17 +16,32 @@ from pydantic_ai.messages import NativeToolReturnPart
 from xah.toolsets.base.output import Output
 from xah.toolsets.base.toolset import Toolset
 
+if TYPE_CHECKING:
+    from pathlib import Path
+
+    from acp.schema import ToolCallProgress, ToolCallStart
+    from pydantic_acp.projection import ProjectionMap, ToolClassifier
+    from pydantic_acp.serialization import OutputSerializer
+    from pydantic_ai.messages import ToolReturnPart
+
+    from xah.harness.manager import ToolsetsManagerAgent
+
 
 def build_tool_progress_update(
-    part,
+    part: ToolReturnPart | NativeToolReturnPart | RetryPromptPart,
     *,
-    classifier,
-    cwd,
-    known_start,
-    projection_map,
-    serializer,
-    toolsets,
-):
+    classifier: ToolClassifier,
+    cwd: Path | None,
+    known_start: ToolCallStart | None,
+    projection_map: ProjectionMap | None,
+    serializer: OutputSerializer,
+    toolsets: ToolsetsManagerAgent,
+) -> ToolCallProgress:
+    """
+
+    Build the ACP update for a tool result, reusing the toolset's own projection.
+
+    """
     if not _is_tool_return_part(part):
         return acp_build_tool_progress_update(
             part,
@@ -77,15 +93,20 @@ def build_tool_progress_update(
 def build_tool_updates(
     messages: list[ModelMessage],
     *,
-    classifier,
-    cwd=None,
-    known_starts=None,
-    projection_map,
-    serializer,
-    toolsets,
-):
+    classifier: ToolClassifier,
+    cwd: Path | None = None,
+    known_starts: dict[str, ToolCallStart] | None = None,
+    projection_map: ProjectionMap | None,
+    serializer: OutputSerializer,
+    toolsets: ToolsetsManagerAgent,
+) -> list[ToolCallProgress | ToolCallStart]:
+    """
+
+    Rebuild the ACP tool-call updates for a message history.
+
+    """
     known_call_starts = dict(known_starts or {})
-    updates = []
+    updates: list[ToolCallProgress | ToolCallStart] = []
 
     for message in messages:
         if isinstance(message, ModelResponse):

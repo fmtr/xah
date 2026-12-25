@@ -7,7 +7,11 @@ from xah.options import base as options
 
 
 class Reset(Command):
-    """Reset all toolset access policies to their defaults."""
+    """
+
+    Reset all toolset access policies to their defaults.
+
+    """
 
     async def run(self) -> SlashCommandResult:
         for toolset in self.deps.toolsets.all:
@@ -18,7 +22,11 @@ class Reset(Command):
 
 
 class Policy(Command):
-    """Inspect or set a toolset access policy."""
+    """
+
+    Inspect or set a toolset access policy.
+
+    """
 
     reset: CliSubCommand[Reset]
     name: str | None = None

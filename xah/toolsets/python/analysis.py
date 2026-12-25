@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 from asyncio import to_thread
 from collections.abc import Iterable
 from enum import StrEnum, auto
@@ -7,11 +9,11 @@ from itertools import islice
 from keyword import iskeyword
 from json import loads
 from threading import Lock
-from typing import ClassVar, Self
+from typing import TYPE_CHECKING, ClassVar, Self
 from urllib.parse import unquote, urlsplit
 
 import jedi
-from acp.schema import ToolCallLocation
+from acp.schema import ContentToolCallContent, ToolCallLocation
 from jedi.api.classes import Name
 from jedi.api.environment import Environment
 from pydantic import Field, field_validator
@@ -22,6 +24,9 @@ from xah.options.path import PathRead
 from xah.toolsets.base.output import Output
 from xah.toolsets.base.tool import Kinds, Tool
 from xah.toolsets.python.project import EnsureVenv, ProjectInput
+
+if TYPE_CHECKING:
+    from xah.toolsets.base.projection.base import ProjectionContent
 
 
 class AnalysisInput(ProjectInput):
@@ -40,7 +45,7 @@ class AnalysisInput(ProjectInput):
         return f"{self.action} `{self.target}` in `{self.project or '.'}`"
 
     @property
-    def content(self):
+    def content(self) -> list[ProjectionContent]:
         scope = "Project and editables"
         if self.include_dependencies:
             scope = f"{scope}, plus installed packages"
@@ -156,7 +161,7 @@ class AnalysisOutput(Output):
         return f"{count.capitalize()} for `{self.target}`"
 
     @property
-    def content(self):
+    def content(self) -> list[ProjectionContent]:
         scope = strings.join_natural(self.roots, mask="`{}`")
         header = self.content_block(strings.trim(f"""
             {self.title}
@@ -166,7 +171,7 @@ class AnalysisOutput(Output):
             return [header, self.content_block(self.empty_message)]
         return [header, *(self.match_content(match) for match in self.matches)]
 
-    def match_content(self, match: SymbolLocation):
+    def match_content(self, match: SymbolLocation) -> ContentToolCallContent:
         text = match.summary
         if match.excerpt:
             code = self.code_block(match.excerpt, language="python")
@@ -180,7 +185,13 @@ class AnalysisOutput(Output):
 
 
 class AnalysisEnvironment:
-    def __init__(self, venv: Path):
+    """
+
+    Jedi environment resolved once for a project virtualenv.
+
+    """
+
+    def __init__(self, venv: Path) -> None:
         self.venv = venv
         self.environment: Environment = jedi.create_environment(venv, safe=False)
 
@@ -204,7 +215,13 @@ class AnalysisEnvironment:
 
 
 class AnalysisProject(jedi.Project):
-    def __init__(self, root: Path, environment: Environment, paths: list[str]):
+    """
+
+    Jedi project pinned to a selected environment and import path.
+
+    """
+
+    def __init__(self, root: Path, environment: Environment, paths: list[str]) -> None:
         super().__init__(root, sys_path=paths, smart_sys_path=False)
         self.environment = environment
 
