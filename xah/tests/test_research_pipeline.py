@@ -5,7 +5,6 @@ from unittest.mock import AsyncMock, MagicMock, Mock
 
 import pytest
 from fake_useragent import utils as user_agent_resources
-from fake_useragent.errors import FakeUserAgentError
 from pydantic_ai import RunContext
 from pydantic_ai.usage import RunUsage
 from qdrant_client.http import models
@@ -296,11 +295,6 @@ async def test_research_returns_initial_results_when_all_fetches_fail(monkeypatc
 
 
 @pytest.mark.asyncio
-@pytest.mark.xfail(
-    raises=FakeUserAgentError,
-    strict=True,
-    reason="Awaiting a Crawl4AI release with https://github.com/unclecode/crawl4ai/pull/2699",
-)
 async def test_thorough_research_returns_summary_when_user_agent_data_is_unavailable(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
