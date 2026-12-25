@@ -81,10 +81,35 @@ def test_file_listing_globs_are_root_relative(
         search_path = search_tree.resolve()
 
     result = asyncio.run(
-        SearcherFiles(search_path, None, [glob] if glob else [], [], lambda message: None).run()
+        SearcherFiles(search_path, None, [glob] if glob else [], [], lambda message: None, cwd=search_tree.resolve()).run()
     )
 
     assert {str(file.path) for file in result.files} == expected_paths
+
+
+@pytest.mark.parametrize('regex', [None, 'needle'])
+@pytest.mark.parametrize('base', ['nested', '../sibling'])
+def test_result_paths_feed_directly_into_read(tmp_path, regex, base):
+    from xah.toolsets.fs.read import Read
+
+    cwd = Path(tmp_path) / 'work'
+    cwd.mkdir()
+    ctx = context(cwd)
+    ctx.deps.options = ilist([
+        PathCwd.from_cwd(cwd=cwd, description='Working directory.'),
+        PathRead.from_cwd(cwd=cwd.parent, description='Readable workspace.'),
+    ])
+    tools = ctx.deps.toolsets.cls[Files]
+    expected = Path(base) / 'src' / 'sample.py'
+    source = cwd / expected
+    source.parent.mkdir(parents=True)
+    source.write_text('needle')
+    search = Search(ctx=ctx, toolset=tools, path=base, include=['src/*.py'], regex=regex)
+    result = asyncio.run(search.run())
+    path = result.agent.splitlines()[0]
+    assert path == str(expected)
+    read = Read(ctx=ctx, toolset=tools, path=path)
+    assert asyncio.run(read.run()).agent == '1:needle'
 
 
 def test_content_search_glob_is_root_relative(search_tree):

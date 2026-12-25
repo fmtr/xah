@@ -101,7 +101,8 @@ class SearcherBase:
     MAX_RESULTS = 100
     SEARCH_TIMEOUT = 30
 
-    def __init__(self, path: Path, pattern: str | None, include: list[str], exclude: list[str], feedback):
+    def __init__(self, path: Path, pattern: str | None, include: list[str], exclude: list[str], feedback, *, cwd: Path):
+        self.cwd = cwd
         self.path = path
         self.pattern = pattern
         self.include = include
@@ -131,10 +132,10 @@ class SearcherBase:
         return search_kwargs
 
     def report_result_cap(self) -> None:
-        self.feedback(
-            f"Search hit the {self.MAX_RESULTS}-result cap; some results were omitted. "
-            "Use a more precise search."
-        )
+        self.feedback(strings.trim(f"""
+            Search hit the {self.MAX_RESULTS}-result cap; some results were omitted.
+            Use a more precise search. Use exclude globs to reduce unwanted results.
+        """))
 
     async def run(self) -> SearchOutput:
         try:
@@ -168,10 +169,9 @@ class SearcherFiles(SearcherBase):
         return {"max_count": self.MAX_RESULTS + 1, **self.search_kwargs}
 
     def output(self, entries) -> SearchFilesOutput:
-        root = self.search_root
-        absolute_root = root.resolve()
+        root = self.cwd
         files = [
-            SearchFile(path=entry.resolve().relative_to(absolute_root), size=entry.stat().st_size)
+            SearchFile(path=entry.resolve().relative_to(root, walk_up=True), size=entry.stat().st_size)
             for entry in entries[:self.MAX_RESULTS]
         ]
         if len(entries) > self.MAX_RESULTS:
@@ -204,7 +204,7 @@ class SearcherContent(SearcherBase):
             matches = result.matches[:remaining]
             groups.append(
                 SearchMatchGroup(
-                    path=result.path.resolve().relative_to(self.path.resolve()),
+                    path=result.path.resolve().relative_to(self.cwd, walk_up=True),
                     matches=[
                         SearchMatch(
                             line_number=match.line_number,
@@ -220,7 +220,7 @@ class SearcherContent(SearcherBase):
                 break
 
         return SearchContentOutput(
-            root=self.path,
+            root=self.cwd,
             pattern=self.pattern,
             groups=groups,
         )
@@ -289,5 +289,5 @@ class Search(Tool, Input):
 
     async def run(self) -> SearchOutput:
         searcher_class = SearcherContent if self.regex else SearcherFiles
-        searcher = searcher_class(self.path, self.regex, self.include, self.exclude, self.feedback)
+        searcher = searcher_class(self.path, self.regex, self.include, self.exclude, self.feedback, cwd=self.cwd)
         return await searcher.run()
