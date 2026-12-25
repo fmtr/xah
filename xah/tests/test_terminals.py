@@ -183,7 +183,11 @@ def test_terminal_kill_operates_on_a_background_shell_process(tmp_path, monkeypa
 
     result = asyncio.run(tool.run())
     terminal = runtime.deps.toolsets.all.cls[Terminals].terminals[0]
-    kill = Kill(ctx=context(runtime), toolset=toolset, terminal_id=terminal.id)
+    kill = Kill(
+        ctx=context(runtime),
+        toolset=runtime.deps.toolsets.all.cls[Terminals],
+        terminal_id=terminal.id,
+    )
 
     kill_result = asyncio.run(kill.run())
 

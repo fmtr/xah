@@ -6,6 +6,7 @@ from corio.function import cp
 from corio.iterator import ilist
 from xah.class_collections import classes
 from xah.toolsets.base.common import ToolsetBase
+from xah.toolsets.base.tool import Tool
 from xah.toolsets.base.toolset import Toolset
 
 
@@ -23,7 +24,7 @@ class Management(Toolset):
         return ilist()
 
     @classes
-    def Tools(cls):
+    def Tools(cls) -> list[type[Tool]]:
         from xah.toolsets.management.activate import Activate
 
         return [Activate]

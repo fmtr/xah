@@ -5,12 +5,10 @@ from corio.db.search.document import Document
 from corio.function import cp
 from corio.iterator import ilist
 from xah.class_collections import classes
+from xah.toolsets.base.tool import Tool
 from xah.toolsets.base.toolset import Toolset
 from xah.toolsets.kb.db import WebPage
 from xah.toolsets.kb.history import ResearchHistory
-from xah.toolsets.kb.get import Get
-from xah.toolsets.kb.list import List
-from xah.toolsets.kb.query import Query
 
 
 class Knowledgebase(Toolset):
@@ -21,7 +19,11 @@ class Knowledgebase(Toolset):
     """
 
     @classes
-    def Tools(cls):
+    def Tools(cls) -> list[type[Tool]]:
+        from xah.toolsets.kb.get import Get
+        from xah.toolsets.kb.list import List
+        from xah.toolsets.kb.query import Query
+
         return [Query, Get, List]
 
     @classes

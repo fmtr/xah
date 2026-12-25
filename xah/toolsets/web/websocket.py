@@ -16,6 +16,7 @@ from xah.toolsets.terminal.kill import Kill
 from xah.toolsets.terminal.status import Status
 from xah.toolsets.terminal.terminal import Terminal, TerminalStatus
 from xah.toolsets.terminal.toolset import Terminals
+from xah.toolsets.web.toolset import Web
 
 
 class WebSocketTerminal(Terminal):
@@ -83,7 +84,7 @@ class Input(InputBase):
         return [self.content_block(f"WebSocket endpoint: {self.inline_code(str(self.url))}")]
 
 
-class WebSocket(Input, WebSocketOpenBase):
+class WebSocket(Input, WebSocketOpenBase[Web]):
     """
 
     Start an outbound WebSocket client as a managed terminal. A running process

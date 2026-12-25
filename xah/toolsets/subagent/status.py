@@ -1,6 +1,7 @@
 from xah.toolsets.base.input import Input as InputBase
 from xah.toolsets.base.output import Output
 from xah.toolsets.subagent.base import AgentTool, Summary
+from xah.toolsets.subagent.toolset import Subagent
 
 
 class Input(InputBase):
@@ -17,7 +18,7 @@ class StatusOutput(Output):
         return f'Subagents · {len(self.agents)}'
 
 
-class Status(AgentTool, Input):
+class Status(AgentTool[Subagent], Input):
     """
 
     List active sessions and their most recent turn statuses.

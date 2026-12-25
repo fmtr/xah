@@ -7,6 +7,7 @@ from xah.toolsets.base.input import Input as InputBase
 from xah.toolsets.base.tool import Kinds, Tool
 
 from xah.toolsets.todo.list import TodoList
+from xah.toolsets.todo.toolset import Todo
 
 if TYPE_CHECKING:
     from xah.toolsets.base.projection.base import ProjectionContent
@@ -22,7 +23,7 @@ class Input(InputBase):
         return [self.content_block("Read current todo list")]
 
 
-class Read(Tool, Input):
+class Read(Tool[Todo], Input):
     """
 
     Read the current todo list and task IDs.

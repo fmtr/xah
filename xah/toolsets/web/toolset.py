@@ -5,14 +5,9 @@ from tavily import AsyncTavilyClient
 from corio.iterator import ilist
 from xah.options import base as options
 from xah.class_collections import classes
+from xah.toolsets.base.tool import Tool
 from xah.toolsets.base.toolset import Toolset
-from xah.toolsets.web.fetch import Fetch
-from xah.toolsets.web.research import Research
-from xah.toolsets.web.request import Request
-from xah.toolsets.web.search import Search
 from xah.toolsets.web.option import ResearchModel
-from xah.toolsets.web.websocket import WebSocket
-from xah.toolsets.web.websocket_send import WebSocketSend
 
 
 class Web(Toolset):
@@ -27,7 +22,13 @@ class Web(Toolset):
         return AsyncTavilyClient()
 
     @classes
-    def Tools(cls):
+    def Tools(cls) -> list[type[Tool]]:
+        from xah.toolsets.web.fetch import Fetch
+        from xah.toolsets.web.research import Research
+        from xah.toolsets.web.request import Request
+        from xah.toolsets.web.websocket import WebSocket
+        from xah.toolsets.web.websocket_send import WebSocketSend
+
         return [Fetch, Research, Request, WebSocket, WebSocketSend]
 
     @cached_property

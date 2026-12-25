@@ -27,6 +27,7 @@ from xah.paths import paths
 from xah.caps.context import AgentSummaryContextManager
 from xah.caps.notifications import Notifications
 from xah.caps.traffic import ModelTrafficLogger
+from xah.instructions.base import Instruction
 from xah.instructions.registry import Instructions as InstructionRegistry
 from xah.class_collections import classes
 from xah.harness.deps import HarnessAgentDeps, HarnessDeps
@@ -180,7 +181,7 @@ class HarnessBase(Generic[AgentDepsT]):
         )
 
     @classes
-    def Instructions(cls):
+    def Instructions(cls) -> list[type[Instruction]]:
         from xah.instructions.agent import Agent
         from xah.instructions.static import Static
 
@@ -191,7 +192,7 @@ class HarnessBase(Generic[AgentDepsT]):
         return []
 
     @classes
-    def Commands(cls):
+    def Commands(cls) -> list[type[Command]]:
         return []
 
     @cached_property
@@ -350,7 +351,7 @@ class Harness(HarnessBase[AgentDepsT], Generic[AgentDepsT]):
         ]
 
     @classes
-    def Commands(cls):
+    def Commands(cls) -> list[type[Command]]:
         from xah.commands.policy import Policy
         from xah.commands.test import Test
 
@@ -363,7 +364,7 @@ class Harness(HarnessBase[AgentDepsT], Generic[AgentDepsT]):
         return commands
 
     @classes
-    def Providers(cls):
+    def Providers(cls) -> list[type[Provider]]:
         return [OpenAI, ChatGPT]
 
     @cached_property

@@ -9,6 +9,7 @@ from xah.toolsets.base.input import Input as InputBase
 from xah.toolsets.base.tool import Kinds, Tool, ValidationAbort
 from xah.toolsets.todo.constants import TodoStatus
 from xah.toolsets.todo.item import TodoItem
+from xah.toolsets.todo.toolset import Todo
 
 if TYPE_CHECKING:
     from xah.toolsets.base.projection.base import ProjectionContent
@@ -26,7 +27,7 @@ class Input(InputBase):
     def content(self) -> list[ProjectionContent]:
         return [self.content_block(f"Todo {self.todo_id}: {self.status}")]
 
-class UpdateStatus(Tool, Input):
+class UpdateStatus(Tool[Todo], Input):
     """
 
     Update one todo's status.
@@ -36,7 +37,7 @@ class UpdateStatus(Tool, Input):
     KIND = Kinds.THINK
 
     @classes
-    def Validators(cls):
+    def Validators(cls) -> list[type[Tool]]:
         return [ExistingTodo]
 
     @ccp

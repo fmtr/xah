@@ -6,6 +6,7 @@ from pydantic_deep import SkillsDirectory
 from corio import Path, strings
 from corio.iterator import ilist
 from xah.class_collections import classes
+from xah.toolsets.base.tool import Tool
 from xah.toolsets.catalogue import Catalogue
 from xah.toolsets.skills.load import Load
 from xah.toolsets.skills.skill import Skill
@@ -27,7 +28,7 @@ class Skills(Catalogue):
     """
 
     @classes
-    def Tools(cls):
+    def Tools(cls) -> list[type[Tool]]:
         return [Load]
 
     def __init__(self, settings: Settings, cwd: Path, activated: bool = True) -> None:

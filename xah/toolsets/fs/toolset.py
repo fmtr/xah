@@ -1,6 +1,7 @@
 from xah.class_collections import classes
 
 from xah.options import base as options
+from xah.toolsets.base.tool import Tool
 from xah.toolsets.base.toolset import Toolset
 
 
@@ -14,7 +15,7 @@ class Files(Toolset):
     POLICY = options.Policy.Policies.AUTO
 
     @classes
-    def Tools(cls):
+    def Tools(cls) -> list[type[Tool]]:
         from xah.toolsets.fs.edit import Edit
         from xah.toolsets.fs.metadata import Metadata
         from xah.toolsets.fs.mkdir import Mkdir

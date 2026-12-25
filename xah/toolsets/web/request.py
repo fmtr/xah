@@ -15,6 +15,7 @@ from xah.toolsets.base.output import Output
 from xah.toolsets.base.input import Input as InputBase
 from xah.toolsets.base.tool import Kinds
 from xah.toolsets.web.base import WebTool
+from xah.toolsets.web.toolset import Web
 
 if TYPE_CHECKING:
     from xah.toolsets.base.projection.base import ProjectionContent
@@ -225,7 +226,7 @@ class EndpointInput(Input):
         return [self.content_block(f"{self.method} {self.endpoint}")]
 
 
-class Request(RequestInput, RequestBase):
+class Request(RequestInput, RequestBase[Web]):
     """
 
     Make an HTTP request for API calls, testing, and basic un-rendered web or

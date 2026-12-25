@@ -11,6 +11,7 @@ from xah.toolsets.base.input import Input as InputBase
 from xah.toolsets.base.tool import Kinds, Tool
 from xah.toolsets.todo.item import TodoItem
 from xah.toolsets.todo.list import TodoList
+from xah.toolsets.todo.toolset import Todo
 
 if TYPE_CHECKING:
     from xah.toolsets.base.projection.base import ProjectionContent
@@ -29,7 +30,7 @@ class Input(InputBase):
         item_count = strings.suffix_plural(len(self.todos), "item")
         return [self.content_block(f"Replace todo list with {item_count}")]
 
-class Write(Tool, Input):
+class Write(Tool[Todo], Input):
     """
 
     Replace the full todo list, including initial status metadata.

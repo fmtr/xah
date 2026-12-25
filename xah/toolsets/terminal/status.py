@@ -5,6 +5,7 @@ from corio.function import ccp
 from xah.toolsets.base.input import Input as InputBase
 from xah.toolsets.base.tool import Kinds
 from xah.toolsets.terminal.base import TerminalManagementTool, TerminalOutput, TerminalStatuses
+from xah.toolsets.terminal.toolset import Terminals
 
 
 class StatusOutput(TerminalOutput):
@@ -24,7 +25,7 @@ class Input(InputBase):
         return f"Checking terminal `{self.terminal_id}`"
 
 
-class Status(Input, TerminalManagementTool):
+class Status(Input, TerminalManagementTool[Terminals]):
     """
 
     Return the status and a short output tail of a background terminal.

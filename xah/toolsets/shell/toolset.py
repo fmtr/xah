@@ -3,6 +3,7 @@ from functools import cached_property
 from corio.iterator import ilist
 from xah.class_collections import classes
 from xah.options import base as options
+from xah.toolsets.base.tool import Tool
 from xah.toolsets.base.toolset import Toolset
 from xah.toolsets.shell.option import AdversaryModel
 
@@ -17,7 +18,7 @@ class Shell(Toolset):
     POLICY = options.Policy.Policies.REQUESTABLE
 
     @classes
-    def Tools(cls):
+    def Tools(cls) -> list[type[Tool]]:
         from xah.toolsets.shell.run import Run
 
         return [Run]

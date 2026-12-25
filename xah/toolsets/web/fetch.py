@@ -10,6 +10,7 @@ from xah.toolsets.base.output import Output
 from xah.toolsets.base.input import Input as InputBase
 from xah.toolsets.base.tool import Kinds
 from xah.toolsets.web.base import FetchResult, WebTool
+from xah.toolsets.web.toolset import Web
 
 if TYPE_CHECKING:
     from xah.toolsets.base.projection.base import ProjectionContent
@@ -58,7 +59,7 @@ class Input(InputBase):
         return [self.content_block(strings.join(self.urls, sep="\n"))]
 
 
-class Fetch(WebTool, Input):
+class Fetch(WebTool[Web], Input):
     """
 
     Fetch web pages and return their readable text.

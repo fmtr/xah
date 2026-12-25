@@ -8,6 +8,7 @@ from corio.iterator import ilist
 
 from xah.class_collections import classes
 from xah.harness.controller.base import Controller
+from xah.toolsets.base.tool import Tool
 from xah.toolsets.base.toolset import Toolset
 
 
@@ -74,7 +75,7 @@ class Subagent(Toolset):
         self.agents.clear()
 
     @classes
-    def Tools(cls):
+    def Tools(cls) -> list[type[Tool]]:
         from xah.toolsets.subagent.cancel import Cancel
         from xah.toolsets.subagent.approve import Approve
         from xah.toolsets.subagent.close import Close

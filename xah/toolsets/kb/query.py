@@ -13,6 +13,7 @@ from xah.toolsets.base.output import Output, OutputString
 from xah.toolsets.base.input import Input as InputBase
 from xah.toolsets.base.tool import Kinds, Tool
 from xah.toolsets.kb.db import WebPage
+from xah.toolsets.kb.toolset import Knowledgebase
 from xah.toolsets.kb.validators import CollectionValidator
 
 if TYPE_CHECKING:
@@ -51,7 +52,7 @@ class Input(InputBase):
         return f"Searching knowledge `{self.collection_id}` for `{query}`"
 
 
-class Query(Tool, Input):
+class Query(Tool[Knowledgebase], Input):
     """
 
     Run a text query against a knowledgebase document type.
@@ -61,7 +62,7 @@ class Query(Tool, Input):
     KIND = Kinds.SEARCH
 
     @classes
-    def Validators(cls):
+    def Validators(cls) -> list[type[Tool]]:
         return [CollectionValidator]
 
     async def run(self) -> DocumentHitsOutput | OutputString:

@@ -3,6 +3,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from xah.toolsets.subagent.base import AgentInput, Managed, Summary, Wait
+from xah.toolsets.subagent.toolset import Subagent
 
 if TYPE_CHECKING:
     from xah.toolsets.base.projection.base import ProjectionContent
@@ -21,7 +22,7 @@ class Input(AgentInput):
         return [self.content_block(self.message)]
 
 
-class Send(Managed, Input):
+class Send(Managed[Subagent], Input):
     """
 
     Continue an idle agent's conversation or send an advertised slash command as the message.

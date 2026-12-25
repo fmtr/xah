@@ -7,6 +7,7 @@ from xah.toolsets.base.output import Output
 from xah.toolsets.base.tool import Kinds
 from xah.toolsets.subagent.base import AgentInput, Managed
 from xah.toolsets.subagent.configure import Configuration
+from xah.toolsets.subagent.toolset import Subagent
 
 
 class View(StrEnum):
@@ -40,7 +41,7 @@ class Page(Output):
         return f'{self.request.input.title} · {self.cursor}/{self.total}'
 
 
-class Inspect(Managed, Input):
+class Inspect(Managed[Subagent], Input):
     """
 
     Inspect advertised slash commands, pending permissions, configuration, conversation history

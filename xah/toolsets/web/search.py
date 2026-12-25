@@ -8,6 +8,7 @@ from xah.toolsets.base.output import Output
 from xah.toolsets.base.input import Input as InputBase
 from xah.toolsets.base.tool import Kinds
 from xah.toolsets.web.base import WebTool
+from xah.toolsets.web.toolset import Web
 
 if TYPE_CHECKING:
     from xah.toolsets.base.projection.base import ProjectionContent
@@ -39,7 +40,7 @@ class Input(InputBase):
         return [self.content_block(f"Query: {self.query}")]
 
 
-class Search(WebTool, Input):
+class Search(WebTool[Web], Input):
     """
 
     Search the web and return relevant sources and an answer.

@@ -10,7 +10,7 @@ from corio.function import ccp
 from corio.shell import ex
 from corio.shell.dsl.expression import Expression
 from xah.class_collections import classes
-from xah.toolsets.base.tool import ValidationAbort
+from xah.toolsets.base.tool import Tool, ValidationAbort
 from xah.toolsets.python.project import ProjectInput, PythonProjectTool
 from xah.toolsets.terminal.base import TerminalOutput
 
@@ -50,7 +50,7 @@ class Run(PythonProjectTool, Input):
         return PythonRunOutput
 
     @classes
-    def Validators(cls):
+    def Validators(cls) -> list[type[Tool]]:
         return [*super().Validators, ValidArguments]
 
     @cached_property

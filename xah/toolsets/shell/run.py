@@ -17,13 +17,16 @@ from corio.shell import arg, ex
 from corio.shell.dsl.expression import Expression
 from xah.class_collections import classes
 from xah.harness.base import Harness
+from xah.instructions.base import Instruction
 from xah.options.base import Policy
+from xah.toolsets.base.common import ToolsetBase
 from xah.toolsets.base.input import Input as InputBase
-from xah.toolsets.base.tool import Kinds, ToolState, Validation
+from xah.toolsets.base.tool import Kinds, Tool, ToolState, Validation
 from xah.toolsets.fs.read import Read
 from xah.toolsets.fs.search import Search
 from xah.toolsets.fs.toolset import Files as FilesBase
 from xah.toolsets.shell.option import AdversaryModel
+from xah.toolsets.shell.toolset import Shell
 from xah.toolsets.terminal.base import TerminalOutput, TerminalTool
 from xah.toolsets.terminal.toolset import Terminals
 
@@ -53,15 +56,15 @@ class HarnessTerminalAdversary(Harness):
         return AdversaryDecision
 
     @classes
-    def Instructions(cls):
+    def Instructions(cls) -> list[type[Instruction]]:
         # The reviewer gets its review prompt and the parent's path notifications only.
         return []
 
     @classes
-    def Toolsets(cls):
+    def Toolsets(cls) -> list[type[ToolsetBase]]:
         class Files(FilesBase):
             @classes
-            def Tools(cls):
+            def Tools(cls) -> list[type[Tool]]:
                 return [Read, Search]
 
         return [Files]
@@ -87,7 +90,7 @@ class Input(InputBase):
         return [self.content_block(self.code_block(self.script))]
 
 
-class Run(TerminalTool, Input):
+class Run(TerminalTool[Shell], Input):
     """
 
     Run a shell command in the working directory.
@@ -99,7 +102,7 @@ class Run(TerminalTool, Input):
         return ShellOutput
 
     @classes
-    def Validators(cls):
+    def Validators(cls) -> list[type[Tool]]:
         return [AdversarialApproval]
 
     @cached_property

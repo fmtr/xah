@@ -1,8 +1,6 @@
 from xah.class_collections import classes
+from xah.toolsets.base.tool import Tool
 from xah.toolsets.base.toolset import Toolset
-from xah.toolsets.ha.api import Api
-from xah.toolsets.ha.authenticate import Authenticate
-from xah.toolsets.ha.websocket import WebSocket
 
 
 class HomeAssistant(Toolset):
@@ -13,5 +11,9 @@ class HomeAssistant(Toolset):
     """
 
     @classes
-    def Tools(cls):
+    def Tools(cls) -> list[type[Tool]]:
+        from xah.toolsets.ha.api import Api
+        from xah.toolsets.ha.authenticate import Authenticate
+        from xah.toolsets.ha.websocket import WebSocket
+
         return [Api, WebSocket, Authenticate]

@@ -7,6 +7,7 @@ from xah.toolsets.base.output import Output
 from xah.toolsets.base.input import Input as InputBase
 from xah.toolsets.base.tool import Kinds, Tool
 from xah.toolsets.kb.history import ResearchHistory
+from xah.toolsets.kb.toolset import Knowledgebase
 
 if TYPE_CHECKING:
     from xah.toolsets.base.projection.base import ProjectionContent
@@ -35,7 +36,7 @@ class Input(InputBase):
         return "Listing knowledge collections"
 
 
-class List(Tool, Input):
+class List(Tool[Knowledgebase], Input):
     """
 
     List known research collections and fixed document collections.

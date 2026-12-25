@@ -448,13 +448,14 @@ def test_mcp_policy_values_other_than_disabled_allow_activation(mcp_server):
 
 
 def test_approving_activation_sets_all_requestable_toolsets_to_auto():
-    deps = make_agent_deps([Files, Shell])
+    deps = make_agent_deps([Management, Files, Shell])
     files = deps.toolsets.all.name[Files.name]
     shell = deps.toolsets.all.name[Shell.name]
+    management = deps.toolsets.all.name[Management.name]
     context = RunContext(deps=deps, model=TestModel(), usage=RunUsage())
     approval = ApproveRequestables(
         ctx=context,
-        toolset=files,
+        toolset=management,
         ids=[Files.name, Shell.name],
         reason="Test activation approval",
     )

@@ -1,4 +1,5 @@
 from xah.toolsets.subagent.base import AgentInput, Managed, Summary
+from xah.toolsets.subagent.toolset import Subagent
 
 
 class Input(AgentInput):
@@ -7,7 +8,7 @@ class Input(AgentInput):
         return f'Close agent `{self.id}`'
 
 
-class Close(Managed, Input):
+class Close(Managed[Subagent], Input):
     """
 
     Stop the agent and release its conversation and results.

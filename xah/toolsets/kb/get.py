@@ -12,6 +12,7 @@ from xah.toolsets.base.output import Output
 from xah.toolsets.base.input import Input as InputBase
 from xah.toolsets.base.tool import Kinds, Tool
 from xah.toolsets.kb.db import WebPage
+from xah.toolsets.kb.toolset import Knowledgebase
 from xah.toolsets.kb.validators import CollectionValidator
 
 if TYPE_CHECKING:
@@ -49,7 +50,7 @@ class Input(InputBase):
         return f"Getting {chunk_count} from knowledge `{self.collection_id}` for `{self.document_id}`"
 
 
-class Get(Tool, Input):
+class Get(Tool[Knowledgebase], Input):
     """
 
     Used to page through documents of interest found by search.
@@ -59,7 +60,7 @@ class Get(Tool, Input):
     KIND = Kinds.READ
 
     @classes
-    def Validators(cls):
+    def Validators(cls) -> list[type[Tool]]:
         return [CollectionValidator]
 
     async def run(self) -> DocumentChunksOutput:

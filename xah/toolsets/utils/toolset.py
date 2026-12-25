@@ -1,7 +1,6 @@
 from xah.class_collections import classes
+from xah.toolsets.base.tool import Tool
 from xah.toolsets.base.toolset import Toolset
-from xah.toolsets.utils.sleep import Sleep
-from xah.toolsets.utils.time import Time
 
 
 class Utils(Toolset):
@@ -12,5 +11,8 @@ class Utils(Toolset):
     """
 
     @classes
-    def Tools(cls):
+    def Tools(cls) -> list[type[Tool]]:
+        from xah.toolsets.utils.sleep import Sleep
+        from xah.toolsets.utils.time import Time
+
         return [Sleep, Time]

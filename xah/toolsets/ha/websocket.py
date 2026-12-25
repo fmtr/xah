@@ -10,6 +10,7 @@ from xah.toolsets.terminal.base import TerminalOutput
 from xah.toolsets.terminal.status import Status
 from xah.toolsets.terminal.terminal import Terminal, TerminalStatus
 from xah.toolsets.terminal.toolset import Terminals
+from xah.toolsets.ha.toolset import HomeAssistant as HomeAssistantToolset
 from xah.toolsets.web.websocket import WebSocketOpenBase, WebSocketTerminal
 
 
@@ -31,7 +32,7 @@ class Input(InputBase):
         return [self.content_block("Open the configured Home Assistant endpoint at `/api/websocket`.")]
 
 
-class WebSocket(Input, WebSocketOpenBase):
+class WebSocket(Input, WebSocketOpenBase[HomeAssistantToolset]):
     """
 
     Start a WebSocket terminal for the configured Home Assistant API.

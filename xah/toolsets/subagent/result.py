@@ -5,6 +5,7 @@ from pydantic_core import to_jsonable_python
 from xah.harness.controller.status import Status
 from xah.toolsets.base.output import Output
 from xah.toolsets.subagent.base import AgentInput, Managed
+from xah.toolsets.subagent.toolset import Subagent
 
 
 class Input(AgentInput):
@@ -24,7 +25,7 @@ class ResultOutput(Output):
         return f'{self.request.input.title} · turn {self.turn}'
 
 
-class Result(Managed, Input):
+class Result(Managed[Subagent], Input):
     """
 
     Fetch a completed turn's result, defaulting to the latest completed turn.

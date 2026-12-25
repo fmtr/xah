@@ -328,7 +328,7 @@ class TerminalManagementTool(TerminalToolBase, ManagementInput):
     terminal_id: str = Field(description="Identifier of the background terminal.")
 
     @classes
-    def Validators(cls):
+    def Validators(cls) -> list[type[Tool]]:
         return [ExistingTerminal]
 
 

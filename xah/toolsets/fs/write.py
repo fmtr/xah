@@ -12,6 +12,7 @@ from xah.toolsets.base.output import Output
 from xah.toolsets.base.tool import Kinds, Tool
 from xah.toolsets.fs.permissions import Permissions
 from xah.toolsets.fs.similarity import SimilarityValidator
+from xah.toolsets.fs.toolset import Files
 
 if TYPE_CHECKING:
     from acp.schema import ToolCallLocation
@@ -64,7 +65,7 @@ class Input(InputBase):
     def locations(self) -> list[ToolCallLocation]:
         return [self.tool_location(self.path)]
 
-class Write(Tool, Input):
+class Write(Tool[Files], Input):
     """
 
     Write text to a file.
@@ -74,7 +75,7 @@ class Write(Tool, Input):
     KIND = Kinds.MOVE
 
     @classes
-    def Validators(cls):
+    def Validators(cls) -> list[type[Tool]]:
         return [WriteWarnings]
 
     async def run(self) -> FileWriteOutput:

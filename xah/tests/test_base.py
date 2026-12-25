@@ -353,15 +353,14 @@ def test_terminal_run_appends_to_terminal_collection(tmp_path, monkeypatch):
         property(lambda self: output_path),
     )
     deps = harness(Path(tmp_path)).deps
-    toolset = deps.toolsets.all.cls[Terminals]
-    terminals = toolset.terminals
+    terminals = deps.toolsets.all.cls[Terminals].terminals
     ctx = RunContext(
         deps=deps,
         model=TestModel(),
         usage=RunUsage(),
         tool_call_id="test-terminal",
     )
-    tool = Run(ctx=ctx, toolset=toolset, script="printf hello")
+    tool = Run(ctx=ctx, toolset=deps.toolsets.all.cls[Shell], script="printf hello")
     tool_ref = weakref.ref(tool)
 
     result = asyncio.run(tool.run())
@@ -376,7 +375,8 @@ def test_terminal_run_appends_to_terminal_collection(tmp_path, monkeypatch):
     gc.collect()
     assert tool_ref() is None
 
-    management_tool = Status(ctx=ctx, toolset=toolset, terminal_id=terminals[0].id)
+    status_toolset = deps.toolsets.all.cls[Terminals]
+    management_tool = Status(ctx=ctx, toolset=status_toolset, terminal_id=terminals[0].id)
 
     assert management_tool.terminals is terminals
     assert management_tool.terminal is terminals[0]

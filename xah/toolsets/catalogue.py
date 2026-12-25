@@ -48,7 +48,7 @@ class Catalogue(Toolset):
         self.loaded_ids.clear()
 
 
-class LoadEntries(Tool):
+class LoadEntries(Tool[Catalogue]):
     KIND = Kinds.READ
     EXTERNALIZE_OUTPUT = False
 

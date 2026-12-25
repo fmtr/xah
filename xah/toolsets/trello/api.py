@@ -5,6 +5,7 @@ from pydantic_ai import ModelRetry
 from xah.toolsets.web.request import EndpointInput, RequestBase, Response
 
 from xah.toolsets.trello.settings import Trello
+from xah.toolsets.trello.toolset import Trello as TrelloToolset
 
 
 class Input(EndpointInput):
@@ -18,7 +19,7 @@ class Input(EndpointInput):
     ] = False
 
 
-class Api(Input, RequestBase):
+class Api(Input, RequestBase[TrelloToolset]):
     """
 
     Call the Trello REST API. Use a relative endpoint such as

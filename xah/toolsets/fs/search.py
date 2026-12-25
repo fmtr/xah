@@ -13,6 +13,7 @@ from xah.toolsets.base.input import Input as InputBase
 from xah.toolsets.base.output import Output
 from xah.toolsets.base.tool import Kinds, Tool
 from xah.toolsets.fs.permissions import Permissions
+from xah.toolsets.fs.toolset import Files as FilesToolset
 
 if TYPE_CHECKING:
     from acp.schema import ToolCallLocation
@@ -305,7 +306,7 @@ class Input(InputBase):
         return [self.tool_location(self.path)] if self.path else None
 
 
-class Search(Tool, Input):
+class Search(Tool[FilesToolset], Input):
     """
 
     Search for files or file contents.

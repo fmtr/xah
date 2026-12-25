@@ -1,8 +1,8 @@
 from corio import strings
 from xah.class_collections import classes
 
+from xah.toolsets.base.tool import Tool
 from xah.toolsets.base.toolset import Toolset
-from xah.toolsets.context.compact import Compact
 
 
 class Context(Toolset):
@@ -20,5 +20,7 @@ class Context(Toolset):
     """)
 
     @classes
-    def Tools(cls):
+    def Tools(cls) -> list[type[Tool]]:
+        from xah.toolsets.context.compact import Compact
+
         return [Compact]

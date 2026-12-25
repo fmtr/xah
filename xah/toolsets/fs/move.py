@@ -11,6 +11,7 @@ from xah.toolsets.base.input import Input as InputBase
 from xah.toolsets.base.output import Output
 from xah.toolsets.base.tool import Kinds, Tool
 from xah.toolsets.fs.permissions import Permissions
+from xah.toolsets.fs.toolset import Files
 
 if TYPE_CHECKING:
     from acp.schema import ToolCallLocation
@@ -55,7 +56,7 @@ class Input(InputBase):
         ]
 
 
-class Move(Tool, Input):
+class Move(Tool[Files], Input):
     """
 
     Move or copy a file or directory.

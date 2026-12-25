@@ -11,9 +11,10 @@ from corio.function import ccp, cp
 from corio.hash import get_hash_readable
 from xah.class_collections import classes
 from xah.toolsets.base.input import Input as InputBase
-from xah.toolsets.base.tool import ValidationAbort
+from xah.toolsets.base.tool import Tool, ValidationAbort
 from xah.toolsets.terminal.base import ExistingTerminal, TerminalManagementTool, TerminalOutput
 from xah.toolsets.terminal.terminal import TerminalInput, TerminalStatus
+from xah.toolsets.terminal.toolset import Terminals
 
 if TYPE_CHECKING:
     from xah.toolsets.base.projection.base import ProjectionContent
@@ -71,7 +72,7 @@ class SendBase(TerminalManagementTool):
         return True
 
     @classes
-    def Validators(cls):
+    def Validators(cls) -> list[type[Tool]]:
         return [RunningTerminal]
 
     @ccp
@@ -115,7 +116,7 @@ class SendBase(TerminalManagementTool):
         return self.output
 
 
-class Send(Input, SendBase):
+class Send(Input, SendBase[Terminals]):
     """
 
     Send text to a running managed terminal's standard input.

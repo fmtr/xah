@@ -1,6 +1,7 @@
 from pydantic import Field
 
 from xah.toolsets.subagent.base import AgentInput, Managed, Summary
+from xah.toolsets.subagent.toolset import Subagent
 
 
 class Input(AgentInput):
@@ -12,7 +13,7 @@ class Input(AgentInput):
         return f'Answer permission #{self.request_id} for agent `{self.id}`'
 
 
-class Approve(Managed, Input):
+class Approve(Managed[Subagent], Input):
     """
 
     Answer a pending permission from Inspect view=pending. Select an advertised option_id

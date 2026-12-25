@@ -14,6 +14,7 @@ from xah.toolsets.base.input import Input as InputBase
 from xah.toolsets.base.output import Output
 from xah.toolsets.base.tool import Kinds, Tool
 from xah.toolsets.fs.permissions import Permissions
+from xah.toolsets.fs.toolset import Files
 
 if TYPE_CHECKING:
     from acp.schema import ToolCallLocation
@@ -68,7 +69,7 @@ class Input(InputBase):
         return [self.tool_location(self.path)]
 
 
-class Metadata(Tool, Input):
+class Metadata(Tool[Files], Input):
     """
 
     Get metadata for a file or directory.

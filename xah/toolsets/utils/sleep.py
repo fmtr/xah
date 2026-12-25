@@ -4,6 +4,7 @@ import humanize
 from pydantic import Field
 from xah.toolsets.base.input import Input as InputBase
 from xah.toolsets.base.tool import Kinds, Tool
+from xah.toolsets.utils.toolset import Utils
 
 
 class Input(InputBase):
@@ -16,7 +17,7 @@ class Input(InputBase):
 
 
 
-class Sleep(Tool, Input):
+class Sleep(Tool[Utils], Input):
     """
 
     Pause for up to the specified duration. Return early when harness feedback arrives.

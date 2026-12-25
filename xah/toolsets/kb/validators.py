@@ -1,7 +1,8 @@
 from xah.toolsets.base.tool import Tool
+from xah.toolsets.kb.toolset import Knowledgebase
 
 
-class CollectionValidator(Tool):
+class CollectionValidator(Tool[Knowledgebase]):
     """
 
     Validate collection access shared by knowledgebase read tools.

@@ -6,6 +6,7 @@ from pydantic_ai.messages import InstructionPart
 
 from corio import strings
 from xah.class_collections import classes
+from xah.toolsets.base.tool import Tool
 from xah.toolsets.base.toolset import Toolset
 from xah.toolsets.todo.list import TODO_SYSTEM_PROMPT, TodoList
 
@@ -18,7 +19,7 @@ class Todo(Toolset):
     """
 
     @classes
-    def Tools(cls):
+    def Tools(cls) -> list[type[Tool]]:
         from xah.toolsets.todo.read import Read
         from xah.toolsets.todo.update_status import UpdateStatus
         from xah.toolsets.todo.write import Write

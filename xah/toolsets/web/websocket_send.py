@@ -7,13 +7,14 @@ from corio.function import ccp
 from xah.class_collections import classes
 from xah.toolsets.base.input import Input as InputBase
 from xah.toolsets.base.projection.base import ProjectionContent
-from xah.toolsets.base.tool import ValidationAbort
+from xah.toolsets.base.tool import Tool, ValidationAbort
 from xah.toolsets.terminal.send import RunningTerminal, SendBase, SendOutput
 from xah.toolsets.web.request import JsonValue
+from xah.toolsets.web.toolset import Web
 from xah.toolsets.web.websocket import WebSocketTerminal
 
 
-class RunningWebSocket(RunningTerminal):
+class RunningWebSocket(RunningTerminal[Web]):
     async def validate(self) -> None:
         await super().validate()
         if not isinstance(self.terminal, WebSocketTerminal):
@@ -49,7 +50,7 @@ class WebSocketSendBase(SendBase):
         return json.dumps(payload, separators=(",", ":"), ensure_ascii=False)
 
     @classes
-    def Validators(cls):
+    def Validators(cls) -> list[type[Tool]]:
         return [RunningWebSocket]
 
     @ccp
@@ -75,7 +76,7 @@ class Input(InputBase):
         return [self.content_block(self.code_block(text, language="json"))]
 
 
-class WebSocketSend(Input, WebSocketSendBase):
+class WebSocketSend(Input, WebSocketSendBase[Web]):
     """
 
     Write a message to a running WebSocket client, without waiting for peer

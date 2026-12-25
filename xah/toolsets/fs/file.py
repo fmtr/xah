@@ -7,11 +7,12 @@ from pydantic import model_validator
 from corio import Path
 from xah.class_collections import classes
 from xah.toolsets.base.tool import Tool
+from xah.toolsets.fs.toolset import Files
 
 
-class FileTool(Tool):
+class FileTool(Tool[Files]):
     @classes
-    def Validators(cls):
+    def Validators(cls) -> list[type[Tool]]:
         return [SecretValidator]
 
     @model_validator(mode="after")

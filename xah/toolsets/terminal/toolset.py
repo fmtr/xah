@@ -9,6 +9,7 @@ from corio import Path, strings
 from corio.function import cp
 from corio.iterator import ilist
 from xah.class_collections import classes
+from xah.toolsets.base.tool import Tool
 from xah.toolsets.base.toolset import Toolset
 
 from xah.toolsets.terminal.terminal import Terminal
@@ -56,8 +57,9 @@ class Terminals(Toolset):
         return ilist()
 
     @classes
-    def Tools(cls):
+    def Tools(cls) -> list[type[Tool]]:
         from xah.toolsets.terminal.status import Status
         from xah.toolsets.terminal.kill import Kill
         from xah.toolsets.terminal.send import Send
+
         return [Status, Kill, Send]

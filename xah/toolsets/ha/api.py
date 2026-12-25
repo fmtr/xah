@@ -5,6 +5,7 @@ from pydantic_ai import ModelRetry
 from xah.toolsets.web.request import EndpointInput, RequestBase, Response
 
 from xah.toolsets.ha.settings import HomeAssistant
+from xah.toolsets.ha.toolset import HomeAssistant as HomeAssistantToolset
 
 
 class Input(EndpointInput):
@@ -18,7 +19,7 @@ class Input(EndpointInput):
     ] = False
 
 
-class Api(Input, RequestBase):
+class Api(Input, RequestBase[HomeAssistantToolset]):
     """
 
     Call the configured Home Assistant REST API. Use this for Home Assistant

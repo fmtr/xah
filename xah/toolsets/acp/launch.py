@@ -12,6 +12,7 @@ from pydantic_ai import ModelRetry
 
 from xah.harness.controller.external import ExternalController
 from xah.server.acp.local import LocalRun
+from xah.toolsets.acp.toolset import Acp
 from xah.toolsets.base.input import Input
 from xah.toolsets.base.output import Output
 from xah.toolsets.base.tool import Kinds
@@ -116,7 +117,7 @@ class ExpressionInput(LaunchInput):
         return ex(self.executable)(*self.args)
 
 
-class Launch(LaunchBase, ExpressionInput):
+class Launch(LaunchBase[Acp], ExpressionInput):
     """
 
     Launch a trusted ACP stdio application. Supply each argument separately without

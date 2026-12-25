@@ -2,6 +2,7 @@ from xah.server.acp.client import Options
 from xah.toolsets.base.output import Output
 from xah.toolsets.base.tool import Kinds
 from xah.toolsets.subagent.base import AgentInput, Managed
+from xah.toolsets.subagent.toolset import Subagent
 
 
 class Input(AgentInput):
@@ -21,7 +22,7 @@ class Configuration(Output):
         return f'{self.request.input.title} · {len(self.options)} options'
 
 
-class Configure(Managed, Input):
+class Configure(Managed[Subagent], Input):
     """
 
     Set options between turns. Use Inspect with view=config for IDs and values.

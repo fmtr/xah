@@ -10,6 +10,7 @@ from xah.toolsets.base.output import Output
 from xah.toolsets.base.projection.base import ProjectionContent
 from xah.toolsets.base.tool import Kinds, Tool, ValidationAbort
 from xah.toolsets.base.common import ToolsetBase
+from xah.toolsets.management.toolset import Management
 
 
 class Input(InputBase):
@@ -27,7 +28,11 @@ class Input(InputBase):
     @cp
     def content(self) -> list[ProjectionContent]:
         ids = strings.join_natural(self.ids, mask="`{}`")
-        return [self.content_block(f"Toolsets: {ids}\nReason: {self.reason}")]
+        details = strings.trim(f"""
+            Toolsets: {ids}
+            Reason: {self.reason}
+        """)
+        return [self.content_block(details)]
 
 
 class ActivationOutput(Output):
@@ -81,7 +86,7 @@ class ActivationOutput(Output):
         return [self.content_block(self.agent)]
 
 
-class Activate(Tool, Input):
+class Activate(Tool[Management], Input):
     """
 
     Activate toolsets by ID.
@@ -91,7 +96,7 @@ class Activate(Tool, Input):
     KIND = Kinds.SWITCH_MODE
 
     @classes
-    def Validators(cls):
+    def Validators(cls) -> list[type[Tool]]:
         return [RejectAlreadyActive, ApproveRequestables]
 
     @cp

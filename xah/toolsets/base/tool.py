@@ -2,10 +2,10 @@ from __future__ import annotations
 
 from enum import StrEnum, auto
 from functools import cached_property
-from typing import TYPE_CHECKING, Any, ClassVar, Self
+from typing import TYPE_CHECKING, Any, ClassVar, Generic, Self, TypeVar
 
 from cached_classproperty import cached_classproperty
-from pydantic import Field, InstanceOf, model_validator
+from pydantic import ConfigDict, Field, InstanceOf, model_validator
 from pydantic.json_schema import SkipJsonSchema
 
 from pydantic_ai import RunContext
@@ -103,12 +103,17 @@ class Validation(dm.Base):
         return self.approval
 
 
-class Tool(dm.Base):
+ToolsetT = TypeVar("ToolsetT", bound=ToolsetBase)
+"""Toolset class a tool is registered by, so ``self.toolset`` resolves concretely."""
+
+
+class Tool(dm.Base, Generic[ToolsetT]):
+    model_config = ConfigDict(arbitrary_types_allowed=True)
     EXTERNALIZE_OUTPUT: ClassVar[bool] = True
     KIND: ClassVar[Kinds] = Kinds.OTHER
 
     ctx: SkipJsonSchema[InstanceOf[RunContext]] = Field(exclude=True)
-    toolset: SkipJsonSchema[InstanceOf[ToolsetBase]] = Field(exclude=True)
+    toolset: SkipJsonSchema[ToolsetT] = Field(exclude=True)
     validation: SkipJsonSchema[InstanceOf[Validation]] = Field(
         default_factory=Validation,
         exclude=True,

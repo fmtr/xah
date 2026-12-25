@@ -1,6 +1,7 @@
 from corio import dt
 from xah.toolsets.base.input import Input as InputBase
 from xah.toolsets.base.tool import Kinds, Tool
+from xah.toolsets.utils.toolset import Utils
 
 
 class Input(InputBase):
@@ -9,7 +10,7 @@ class Input(InputBase):
         return "Checking local time"
 
 
-class Time(Tool, Input):
+class Time(Tool[Utils], Input):
     """
 
     Read the current local date, time and time zone.

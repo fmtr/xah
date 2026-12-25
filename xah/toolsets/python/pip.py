@@ -10,6 +10,7 @@ from corio.function import ccp
 from corio.shell import arg, ex
 from corio.shell.dsl.expression import Expression
 from xah.toolsets.base.input import Input as InputBase
+from xah.toolsets.python.toolset import Python
 from xah.toolsets.terminal.base import TerminalOutput, TerminalTool
 
 if TYPE_CHECKING:
@@ -36,7 +37,7 @@ class Input(InputBase):
         return [self.content_block(self.code_block(command, language="bash"))]
 
 
-class Pip(TerminalTool, Input):
+class Pip(TerminalTool[Python], Input):
     """
 
     Run pip through the current Python interpreter.

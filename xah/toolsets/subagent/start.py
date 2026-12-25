@@ -8,6 +8,7 @@ from xah.options.base import Policy
 from xah.toolsets.base.input import Input as InputBase
 from xah.toolsets.fs.permissions import Permissions
 from xah.toolsets.subagent.base import SubagentTool, Summary, Wait
+from xah.toolsets.subagent.toolset import Subagent
 
 if TYPE_CHECKING:
     from xah.toolsets.base.projection.base import ProjectionContent
@@ -31,7 +32,7 @@ class Input(InputBase):
             return [self.content_block(self.prompt)]
 
 
-class Start(SubagentTool, Input):
+class Start(SubagentTool[Subagent], Input):
     """
 
     Start a persistent agent with the parent's harness and permissions.

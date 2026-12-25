@@ -1,12 +1,18 @@
+from __future__ import annotations
+
 from functools import cached_property
+from typing import TYPE_CHECKING
 
 from corio import Path
 from corio.iterator import ilist
 from xah.class_collections import classes
 from xah.settings import DEFAULT_VENV
 from xah.options import base as options
+from xah.toolsets.base.tool import Tool
 from xah.toolsets.base.toolset import Toolset
-from xah.toolsets.python.analysis import AnalysisEnvironment
+
+if TYPE_CHECKING:
+    from xah.toolsets.python.analysis import AnalysisEnvironment
 
 
 class Python(Toolset):
@@ -28,6 +34,8 @@ class Python(Toolset):
         return f'Broken environment at {venv}. Remove it and recreate it.'
 
     def analysis_environment(self, project: Path) -> AnalysisEnvironment:
+        from xah.toolsets.python.analysis import AnalysisEnvironment
+
         venv = project / DEFAULT_VENV
         environment = self.environments.venv.get(venv)
         if environment is None:
@@ -36,7 +44,7 @@ class Python(Toolset):
         return environment
 
     @classes
-    def Tools(cls):
+    def Tools(cls) -> list[type[Tool]]:
         from xah.toolsets.python.definition import Definition
         from xah.toolsets.python.inspect import Inspect
         from xah.toolsets.python.references import References

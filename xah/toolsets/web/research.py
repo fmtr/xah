@@ -18,16 +18,19 @@ from corio.function import cp
 from corio.hash import get_hash_readable
 from xah.class_collections import classes
 from xah.harness.base import Harness
+from xah.instructions.base import Instruction
+from xah.toolsets.base.common import ToolsetBase
 from xah.toolsets.kb.db import WebPage
 from xah.toolsets.kb.history import ResearchHistory
 
 from xah.toolsets.base.output import Output
 from xah.toolsets.base.input import Input as InputBase
-from xah.toolsets.base.tool import Kinds
+from xah.toolsets.base.tool import Kinds, Tool
 from xah.toolsets.subagent.base import SubagentTool, Wait
 from xah.toolsets.web.base import WebTool
 from xah.toolsets.web.search import Search
 from xah.toolsets.web.option import ResearchModel
+from xah.toolsets.web.toolset import Web
 
 if TYPE_CHECKING:
     from xah.toolsets.kb.toolset import Knowledgebase
@@ -163,19 +166,19 @@ class HarnessResearch(Harness):
         return ResearchOutput
 
     @classes
-    def Instructions(cls):
+    def Instructions(cls) -> list[type[Instruction]]:
         from xah.instructions.static import Static
 
         return [Static]
 
     @classes
-    def Toolsets(cls):
+    def Toolsets(cls) -> list[type[ToolsetBase]]:
         from xah.toolsets.context.toolset import Context
         from xah.toolsets.web.toolset import Web as WebBase
 
         class Web(WebBase):
             @classes
-            def Tools(cls):
+            def Tools(cls) -> list[type[Tool]]:
                 return [Search]
 
         return [Web, Context]
@@ -196,7 +199,7 @@ class Input(InputBase):
         return [self.content_block(text)]
 
 
-class Research(SubagentTool, WebTool, Input):
+class Research(SubagentTool[Web], WebTool[Web], Input):
     """
 
     Start a new web investigation and return its agent ID.

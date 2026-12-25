@@ -13,6 +13,7 @@ from xah.toolsets.base.input import Input as InputBase
 from xah.toolsets.base.tool import Kinds, Tool, ValidationAbort
 from xah.toolsets.fs.permissions import Permissions
 from xah.toolsets.fs.similarity import SimilarityValidator
+from xah.toolsets.fs.toolset import Files
 
 if TYPE_CHECKING:
     from acp.schema import ToolCallLocation
@@ -70,7 +71,7 @@ class Input(InputBase):
         return [self.tool_location(self.path)]
 
 
-class Edit(Tool, Input):
+class Edit(Tool[Files], Input):
     """
 
     Edit a file by exact string replacement.
@@ -80,7 +81,7 @@ class Edit(Tool, Input):
     KIND = Kinds.MOVE
 
     @classes
-    def Validators(cls):
+    def Validators(cls) -> list[type[Tool]]:
         return [ValidEdit, EditWarnings]
 
     @cached_property

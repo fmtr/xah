@@ -1,7 +1,6 @@
 from xah.class_collections import classes
+from xah.toolsets.base.tool import Tool
 from xah.toolsets.base.toolset import Toolset
-
-from xah.toolsets.trello.api import Api
 
 
 class Trello(Toolset):
@@ -12,5 +11,7 @@ class Trello(Toolset):
     """
 
     @classes
-    def Tools(cls):
+    def Tools(cls) -> list[type[Tool]]:
+        from xah.toolsets.trello.api import Api
+
         return [Api]

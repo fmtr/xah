@@ -8,6 +8,7 @@ from xah.settings import DEFAULT_VENV
 from xah.toolsets.base.input import Input as InputBase
 from xah.toolsets.base.tool import Tool
 from xah.toolsets.fs.permissions import Permissions
+from xah.toolsets.python.toolset import Python
 from xah.toolsets.terminal.base import TerminalTool
 
 
@@ -24,7 +25,7 @@ class ProjectInput(InputBase):
     )
 
 
-class EnsureVenv(Tool, ProjectInput):
+class EnsureVenv(Tool[Python], ProjectInput):
     async def validate(self) -> None:
         venv = self.project / DEFAULT_VENV
         errors = self.validation.messages.errors
@@ -35,7 +36,7 @@ class EnsureVenv(Tool, ProjectInput):
             errors.append(self.toolset.venv_error(venv, missing=False))
 
 
-class PythonProjectTool(TerminalTool):
+class PythonProjectTool(TerminalTool[Python]):
     """
 
     Run from the selected project's root.
@@ -43,7 +44,7 @@ class PythonProjectTool(TerminalTool):
     """
 
     @classes
-    def Validators(cls):
+    def Validators(cls) -> list[type[Tool]]:
         return [EnsureVenv]
 
     @property

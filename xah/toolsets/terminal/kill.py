@@ -2,6 +2,7 @@ from pydantic import Field
 from corio.function import ccp
 from xah.toolsets.base.input import Input as InputBase
 from xah.toolsets.terminal.base import TerminalManagementTool, TerminalOutput
+from xah.toolsets.terminal.toolset import Terminals
 
 
 class KillOutput(TerminalOutput):
@@ -16,7 +17,7 @@ class Input(InputBase):
         return f"Stopping terminal `{self.terminal_id}`"
 
 
-class Kill(Input, TerminalManagementTool):
+class Kill(Input, TerminalManagementTool[Terminals]):
     """
 
     Kill a background terminal process.

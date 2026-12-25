@@ -24,6 +24,7 @@ from xah.options.path import PathRead
 from xah.toolsets.base.output import Output
 from xah.toolsets.base.tool import Kinds, Tool
 from xah.toolsets.python.project import EnsureVenv, ProjectInput
+from xah.toolsets.python.toolset import Python
 
 if TYPE_CHECKING:
     from xah.toolsets.base.projection.base import ProjectionContent
@@ -233,12 +234,12 @@ class AnalysisProject(jedi.Project):
 ANALYSIS_LOCK = Lock()
 
 
-class AnalysisTool(Tool):
+class AnalysisTool(Tool[Python]):
     KIND = Kinds.SEARCH
     MAX_MATCHES: ClassVar[int] = 30
 
     @classes
-    def Validators(cls):
+    def Validators(cls) -> list[type[Tool]]:
         return [EnsureVenv]
 
     @property

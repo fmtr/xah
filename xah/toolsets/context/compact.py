@@ -8,6 +8,7 @@ from pydantic import Field
 from xah.toolsets.base.input import Input as InputBase
 from xah.toolsets.base.output import OutputString
 from xah.toolsets.base.tool import Kinds, Tool
+from xah.toolsets.context.toolset import Context
 
 
 class Input(InputBase):
@@ -22,8 +23,8 @@ class Input(InputBase):
             and unordered lists rather than one wall of text.
 
             Compaction may be requested by either the user or the harness. Treat the request to
-            compact as a control instruction, not as task context: 
-            do not propagate the compaction request itself into the summary. 
+            compact as a control instruction, not as task context:
+            do not propagate the compaction request itself into the summary.
             Summarize the underlying work and state needed to continue.
 
             ## Session state
@@ -64,7 +65,7 @@ class Compaction:
     archive_path: Path
 
 
-class Compact(Tool, Input):
+class Compact(Tool[Context], Input):
     """
 
     Replace older conversation history with an agent-written summary. Call alone.
