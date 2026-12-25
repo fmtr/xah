@@ -97,15 +97,24 @@ class SelectPath(options.Select):
 
 class PathCwd(SelectPath):
     VISIBLE = False
-    PERMISSION = '## Working Directory\nThe current working directory/repo is "{value}".'
+    PERMISSION = """
+        ## Working Directory
+        The current working directory/repo is "{value}".
+    """
 
 
 class PathRead(SelectPath):
-    PERMISSION = '## Read Access\nYou have read access to "{value}".'
+    PERMISSION = """
+        ## Read Access
+        You have read access to "{value}".
+    """
 
 
 class PathWrite(SelectPath):
-    PERMISSION = '## Write Access\nYou have write access to "{value}".'
+    PERMISSION = """
+        ## Write Access
+        You have write access to "{value}".
+    """
 
     def set_value(self, value: str, deps: HarnessAgentDeps) -> bool:
         if not super().set_value(value, deps):
