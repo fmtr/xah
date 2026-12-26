@@ -7,6 +7,7 @@ from pydantic_ai.messages import InstructionPart
 from corio.iterator import ilist
 
 from xah.class_collections import classes
+from xah.commands.cancel import CancelAll
 from xah.harness.controller.base import Controller
 from xah.toolsets.base.tool import Tool
 from xah.toolsets.base.toolset import Toolset
@@ -18,6 +19,8 @@ class Subagent(Toolset):
     Delegate work to persistent agents. Wait for completion feedback rather than polling.
 
     """
+
+    Command = CancelAll
 
     async def get_instructions(self, ctx: RunContext) -> list[InstructionPart]:
         from xah.toolsets.subagent.approve import Approve

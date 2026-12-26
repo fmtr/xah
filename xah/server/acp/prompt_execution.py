@@ -369,15 +369,6 @@ class AgentAcp(PydanticAcpAgent):
         self._prompt_runtime._execution = PromptExecution(self._prompt_runtime)
         self._adapter_prompt = _CancellationSnapshotPromptHandler(self)
 
-    async def cancel(self, session_id: str, **kwargs: Any) -> None:
-        """
-
-        Cancel the session's active prompt and any subagent turns it owns.
-
-        """
-        await super().cancel(session_id, **kwargs)
-        await self.cancel_descendants(session_id)
-
     async def cancel_descendants(self, session_id: str) -> None:
         """
 
@@ -392,9 +383,9 @@ class AgentAcp(PydanticAcpAgent):
         runtime = self._agent_source.session_id.get(session_id)
         if runtime is None:
             return
-        for toolset in runtime.deps.toolsets.all:
-            if isinstance(toolset, Subagent):
-                await toolset.cancel_turns()
+        subagent = runtime.deps.toolsets.all.cls.get(Subagent)
+        if subagent is not None:
+            await subagent.cancel_turns()
 
     async def publish_config(self, session: AcpSessionContext, agent: Agent[Any, Any]) -> None:
         """

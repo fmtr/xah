@@ -86,7 +86,7 @@ def test_inherited_toolsets(tmp_path, monkeypatch):
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize('wait', [0, 60])
-async def test_parent_stop_cancels_descendants_and_reports_on_next_turn(tmp_path, monkeypatch, wait):
+async def test_only_explicit_cancel_all_stops_descendants_and_reports_on_next_turn(tmp_path, monkeypatch, wait):
     monkeypatch.setattr(sys, 'argv', [sys.argv[0]])
     started = asyncio.Event()
     requests = []
@@ -126,6 +126,17 @@ async def test_parent_stop_cancels_descendants_and_reports_on_next_turn(tmp_path
         pending.cancel()
     await asyncio.gather(pending, return_exceptions=True)
     await root.connection.cancel(session_id=root.session_id)
+    for agent in (child, grandchild):
+        assert not agent.worker.done()
+    from pydantic_acp import SlashCommandRequest
+    from xah.commands.base import CommandsProvider
+
+    provider = CommandsProvider(agent_source=root.harness.agent_source, command_types=Parent.Commands)
+    request = SlashCommandRequest(
+        name='cancel', argument='all', raw_prompt='/cancel all',
+        session=root.harness.agent_source[0].session, agent=root.harness.agent_source[0].agent,
+    )
+    await provider.handle_command(request)
     for agent in (child, grandchild):
         assert agent.turns[-1].status == 'cancelled'
         assert agent.status == 'ready'
