@@ -9,6 +9,7 @@ from pydantic import Field
 from pydantic_ai import ModelRetry
 
 from corio import Constants, Path, dm, strings
+from xah.toolsets.base.exposure import Exposed
 from xah.toolsets.base.input import Input as InputBase
 from xah.toolsets.base.output import Output
 from xah.toolsets.base.tool import Kinds, Tool
@@ -25,18 +26,18 @@ if TYPE_CHECKING:
 
 
 class SearchFile(dm.Base):
-    path: Path
-    size: int
+    path: Exposed[Path]
+    size: Exposed[int]
 
 
 class SearchMatch(dm.Base):
-    line_number: int
-    line_text: str
+    line_number: Exposed[int]
+    line_text: Exposed[str]
 
 
 class SearchMatchGroup(dm.Base):
-    path: Path
-    matches: list[SearchMatch]
+    path: Exposed[Path]
+    matches: Exposed[list[SearchMatch]]
 
 
 class SearchOutput(Output):
@@ -50,9 +51,9 @@ class SearchOutput(Output):
 
 
 class SearchFilesOutput(SearchOutput):
-    path: Path
-    root: Path
-    files: list[SearchFile]
+    path: Exposed[Path]
+    root: Exposed[Path]
+    files: Exposed[list[SearchFile]]
 
     @property
     def title(self) -> str:
@@ -69,11 +70,18 @@ class SearchFilesOutput(SearchOutput):
             lines.extend((str(file.path), f"{file.size}b"))
         return strings.join(lines, sep="\n")
 
+    @property
+    def paths(self) -> Exposed[list[Path]]:
+        return [file.path for file in self.files]
+
+    def largest(self, n: int = 10) -> Exposed[list[SearchFile]]:
+        return sorted(self.files, key=lambda file: file.size, reverse=True)[:n]
+
 
 class SearchContentOutput(SearchOutput):
     root: Path
-    pattern: str
-    groups: list[SearchMatchGroup]
+    pattern: Exposed[str]
+    groups: Exposed[list[SearchMatchGroup]]
 
     @property
     def title(self) -> str:
@@ -95,6 +103,10 @@ class SearchContentOutput(SearchOutput):
             )
             groups.append(strings.join(lines, sep="\n"))
         return strings.join(groups, sep="\n-\n")
+
+    @property
+    def paths(self) -> Exposed[list[Path]]:
+        return [group.path for group in self.groups]
 
     @property
     def locations(self) -> list[ToolCallLocation]:

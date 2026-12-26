@@ -1,0 +1,131 @@
+import ast
+import asyncio
+from collections.abc import Awaitable, Callable
+from contextlib import AsyncExitStack
+
+from corio import dm, strings
+from pydantic_monty import (
+    AsyncFunctionSnapshot, AsyncMonty, AsyncMontySession, MontyComplete,
+    MontyError, MontyRuntimeError, ResourceLimits,
+)
+
+from xah.toolsets.repl.approval import CellDeclined, scope
+from xah.toolsets.repl.expose import wrap
+
+
+type Dispatch = Callable[[str, dict], Awaitable[dm.Base | str]]
+
+LIMITS: ResourceLimits = dict(max_feed_duration_secs=1, max_memory=32 * 1024**2, max_recursion_depth=100)
+MAX_CODE = 64_000
+MAX_OUTPUT = 20_000
+TRUNCATED = '…[truncated]'
+RESET_NOTICE = 'REPL reset. Variables and definitions were lost. Earlier tool calls were not rolled back.'
+MAX_CALLS = 32
+
+from xah.toolsets.repl.catalog import Catalog
+
+_DISPLAY = '''
+display = print
+
+def _show(value):
+    if value is not None:
+        print(value)
+'''
+
+
+def _with_display(code: str) -> str:
+    # Render inside Monty: converting the final value on the host unwraps protected models.
+    body = ast.parse(code).body
+    if not body or not isinstance(body[-1], ast.Expr):
+        return code
+    last = body[-1]
+    lines = code.encode().splitlines(keepends=True)
+    before = b''.join(lines[:last.lineno - 1]) + lines[last.lineno - 1][:last.col_offset]
+    expression = ast.get_source_segment(code, last)
+    return f'{before.decode()}_show(({expression}))'
+
+
+class Kernel:
+    def __init__(self, catalog: Catalog):
+        self.catalog = catalog
+        self._bootstrap = catalog.bootstrap + _DISPLAY
+        self._lock = asyncio.Lock()
+        self._stack = AsyncExitStack()
+        self._session: AsyncMontySession | None = None
+        self._pending_notice = ''
+
+    def _response(self, output: str) -> str:
+        if self._pending_notice:
+            output = '\n'.join((self._pending_notice, output))
+            self._pending_notice = ''
+        if len(output) > MAX_OUTPUT:
+            return output[:MAX_OUTPUT - len(TRUNCATED)] + TRUNCATED
+        return output.rstrip('\n')
+
+    async def aclose(self) -> None:
+        self._session = None
+        await self._stack.aclose()
+
+    async def execute(self, code: str, dispatch: Dispatch) -> str:
+        output = ''
+
+        def capture(stream: str, text: str) -> None:
+            nonlocal output
+            output += text[:MAX_OUTPUT + 1 - len(output)]
+
+        async with self._lock:
+            if len(code) > MAX_CODE:
+                return self._response(f'ValueError: code exceeds {MAX_CODE} characters')
+            token = scope.set(set())
+            try:
+                if self._session is None:
+                    pool = await self._stack.enter_async_context(AsyncMonty(max_processes=1))
+                    self._session = await self._stack.enter_async_context(pool.checkout(limits=LIMITS))
+                    await self._session.feed_run(self._bootstrap)
+
+                calls = 0
+                lookup = dict.fromkeys(self.catalog.names, dispatch)
+                step = await self._session.feed_start(
+                    _with_display(code), print_callback=capture, external_lookup=lookup,
+                )
+                while not isinstance(step, MontyComplete):
+                    if not isinstance(step, AsyncFunctionSnapshot) or step.object_id or step.is_os_function:
+                        step = await step.resume_auto()
+                        continue
+                    name = step.function_name
+                    if name not in lookup:
+                        step = await step.resume_auto()
+                        continue
+                    calls += 1
+                    try:
+                        if calls > MAX_CALLS:
+                            raise RuntimeError('Tool call limit exceeded')
+                        value = await dispatch(self.catalog.names[name], step.kwargs)
+                        result = value if isinstance(value, str) else wrap(value)
+                    except CellDeclined as error:
+                        await self.aclose()
+                        return self._response(f'Cell stopped: declined call #{calls}. {RESET_NOTICE} {error}')
+                    except Exception as error:
+                        step = await step.resume({'exception': error})
+                    else:
+                        step = await step.resume({'return_value': result})
+
+            except asyncio.CancelledError:
+                # Cancellation has no response, so notify the next cell instead.
+                self._pending_notice = f'Previous cell cancelled. {RESET_NOTICE}'
+                await self.aclose()
+                raise
+            except (SyntaxError, RecursionError) as error:
+                capture('stderr', f'{type(error).__name__}: {error}')
+            except MontyError as error:
+                cause = error.exception() if isinstance(error, MontyRuntimeError) else None
+                if isinstance(cause, (TimeoutError, MemoryError)):
+                    notice = f'{type(cause).__name__}: {RESET_NOTICE}'
+                    self._pending_notice = strings.join([self._pending_notice, notice], sep='\n')
+                    await self.aclose()
+                capture('stderr', str(error))
+
+            finally:
+                scope.reset(token)
+
+            return self._response(output)

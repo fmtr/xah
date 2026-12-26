@@ -81,9 +81,7 @@ class HarnessProjectionAwareToolClassifier(ProjectionAwareToolClassifier):
                 return tool_class.KIND.value
 
         projection_kind = super()._projection_kind(tool_name)
-        if projection_kind == Kinds.EXECUTE.value:
-            return Kinds.OTHER.value
-        if projection_kind is not None:
+        if projection_kind in Kinds:
             return projection_kind
         return Kinds.OTHER.value
 

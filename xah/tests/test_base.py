@@ -199,6 +199,13 @@ def test_unclassified_tools_default_to_other_instead_of_name_guesses():
     assert classifier.classify("search_unmapped_records") == Kinds.OTHER.value
 
 
+def test_acp_launch_declares_other():
+    from xah.toolsets.acp.launch import Launch
+
+    assert Launch.KIND is Kinds.OTHER
+    assert "execute" not in Kinds
+
+
 def test_execute_from_acp_projection_defaults_to_other():
     class SampleProjectionMap(HarnessCodeModeProjectionMap):
         def get_tool(self, name, default=None):

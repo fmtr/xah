@@ -9,6 +9,7 @@ from pydantic_ai import ModelRetry
 from corio import Constants, Path, dm, strings
 from corio.function import ccp, cp
 from xah.class_collections import classes
+from xah.toolsets.base.exposure import Exposed
 from xah.toolsets.base.output import Output
 from xah.toolsets.base.threshold import Threshold
 from xah.toolsets.base.input import Input as InputBase
@@ -23,13 +24,13 @@ if TYPE_CHECKING:
 
 
 class ReadLineData(dm.Base):
-    number: int
-    text: str
+    number: Exposed[int]
+    text: Exposed[str]
 
 
 class FileReadOutput(Output):
-    path: Path
-    lines: list[ReadLineData]
+    path: Exposed[Path]
+    lines: Exposed[list[ReadLineData]]
     number_width: int
 
     @property
@@ -38,6 +39,10 @@ class FileReadOutput(Output):
             f"{line.number:0{self.number_width}d}:{line.text}"
             for line in self.lines
         )
+
+    @property
+    def text(self) -> Exposed[str]:
+        return "\n".join(line.text for line in self.lines)
 
     @property
     def title(self) -> str:

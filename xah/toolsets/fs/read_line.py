@@ -7,6 +7,7 @@ from pydantic_ai import ModelRetry
 
 from corio import Path, strings
 from xah.class_collections import classes
+from xah.toolsets.base.exposure import Exposed
 from xah.toolsets.base.input import Input as InputBase
 from xah.toolsets.base.output import Output
 from xah.toolsets.base.threshold import Threshold
@@ -21,8 +22,8 @@ if TYPE_CHECKING:
 
 
 class ReadLineOutput(Output):
-    line_number: int
-    text: str
+    line_number: Exposed[int]
+    text: Exposed[str]
 
     @property
     def agent(self) -> str:

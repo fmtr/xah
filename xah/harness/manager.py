@@ -110,10 +110,10 @@ class ToolsetsManagerAgent:
     ) -> Toolset | None:
         """
 
-        Find the toolset that exposes a registered tool name.
+        Find a registered tool's owner independently of model visibility.
 
         """
-        for toolset in self.regular_agent:
+        for toolset in self.regular:
             if tool_name in toolset.tools:
                 return toolset
         if default is not Empty:

@@ -75,7 +75,7 @@ class Launched(Output):
 
 
 class LaunchBase(AgentTool):
-    KIND = Kinds.EXECUTE
+    KIND = Kinds.OTHER
 
     @property
     def approval(self) -> bool:

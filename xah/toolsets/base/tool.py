@@ -39,7 +39,6 @@ class Kinds(StrEnum):
     DELETE = auto()
     MOVE = auto()
     SEARCH = auto()
-    EXECUTE = auto()
     THINK = auto()
     FETCH = auto()
     SWITCH_MODE = auto()
