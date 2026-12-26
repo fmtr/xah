@@ -6,6 +6,7 @@ import pytest
 from corio import Path, dm
 from pydantic_monty import Monty, MontyRuntimeError
 
+from xah.toolsets.fs.edit import FileEditOutput
 from xah.toolsets.fs.read import FileReadOutput, ReadLineData
 from xah.toolsets.fs.read_line import ReadLineOutput
 from xah.toolsets.fs.search import (
@@ -84,6 +85,13 @@ def outputs() -> dict[str, dm.Base]:
             groups=[SearchMatchGroup(path=Path('a'), matches=[SearchMatch(line_number=1, line_text='alpha')])],
         ),
         'line': ReadLineOutput(line_number=7, text='gamma'),
+        'edit': FileEditOutput(
+            path=Path('notes/a'),
+            old_text='alpha',
+            new_text='beta',
+            occurrence_count=2,
+            location_line=4,
+        ),
     }
 
 

@@ -1,8 +1,13 @@
 from contextvars import ContextVar
+from enum import StrEnum, auto
 
 from acp.schema import PermissionOption
 from pydantic_ai import ToolApproved
 from xah.server.acp.server import ApprovalBridgeMetadata
+
+
+class OptionId(StrEnum):
+    ALLOW_CELL = auto()
 
 
 class CellDeclined(Exception):
@@ -17,18 +22,18 @@ class CellBridge(ApprovalBridgeMetadata):
         options = super()._build_permission_options()
         if scope.get() is not None:
             options.insert(1, PermissionOption(
-                option_id='allow_cell', name='Allow matching calls for this cell', kind='allow_once',
+                option_id=OptionId.ALLOW_CELL, name='Allow matching calls for this cell', kind='allow_once',
             ))
         return options
 
     def _selected_option_to_result(self, option_id):
-        if option_id == 'allow_cell' and scope.get() is not None:
+        if option_id == OptionId.ALLOW_CELL and scope.get() is not None:
             return ToolApproved()
         return super()._selected_option_to_result(option_id)
 
     def _remember_policy(self, *, session, approval_policy_key, option_id):
         grants = scope.get()
-        if option_id == 'allow_cell' and grants is not None:
+        if option_id == OptionId.ALLOW_CELL and grants is not None:
             grants.add(approval_policy_key)
             return
         super()._remember_policy(session=session, approval_policy_key=approval_policy_key, option_id=option_id)

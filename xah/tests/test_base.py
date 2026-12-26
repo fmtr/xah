@@ -165,7 +165,7 @@ def test_harness_tools_have_semantic_kinds():
         "Files-Read": "read",
         "Files-ReadLine": "read",
         "Files-Write": "move",
-        "Files-Edit": "move",
+        "Files-Edit": "edit",
         "Files-Move": "move",
         "Files-Search": "search",
         "Files-Mkdir": "move",

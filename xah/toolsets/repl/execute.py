@@ -4,7 +4,7 @@ from pydantic import Field
 
 from xah.toolsets.base.output import Output, OutputString
 from xah.toolsets.base.tool import Tool
-from xah.toolsets.repl.dispatch import dispatch
+from xah.toolsets.repl.dispatch import Dispatcher
 from xah.toolsets.repl.toolset import Repl
 
 
@@ -28,7 +28,7 @@ class Execute(Tool[Repl]):
         Run one nested tool call and return a value the kernel can expose.
 
         """
-        output = await dispatch(self, name, args)
+        output = await Dispatcher(self).call(name, args)
         if isinstance(output, OutputString):
             return output.output
 

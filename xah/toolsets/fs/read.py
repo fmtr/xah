@@ -157,6 +157,7 @@ class Read(FileTool, Input):
 
         lines = {}
         truncated_lines = []
+        output_limit = Threshold.READ_RESULT_CHARS if self.toolset.structured_results else self.MAX_OUTPUT_LENGTH
         output_length = 0
         output_limit_reached = False
         omitted_line_count = 0
@@ -175,7 +176,7 @@ class Read(FileTool, Input):
                 if line.is_truncated:
                     truncated_lines.append(line.num)
 
-                if output_length + len(line.text) > self.MAX_OUTPUT_LENGTH:
+                if output_length + len(line.text) > output_limit:
                     output_limit_reached = True
                     omitted_line_count += 1
                     continue

@@ -3,7 +3,9 @@ import asyncio
 from collections.abc import Awaitable, Callable
 from contextlib import AsyncExitStack
 
-from corio import dm, strings
+from corio import Path, dm, strings
+from xah.toolsets.base.threshold import Threshold
+from xah.toolsets.repl.catalog import Catalog
 from pydantic_monty import (
     AsyncFunctionSnapshot, AsyncMonty, AsyncMontySession, MontyComplete,
     MontyError, MontyRuntimeError, ResourceLimits,
@@ -15,22 +17,17 @@ from xah.toolsets.repl.expose import wrap
 
 type Dispatch = Callable[[str, dict], Awaitable[dm.Base | str]]
 
-LIMITS: ResourceLimits = dict(max_feed_duration_secs=1, max_memory=32 * 1024**2, max_recursion_depth=100)
-MAX_CODE = 64_000
-MAX_OUTPUT = 20_000
+LIMITS: ResourceLimits = dict(
+    max_feed_duration_secs=Threshold.CELL_COMPUTE_SECONDS,
+    max_memory=Threshold.REPL_MEMORY_BYTES,
+    max_recursion_depth=Threshold.REPL_RECURSION_DEPTH,
+)
+MAX_CODE = Threshold.CELL_CODE_CHARS
+MAX_OUTPUT = Threshold.CELL_OUTPUT_CHARS
 TRUNCATED = '…[truncated]'
 RESET_NOTICE = 'REPL reset. Variables and definitions were lost. Earlier tool calls were not rolled back.'
-MAX_CALLS = 32
-
-from xah.toolsets.repl.catalog import Catalog
-
-_DISPLAY = '''
-display = print
-
-def _show(value):
-    if value is not None:
-        print(value)
-'''
+MAX_CALLS = Threshold.CELL_TOOL_CALLS
+_DISPLAY = Path(__file__).with_name('display.py').read_text()
 
 
 def _with_display(code: str) -> str:
@@ -48,7 +45,7 @@ def _with_display(code: str) -> str:
 class Kernel:
     def __init__(self, catalog: Catalog):
         self.catalog = catalog
-        self._bootstrap = catalog.bootstrap + _DISPLAY
+        self._bootstrap = strings.join([catalog.bootstrap, _DISPLAY], sep='\n')
         self._lock = asyncio.Lock()
         self._stack = AsyncExitStack()
         self._session: AsyncMontySession | None = None

@@ -28,7 +28,7 @@ class Repl(Toolset):
     """ACP session used to publish nested tool calls and resolve approvals."""
 
     catalog: Catalog
-    """Cell-facing tool catalogue generated from the harness's namespace toolsets."""
+    """Cell-facing catalogue generated from the harness's declared nested tools."""
 
     async def close_session(self) -> None:
         kernel = self.__dict__.pop('kernel', None)

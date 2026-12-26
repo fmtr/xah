@@ -166,6 +166,7 @@ class Toolset(ToolsetBase, FunctionToolset[DepsT], Generic[DepsT]):
     def __init__(self, activated: bool = True, **kwargs: Any) -> None:
         del kwargs
         self.activated = activated
+        self.structured_results = False
         super().__init__(id=self.name)
         for tool_class in self.Tools:
             self.register(tool_class)
@@ -433,6 +434,8 @@ class Toolset(ToolsetBase, FunctionToolset[DepsT], Generic[DepsT]):
 
         output = Output.from_result(run_result)
         output.call_id = ctx.tool_call_id
+        if self.structured_results:
+            return output
         output = self.externalize_output(output, instance)
         if self.outputs is not None:
             self.outputs.append(output)

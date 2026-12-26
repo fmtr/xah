@@ -8,6 +8,7 @@ from pydantic import Field
 
 from corio import Path, strings
 from xah.class_collections import classes
+from xah.toolsets.base.exposure import Exposed
 from xah.toolsets.base.output import Output
 from xah.toolsets.base.input import Input as InputBase
 from xah.toolsets.base.tool import Kinds, Tool, ValidationAbort
@@ -22,10 +23,10 @@ if TYPE_CHECKING:
 
 
 class FileEditOutput(Output):
-    path: Path
+    path: Exposed[Path]
     old_text: str
     new_text: str
-    occurrence_count: int
+    occurrence_count: Exposed[int]
     location_line: int
 
     @property
@@ -78,7 +79,7 @@ class Edit(Tool[Files], Input):
 
     """
 
-    KIND = Kinds.MOVE
+    KIND = Kinds.EDIT
 
     @classes
     def Validators(cls) -> list[type[Tool]]:
