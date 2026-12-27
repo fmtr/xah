@@ -2880,7 +2880,32 @@ nix<span class="w"> </span>run<span class="w"> </span>github:numtide/llm-agents.
 <p><strong>Use the agent's own commands.</strong> Ask <code>xah</code> what the agent supports. <code>tool.subagent.inspect</code> with <code>view="commands"</code> returns the latest advertised commands, descriptions, and argument hints. <code>tool.subagent.send</code> sends a command as an ordinary message. For example, sending <code>/status</code> to Codex returned its model, directory, and approval settings. Commands and settings vary by agent.</p>
 <p><strong>Handle permission requests.</strong> When an agent asks to run a tool, <code>xah</code> gets a notification. <code>tool.subagent.inspect</code> with <code>view="pending"</code> shows the proposed action and choices. <code>tool.subagent.approve</code> takes the request ID and the agent's exact <code>option_id</code> for approval <strong>or rejection</strong>. Omitting the choice dismisses the request. In our Codex run, rejecting one write cancelled that turn without creating a file. Approving a different write once let Codex create the requested file in the same session.</p>
 <p><strong>Work in parallel.</strong> <code>tool.subagent.send</code> with <code>wait=0</code> returns immediately. While one agent works, <code>xah</code> can start another or run its own checks. Completion feedback tells it when to collect each answer with <code>tool.subagent.result</code>. Finish or cancel the current turn with <code>tool.subagent.cancel</code> before sending another message to that agent.</p>
-<p><strong>Check the evidence.</strong> <code>tool.subagent.status</code> lists sessions. Inspect <code>history</code> for turns or <code>events</code> for tool activity, then verify the actual files. <code>tool.subagent.close</code> ends the conversation and stops the process. The workspace, stderr log, and event transcript remain at the paths returned by <code>tool.acp.launch</code>.</p>
+<p><strong>Check the evidence.</strong> <code>tool.subagent.status</code> lists sessions and their turn states. Use <code>tool.subagent.inspect</code> to choose what to look at:</p>
+<table>
+<thead>
+<tr>
+<th>View</th>
+<th>What it shows</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>activity</code></td>
+<td>One row per call with a short preview. Use <code>tool_name="python.test"</code> for that exact tool or <code>activity_filter="failures"</code> for failures. Combine them to find failed calls to a specific tool. Latest action and failure refer to the selected tool when specified.</td>
+</tr>
+<tr>
+<td><code>history</code></td>
+<td>Turn numbers, prompt previews, and turn states, without replaying replies. Use <code>tool.subagent.result</code> for the reply from a completed turn. A completed turn may still return malformed output or leave the assignment unfinished.</td>
+</tr>
+<tr>
+<td><code>events</code></td>
+<td>The original ACP payloads for debugging, including individual stream chunks and permission decisions. An increasing event count is not evidence of progress.</td>
+</tr>
+</tbody>
+</table>
+<p><code>status</code> describes the ACP call. A completed call can still report a failed process. <code>xah</code> sends the tool name, terminal ID, terminal status, and exit code as ACP metadata. External agents without this metadata still report standard ACP status; activity does not infer names or outcomes from text.</p>
+<p>Use <code>tail=True</code> without a cursor to read the last page in a single call. Pass the returned <code>cursor</code> to a subsequent call (without <code>tail</code>) to continue from that offset. Activity rows stay in discovery order but can receive updates in place; use the latest-action fields or refresh the tail for monitoring. Event offsets are zero-based: use <code>preview_event</code> to find the preview source or <code>failure_event</code> to find the last failure on a call. Use <code>view="events", cursor=&lt;offset&gt;, limit=1</code> to read a single raw payload.</p>
+<p>Verify test output and the actual files before accepting the work. <code>tool.subagent.close</code> ends the conversation and stops the process. For <code>tool.acp.launch</code>, the workspace, stderr log, and event transcript remain at the reported paths.</p>
 
 
 
