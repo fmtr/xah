@@ -36,7 +36,8 @@ class Subagent(Toolset):
 
             - Continue other work while waiting for completion feedback. Don't duplicate delegated work.
             - Use `tool.{Utils.get_name(Sleep)}` if there's nothing else to do. Don't repeatedly poll `tool.{cls.get_name(Status)}`.
-            - Use `tool.{cls.get_name(Result)}` for answers and `tool.{cls.get_name(Inspect)}` for activity or history.
+            - Use `tool.{cls.get_name(Inspect)}` view=activity, tail=True for recent calls and failures. Filter by exact tool_name, e.g. "python.test". Event counts are not progress.
+            - Use view=history for turn status and `tool.{cls.get_name(Result)}` for replies. A completed turn is not proof of a valid answer or finished assignment.
             - Discover advertised slash commands with `tool.{cls.get_name(Inspect)}` view=commands. Send `/name arguments` with `tool.{cls.get_name(Send)}`.
             - Review permission requests with `tool.{cls.get_name(Inspect)}` view=pending and answer with `tool.{cls.get_name(Approve)}`.
             - Keep the agent open for follow-ups. Use `tool.{cls.get_name(Send)}` with the same ID to retain context.

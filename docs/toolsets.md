@@ -35,9 +35,15 @@ When context usage reaches the configured threshold, the agent is prompted to wr
 
 `tool.files.metadata` reports the type, size, ownership, permission bits and modification time without reading the contents. For symbolic links, both the directory entry and its resolved target must be within the permitted root. Metadata describes the link itself. `tool.files.remove` removes the link, leaving its target intact.
 
+`tool.files.move` treats the destination as an exact path, not a directory to move into. Moving and copying both refuse an existing destination by default. `overwrite=True` requests approval to replace a regular file with another regular file, even under `full` policy. It cannot replace a directory or symbolic link.
+
 ## Shell and background terminals
 
-`tool.shell.run` accepts a `script` and runs it in the working directory. Commands have no execution timeout by default; set `timeout` when a limit is needed. Long-running commands continue as managed terminals. Call `tool.terminals.status()` for summaries, or supply a `terminal_id` to check a particular terminal. Use the Files tools to inspect or search the complete output log.
+`tool.shell.run` accepts a `script` and runs it in the working directory. Commands have no execution timeout by default; set `timeout` when a limit is needed. Long-running commands continue as managed terminals. Call `tool.terminals.status()` to list metadata, or supply a `terminal_id` to check a particular terminal.
+
+Terminal output is saved to disk. Neither run nor status automatically displays it in model context. Display selected metadata or a small slice of `result.terminal.transcript` in a cell. For large logs, use the Files tools to inspect bounded ranges at `result.terminal.output_path`. The ACP client may show a small log separately; that preview is not the model's cell output.
+
+To smoke-test this distinction, save a run result for a command that emits a large finite log with short first and last lines. Check that the run and a status refresh return metadata without the log body, then read the first and last lines from disk. For interactive input, check the send receipt and verify the process's response separately in the log.
 
 ## Interactive Python
 
@@ -62,7 +68,7 @@ The Web toolset uses [websocat](https://github.com/vi/websocat) from the harness
 
 1. Call `tool.web.web_socket` with a `ws://` or `wss://` URL and optional HTTP handshake `headers`. Leave `timeout` unset unless the client should stop after a fixed number of seconds.
 2. If you saved the result as `connection`, pass `terminal_id=connection.terminal.id` to `tool.web.web_socket_send`. Use a single-line string for plain text or an object or array for compact JSON. Websocat handles empty, multiline or oversized inputs; arbitrary text isn't guaranteed to map to one message. If mixing in `tool.terminals.send`, leave the input at a line boundary before switching back.
-3. Check `tool.terminals.status` for a short transcript tail or read the terminal log with the Files tools. Use `tool.terminals.kill` to stop the client. A running process doesn't confirm the handshake, and a successful write doesn't confirm receipt.
+3. Refresh metadata with `tool.terminals.status`, then display a small slice of the transcript or read the terminal log with the Files tools. Use `tool.terminals.kill` to stop the client. A running process doesn't confirm the handshake, and a successful write doesn't confirm receipt.
 
 URLs and header values can appear in process arguments and tool output. The opener doesn't provide secret handling.
 

@@ -43,6 +43,7 @@ from xah.server.acp.usage import UsageReporter, UsageReporterRegistry
 
 from xah.toolsets.base.common import ToolsetBase
 from xah.toolsets.base.tool import Kinds
+from xah.toolsets.repl.toolset import Repl
 from xah.toolsets.utils.toolset import Utils
 
 if TYPE_CHECKING:
@@ -622,7 +623,7 @@ class HarnessAcp(Harness[DepsT], Generic[DepsT]):
         Toolset classes used to project tool calls for this session.
 
         """
-        return ilist(self.Toolsets)
+        return ilist([Repl, *self.Toolsets])
 
     @cached_property
     def agent_source(self) -> SessionAgentSource[HarnessDeps]:

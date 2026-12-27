@@ -109,37 +109,6 @@ async def test_skills_list_and_load_outputs(skills_environment):
     assert "Test summary." in listed.output
     assert "TEST-BODY-MARKER-92BC" not in listed.output
 
-    tool_def = toolset.tools[Skills.get_name(Load)].tool_def
-    with pytest.raises(ModelRetry) as error:
-        await toolset.validate(ctx, tool_def, {"skill_ids": ["python/style"]})
-    assert "python/style" in str(error.value)
-
-
-@pytest.mark.asyncio
-async def test_loaded_skill_duplicates_are_validation_errors(skills_environment):
-    toolset = skills_environment.toolset
-    ctx = skills_environment.ctx
-
-    await Load(ctx=ctx, toolset=toolset, skill_ids=["python/style"]).run()
-    tool_def = toolset.tools[Skills.get_name(Load)].tool_def
-    with pytest.raises(ModelRetry) as error:
-        await toolset.validate(
-            ctx,
-            tool_def,
-            {"skill_ids": ["python/style", "python/tests"]},
-        )
-
-    assert "python/style" in str(error.value)
-
-    assert toolset.loaded_ids == {'python/style'}
-
-    await Load(ctx=ctx, toolset=toolset, skill_ids=['python/tests']).run()
-    assert toolset.loaded_ids == {'python/style', 'python/tests'}
-
-    listed = await List(ctx=ctx, toolset=toolset).run()
-    assert 'Test summary.' in listed.output
-    assert 'Style summary.' in listed.output
-
 
 @pytest.mark.asyncio
 async def test_invalid_skill_ids_are_validation_errors(skills_environment):

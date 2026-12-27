@@ -108,4 +108,16 @@ For a fresh workspace, a child `xah` harness copies its project instructions unl
 
 **Work in parallel.** `tool.subagent.send` with `wait=0` returns immediately. While one agent works, `xah` can start another or run its own checks. Completion feedback tells it when to collect each answer with `tool.subagent.result`. Finish or cancel the current turn with `tool.subagent.cancel` before sending another message to that agent.
 
-**Check the evidence.** `tool.subagent.status` lists sessions. Inspect `history` for turns or `events` for tool activity, then verify the actual files. `tool.subagent.close` ends the conversation and stops the process. The workspace, stderr log, and event transcript remain at the paths returned by `tool.acp.launch`.
+**Check the evidence.** `tool.subagent.status` lists sessions and their turn states. Use `tool.subagent.inspect` to choose what to look at:
+
+| View | What it shows |
+| --- | --- |
+| `activity` | One row per call with a short preview. Use `tool_name="python.test"` for that exact tool or `activity_filter="failures"` for failures. Combine them to find failed calls to a specific tool. Latest action and failure refer to the selected tool when specified. |
+| `history` | Turn numbers, prompt previews, and turn states, without replaying replies. Use `tool.subagent.result` for the reply from a completed turn. A completed turn may still return malformed output or leave the assignment unfinished. |
+| `events` | The original ACP payloads for debugging, including individual stream chunks and permission decisions. An increasing event count is not evidence of progress. |
+
+`status` describes the ACP call. A completed call can still report a failed process. `xah` sends the tool name, terminal ID, terminal status, and exit code as ACP metadata. External agents without this metadata still report standard ACP status; activity does not infer names or outcomes from text.
+
+Use `tail=True` without a cursor to read the last page in a single call. Pass the returned `cursor` to a subsequent call (without `tail`) to continue from that offset. Activity rows stay in discovery order but can receive updates in place; use the latest-action fields or refresh the tail for monitoring. Event offsets are zero-based: use `preview_event` to find the preview source or `failure_event` to find the last failure on a call. Use `view="events", cursor=<offset>, limit=1` to read a single raw payload.
+
+Verify test output and the actual files before accepting the work. `tool.subagent.close` ends the conversation and stops the process. For `tool.acp.launch`, the workspace, stderr log, and event transcript remain at the reported paths.

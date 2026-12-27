@@ -1,16 +1,24 @@
 from __future__ import annotations
 
+import asyncio
 from functools import cached_property
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 from xah.class_collections import classes
 from xah.options import base as options
+from xah.toolsets.base.threshold import Threshold
 from xah.toolsets.base.toolset import Toolset
 
 if TYPE_CHECKING:
+    from acp.schema import ToolCallStatus
+    from corio import Path
     from pydantic_acp import AcpSessionContext
+    from pydantic_acp.projection import ToolProjection
+    from pydantic_ai import RunContext
+    from pydantic_ai.toolsets import ToolsetTool
 
     from xah.harness.manager import ToolsetsManagerAgent
+    from xah.toolsets.base.common import ToolsetBase
     from xah.toolsets.repl.catalog import Catalog
     from xah.toolsets.repl.kernel import Kernel
 
@@ -27,6 +35,29 @@ class Repl(Toolset):
         # Provider function names cannot contain dots.
         return tool_class.suffix
 
+    @classmethod
+    def project_progress(
+        cls,
+        tool_name: str,
+        *,
+        cwd: Path | None = None,
+        raw_input: Any = None,
+        raw_output: Any = None,
+        serialized_output: str,
+        status: ToolCallStatus,
+    ) -> ToolProjection | None:
+        if tool_name != 'execute':
+            return None
+
+        from xah.toolsets.repl.execute import ExecuteOutput
+
+        # Keep the model-facing result a string while ACP retains the submitted source.
+        return super().project_progress(
+            tool_name, cwd=cwd, raw_input=raw_input,
+            raw_output=ExecuteOutput(output=serialized_output),
+            serialized_output=serialized_output, status=status,
+        )
+
     POLICY = options.Policy.Policies.AUTO
 
     session: AcpSessionContext | None
@@ -38,27 +69,60 @@ class Repl(Toolset):
     def catalog(self) -> Catalog:
         from xah.toolsets.repl.catalog import Catalog
 
-        return Catalog([type(owner) for owner in self.manager.permitted])
-
-    _configured: tuple[type, ...] | None = None
-
-    def invalidate_catalog(self) -> None:
-        self._configured = None
-
-    async def prepare(self, ctx) -> None:
-        from xah.toolsets.repl.catalog import Catalog
-
         permitted = self.manager.permitted
-        configured = tuple(type(owner) for owner in permitted)
-        if configured == self._configured:
-            return
-        catalog = Catalog(configured)
+        catalog = Catalog([type(owner) for owner in permitted])
         for owner in self.manager.mcp:
             if owner in permitted:
-                catalog.add_remote(owner, await owner.get_tools(ctx))
-        self.catalog = catalog
-        self.kernel.catalog = catalog
-        self._configured = configured
+                catalog.add_remote(owner, None)
+        return catalog
+
+    @cached_property
+    def _remote_tools(self) -> dict[str, dict[str, ToolsetTool]]:
+        return {}
+
+    _configured: tuple[tuple[type[ToolsetBase], ...], frozenset[str], frozenset[str]] | None = None
+
+    def invalidate_catalog(self) -> None:
+        self.__dict__.pop("_remote_tools", None)
+        self._configured = None
+
+    async def prepare(self, ctx: RunContext, code: str) -> Catalog:
+        """Resolve requested remote groups before taking the kernel lock."""
+
+        from xah.toolsets.repl.catalog import Catalog
+
+        requested = Catalog.requested_namespaces(code) if len(code) <= Threshold.CELL_CODE_CHARS else set()
+        permitted = self.manager.permitted
+        remotes = [owner for owner in self.manager.mcp if owner in permitted]
+        cache = self._remote_tools
+        pending = [
+            owner for owner in remotes
+            if owner.prefix.removesuffix(".") in requested and owner.name not in cache
+        ]
+        failures: set[str] = set()
+        if pending:
+            results = await asyncio.gather(*(owner.discover_tools(ctx) for owner in pending))
+            for owner, tools in zip(pending, results, strict=True):
+                if tools:
+                    cache.setdefault(owner.name, tools)
+                else:
+                    failures.add(owner.name)
+
+        # Recheck policy and cache after awaiting remote servers. Never publish revoked groups.
+        permitted = self.manager.permitted
+        classes = tuple(type(owner) for owner in permitted)
+        remotes = [owner for owner in self.manager.mcp if owner in permitted]
+        resolved = frozenset(owner.name for owner in remotes if owner.name in self._remote_tools)
+        failed = frozenset(owner.name for owner in remotes if owner.name in failures) - resolved
+        configured = (classes, resolved, failed)
+        if configured != self._configured:
+            catalog = Catalog(classes)
+            for owner in remotes:
+                tools = {} if owner.name in failed else self._remote_tools.get(owner.name)
+                catalog.add_remote(owner, tools)
+            self.catalog = catalog
+            self._configured = configured
+        return self.catalog
 
     async def call_tool(self, name, tool_args, ctx, tool) -> str:
         result = await super().call_tool(name, tool_args, ctx, tool)

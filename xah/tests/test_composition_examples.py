@@ -127,6 +127,8 @@ async def test_scope_command_changes_next_lookup(tmp_path, monkeypatch):
 async def test_projection_over_acp(tmp_path, monkeypatch):
     monkeypatch.setattr('sys.argv', ['workshop'])
     results = []
+    before, after = 'Draft: June', 'Draft: July'
+    code = f'tool.release_notes.preview_edit(before={before!r}, after={after!r})'
 
     async def preview(messages, info):
         for part in messages[-1].parts:
@@ -136,21 +138,33 @@ async def test_projection_over_acp(tmp_path, monkeypatch):
                 return
         tool, = info.function_tools
         assert set(tool.parameters_json_schema['properties']) == {'code'}
-        yield cell("tool.release_notes.preview_edit(before='Draft: June', after='Draft: July')")
+        yield cell(code)
 
     client = await connect(PreviewWorkshop, tmp_path, FunctionModel(stream_function=preview))
     await client.prompt_text('Compare the two drafts.')
     updates = client.tool_updates()
-    start, = [u for u in updates if u.session_update == 'tool_call' and u.content]
-    done, = [u for u in updates if u.session_update == 'tool_call_update' and u.tool_call_id == start.tool_call_id]
-    proposal, = start.content
-    assert '```text\nDraft: July\n```' in proposal.content.text
-    assert done.status == 'completed'
-    note, diff = done.content
+    starts = [u for u in updates if u.session_update == 'tool_call']
+    cell_start, = [u for u in starts if u.raw_input == {'code': code}]
+    preview_start, = [u for u in starts if u.raw_input == {'before': before, 'after': after}]
+    progress = {u.tool_call_id: u for u in updates if u.session_update == 'tool_call_update'}
+
+    cell_done = progress[cell_start.tool_call_id]
+    assert cell_done.status == 'completed'
+    source, = cell_start.content
+    completed_source, output = cell_done.content
+    assert source.content.text == completed_source.content.text == f'```python\n{code}\n```'
+    result, = results
+    assert output.content.text == result
+    assert 'changed=True' in result
+
+    preview_done = progress[preview_start.tool_call_id]
+    assert preview_done.status == 'completed'
+    proposal, = preview_start.content
+    assert proposal.content.text == f'```text\n{after}\n```'
+    note, diff = preview_done.content
     assert note.type == 'content'
-    assert (diff.type, diff.old_text, diff.new_text) == ('diff', 'Draft: June', 'Draft: July')
+    assert (diff.type, diff.old_text, diff.new_text) == ('diff', before, after)
     assert diff.path == str(tmp_path / 'release-notes.txt')
-    assert len(results) == 1 and 'changed=True' in results[0]
     assert not (tmp_path / 'release-notes.txt').exists()
 
 

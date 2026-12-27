@@ -1,32 +1,34 @@
 from __future__ import annotations
 
 from collections.abc import Callable
-from typing import ClassVar
+from typing import TYPE_CHECKING, ClassVar
 from urllib.parse import parse_qs, urlencode, urlsplit
 
 from corio import Path
 from corio.function import cp
-from corio.logs import logger
 from cryptography.fernet import Fernet
 from fastmcp import Client
-from fastmcp.client.auth import OAuth
 from key_value.aio.stores.memory import MemoryStore
 from key_value.aio.stores.filetree import (
     FileTreeStore,
     FileTreeV1KeySanitizationStrategy,
 )
 from key_value.aio.wrappers.encryption import FernetEncryptionWrapper
+from mcp.types import Tool
 from pydantic_settings import CliSubCommand
 
 from xah.auth import AuthTarget
 from xah.commands.providers import Auth, ServiceCommand
-from xah.toolsets.base.mcp import ToolsetMCP
+from xah.toolsets.base.mcp import NonInteractiveOAuth, ToolsetMCP
+
+if TYPE_CHECKING:
+    from xah.harness.deps import HarnessDeps
 
 
-class GoogleWorkspaceOAuth(OAuth):
+class GoogleWorkspaceOAuth(NonInteractiveOAuth):
     """
 
-    Persist the authorization URL while the user completes sign-in.
+    Send the authorization URL only during explicit sign-in.
 
     """
 
@@ -35,7 +37,6 @@ class GoogleWorkspaceOAuth(OAuth):
     def __init__(
         self,
         *,
-        auth_url_path: Path,
         client_name: str,
         client_id: str | None,
         client_secret: str | None,
@@ -45,7 +46,6 @@ class GoogleWorkspaceOAuth(OAuth):
         token_storage: MemoryStore | FernetEncryptionWrapper,
     ) -> None:
         self.requested_scope = " ".join(scopes)
-        self.auth_url_path = auth_url_path
         super().__init__(
             client_name=client_name,
             client_id=client_id,
@@ -57,22 +57,17 @@ class GoogleWorkspaceOAuth(OAuth):
         )
 
     async def redirect_handler(self, authorization_url: str) -> None:
+        if self.show_url is None:
+            # Re-read token storage on the next request after an explicit sign-in.
+            self._initialized = False
+            await super().redirect_handler(authorization_url)
+            return
         # MCP discovery supplies all acceptable scopes, not just the one we need.
         url = urlsplit(authorization_url)
         params = parse_qs(url.query)
         params.update(scope=[self.requested_scope], access_type=["offline"])
         authorization_url = url._replace(query=urlencode(params, doseq=True)).geturl()
-        if self.show_url is not None:
-            logger.info("Sending Google sign-in link to the active session")
-            self.show_url(authorization_url)
-            return
-        self.auth_url_path.write_text(authorization_url)
-        logger.info(f"Google Workspace authorization URL written to {self.auth_url_path}")
-
-    async def callback_handler(self) -> tuple[str, str | None]:
-        callback = await super().callback_handler()
-        self.auth_url_path.unlink(missing_ok=True)
-        return callback
+        self.show_url(authorization_url)
 
 
 class GmailAuth(AuthTarget):
@@ -84,6 +79,10 @@ class GmailAuth(AuthTarget):
 
     def __init__(self, client: Client) -> None:
         self.client = client
+
+    async def on_connected(self, deps: HarnessDeps) -> str:
+        deps.toolsets.repl.invalidate_catalog()
+        return "Connected."
 
     async def connected(self) -> bool:
         storage = self.client.transport.auth.token_storage_adapter
@@ -161,15 +160,22 @@ class Gmail(ToolsetMCP):
 
     @cp
     def Auth(self) -> GmailAuth:
-        return GmailAuth(self.client)
+        return GmailAuth(self.create_client())
+
+    async def list_tools(self) -> list[Tool]:
+        if not await self.Auth.connected():
+            return []
+        return await super().list_tools()
 
     @cp
     def client(self) -> Client:
+        return self.create_client()
+
+    def create_client(self) -> Client:
         settings = self.settings.google_workspace
         client_id = settings.client_id
         client_secret = settings.client_secret
         auth = GoogleWorkspaceOAuth(
-            auth_url_path=self.gmail_dir / "auth_url.txt",
             client_name=self.settings.paths.name,
             client_id=client_id.get_secret_value() if client_id is not None else None,
             client_secret=(

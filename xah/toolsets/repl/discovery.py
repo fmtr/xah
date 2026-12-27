@@ -8,7 +8,7 @@ from functools import cached_property
 from types import UnionType
 from typing import Annotated, get_args, get_origin, get_type_hints
 
-from corio import dm, strings
+from corio import dm, jsn, strings
 from pydantic.fields import FieldInfo
 
 from xah.toolsets.base.tool import Tool
@@ -56,6 +56,19 @@ class ResultInfo(Annotation):
 
     """
 
+    def __init__(self, hint: object, output: type[dm.Base] | None):
+        self.output = output
+        super().__init__(self.narrow(hint))
+        if get_origin(self.hint) is UnionType:
+            self.args = [Annotation(self.narrow(arg.hint)) for arg in self.args]
+
+    def narrow(self, hint: object) -> object:
+        if self.output is None or not isinstance(hint, type):
+            return hint
+        if issubclass(hint, dm.Base) and issubclass(self.output, hint):
+            return self.output
+        return hint
+
     @property
     def details(self) -> str:
         roots = list(self.models)
@@ -63,7 +76,9 @@ class ResultInfo(Annotation):
         variants = []
         while pending:
             model = pending.pop(0)
-            pending.extend(model.__subclasses__())
+            # Configured outputs are exact; unconfigured bases can represent variants.
+            if model is not self.output:
+                pending.extend(model.__subclasses__())
             if any(_policy(model)):
                 variants.append(model)
 
@@ -189,12 +204,13 @@ class ToolInfo:
         self.name = tool.suffix
         self.cell = f'{namespace}.{self.name}'
         self.description = ' '.join((tool.description or '').split())
-        self.schema = tool.model_json_schema()['properties']
+        self.input_schema = tool.model_json_schema(by_alias=True, mode='validation')
+        self.schema = self.input_schema['properties']
         fields = {field.alias or name: field for name, field in tool.model_fields.items()}
         self.parameters = [Parameter(key, fields[key]) for key in self.schema]
         self.parameters.sort(key=lambda parameter: not parameter.required)
         hints = get_type_hints(tool.run, format=Format.FORWARDREF)
-        self.result = ResultInfo(hints['return'])
+        self.result = ResultInfo(hints['return'], getattr(tool, 'Output', None))
 
     @cached_property
     def signature(self) -> str:
@@ -214,5 +230,7 @@ class ToolInfo:
         for parameter in self.parameters:
             detail = parameter.details(self.schema[parameter.name])
             lines.append(f'  {detail}')
+        if '$defs' in self.input_schema:
+            lines.extend(['', 'Argument schemas (validation):', jsn.to_json(self.input_schema)])
         lines.extend(['', self.result.details])
         return '\n'.join(lines)

@@ -76,9 +76,10 @@ class AgentTool(Tool):
         agent.notify = None
         pending = asyncio.get_running_loop().create_future()
 
+        from xah.toolsets.subagent.inspect import Inspect
+
         def permission(request_id: int) -> None:
             from xah.toolsets.subagent.approve import Approve
-            from xah.toolsets.subagent.inspect import Inspect
 
             if not pending.done():
                 pending.set_result(None)
@@ -100,7 +101,12 @@ class AgentTool(Tool):
                 if completed.status == Status.CANCELLED:
                     self.feedback(self.registry.cancellation_notice(agent))
                     return
-                self.feedback(f'{self.registry.name} {agent.id} turn {completed.number}: {completed.status}. Use {self.registry.get_name(Result)}.')
+                prefix = f'{self.registry.name} {agent.id} turn {completed.number}: {completed.status}.'
+                if completed.status == Status.FAILED:
+                    inspect = self.registry.get_name(Inspect)
+                    self.feedback(f'{prefix} Use tool.{inspect} with view=history, tail=True for the error.')
+                    return
+                self.feedback(f'{prefix} Use tool.{self.registry.get_name(Result)} for turn {completed.number}.')
 
             agent.notify = notify
         return data

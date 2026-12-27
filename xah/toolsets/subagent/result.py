@@ -29,7 +29,8 @@ class ResultOutput(Output):
 class Result(Managed[Subagent], Input):
     """
 
-    Fetch a completed turn's result, defaulting to the latest completed turn.
+    Fetch the reply of a completed turn, defaulting to the latest completed turn.
+    Turn completion does not establish that the reply is valid or that the assignment is done.
 
     """
 

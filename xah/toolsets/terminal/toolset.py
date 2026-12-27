@@ -40,10 +40,12 @@ class Terminals(Toolset):
         return strings.trim(f"""
             Use `tool.{status}()` without a terminal ID to list current statuses.
             Pass `terminal_id=result.terminal.id` to refresh one process's status.
-            Read `result.terminal.transcript` for small logs. For large or background logs:
+            Run, status and send results expose metadata without printing the log.
+            `result.terminal.transcript` reads the saved log on access; print a small slice to see it.
+            For large logs, inspect `result.terminal.output_path` with `tool.{Files.get_name(Read)}`
+            and a bounded range (negative offset for the tail), or search with `tool.{Files.get_name(Search)}`.
 
-            - Inspect `result.path` with `tool.{Files.get_name(Read)}` using a negative offset for the tail, or search with `tool.{Files.get_name(Search)}`.
-            - Use `tool.{cls.get_name(Send)}` to interact with a running terminal.
+            - Use `tool.{cls.get_name(Send)}` to deliver input to a running terminal. A receipt confirms the write, not the process's response.
             - Wait for completion feedback or use `tool.{Utils.get_name(Sleep)}`. Don't repeatedly poll `tool.{status}`.
         """)
 

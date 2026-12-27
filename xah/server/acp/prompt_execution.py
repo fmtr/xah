@@ -3,6 +3,8 @@ from __future__ import annotations
 import asyncio
 from typing import TYPE_CHECKING, Any
 
+from xah.server.acp import metadata
+
 from acp import update_agent_thought_text
 from acp.schema import (
     AgentMessageChunk,
@@ -183,6 +185,7 @@ class PromptExecution(_PromptExecution):
                     cwd=session.cwd,
                     projection_map=projection_map,
                 )
+                start_update.field_meta = {**(start_update.field_meta or {}), metadata.TOOL_NAME: event.part.tool_name}
                 known_starts[event.part.tool_call_id] = start_update
                 await self._runtime._record_update(session, start_update)
                 continue

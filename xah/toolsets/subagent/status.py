@@ -23,6 +23,7 @@ class Status(AgentTool[Subagent], Input):
     """
 
     List active sessions and their most recent turn statuses.
+    Use Inspect view=activity to see what a session is doing.
 
     """
 

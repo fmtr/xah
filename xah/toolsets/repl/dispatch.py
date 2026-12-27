@@ -12,16 +12,19 @@ from pydantic_ai.messages import ToolCallPart, ToolReturnPart
 from pydantic_ai import RunContext
 
 from xah.options.base import Policies, Policy
+from xah.server.acp import metadata
 from xah.toolsets.base.output import Output
 from xah.toolsets.repl.approval import CellDeclined
 
 if TYPE_CHECKING:
+    from xah.toolsets.repl.catalog import Catalog
     from xah.toolsets.repl.execute import Execute
 
 
 @dataclass
 class Dispatcher:
     cell: Execute
+    catalog: Catalog
 
     async def approve(self, ctx: RunContext, args: dict, metadata: dict, policy: Policy) -> None:
         session = self.cell.toolset.session
@@ -46,7 +49,7 @@ class Dispatcher:
             await ctx.deps.update_config()
 
     async def remote(self, ctx: RunContext, args: dict) -> str:
-        tool = self.cell.toolset.catalog.remote[ctx.tool_name]
+        tool = self.catalog.remote[ctx.tool_name]
         owner = tool.toolset
         if owner not in ctx.deps.toolsets.permitted:
             raise PermissionError(ctx.tool_name)
@@ -55,6 +58,7 @@ class Dispatcher:
             await session.emit_update(ToolCallStart(
                 session_update='tool_call', tool_call_id=ctx.tool_call_id,
                 title=ctx.tool_name, kind='other', status='in_progress', raw_input=args,
+                field_meta={metadata.TOOL_NAME: ctx.tool_name},
             ))
         end = ToolCallProgress(session_update='tool_call_update', tool_call_id=ctx.tool_call_id, status='failed')
         try:
@@ -73,7 +77,7 @@ class Dispatcher:
 
     async def call(self, name: str, args: dict) -> Output | str:
         manager = self.cell.ctx.deps.toolsets
-        catalog = self.cell.toolset.catalog
+        catalog = self.catalog
         session = self.cell.toolset.session
         call_id = f'{self.cell.call_id}:{uuid4().hex}'
         ctx = replace(
@@ -103,6 +107,7 @@ class Dispatcher:
             title=projection.title or name, kind=owner.get_tool(name).KIND.value,
             status='in_progress', raw_input=args,
             content=projection.content, locations=projection.locations,
+            field_meta={metadata.TOOL_NAME: name},
         )
         end = ToolCallProgress(session_update='tool_call_update', tool_call_id=call_id, status='failed')
         await session.emit_update(start)
@@ -125,6 +130,15 @@ class Dispatcher:
                 status=result.status or 'completed', title=result.title,
                 content=result.content, locations=result.locations,
             )
+            from xah.toolsets.terminal.base import TerminalOutput
+
+            if isinstance(output, TerminalOutput):
+                terminal = output.terminal
+                end.field_meta = {
+                    metadata.TERMINAL_ID: terminal.id,
+                    metadata.TERMINAL_STATUS: terminal.status.value,
+                    metadata.EXIT_CODE: terminal.exit_code,
+                }
             return output
         finally:
             try:

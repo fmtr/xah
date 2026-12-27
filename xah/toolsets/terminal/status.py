@@ -28,7 +28,7 @@ class Input(InputBase):
 class Status(Input, TerminalManagementTool[Terminals]):
     """
 
-    Return the status and full transcript of a background terminal.
+    List terminal metadata or inspect one terminal. Logs are saved to disk, not displayed automatically.
 
     """
 
@@ -40,7 +40,7 @@ class Status(Input, TerminalManagementTool[Terminals]):
 
     EVENT = "finished"
 
-    async def run(self) -> TerminalOutput | TerminalStatuses:
+    async def run(self) -> StatusOutput | TerminalStatuses:
         if self.terminal_id is None:
             return TerminalStatuses(terminals=list(self.terminals))
 

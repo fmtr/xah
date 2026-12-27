@@ -15,6 +15,7 @@ from xah.toolsets.todo.toolset import Todo
 
 if TYPE_CHECKING:
     from xah.toolsets.base.projection.base import ProjectionContent
+    from xah.toolsets.base.toolset import Toolset
 
 
 class Input(InputBase):
@@ -42,6 +43,20 @@ class Write(Tool[Todo], Input):
     @ccp
     def Output(cls) -> type[TodoList]:
         return TodoList
+
+    @classmethod
+    def usage(cls, toolset: type[Toolset]) -> str:
+        write = f'tool.{toolset.get_name(cls)}'
+        return strings.trim(f"""
+            Use `content` and `status` as input keys. Read `todo_content` and
+            `todo_status` on the returned items. Each write replaces the full list.
+
+            Example (replaces the list with one item, then writes it back):
+                result = {write}(todos=[{{"content": "Check draft", "status": "in_progress"}}])
+                item = result.items[0]
+                entry = {{"id": item.id, "content": item.todo_content, "status": item.todo_status}}
+                {write}(todos=[entry])
+            """)
 
     async def run(self) -> TodoList:
         self.toolset.list.items = ilist(self.todos)

@@ -1,12 +1,15 @@
 from __future__ import annotations
 
+from contextlib import suppress
+from os import stat_result
+from stat import S_ISREG
+from tempfile import TemporaryDirectory
 from typing import TYPE_CHECKING, Annotated, Self
 
 from pydantic import Field, model_validator
 from pydantic_ai import ModelRetry
 
 from corio import Path
-from xah.class_collections import classes
 from xah.toolsets.base.exposure import Exposed
 from xah.toolsets.base.input import Input as InputBase
 from xah.toolsets.base.output import Output
@@ -43,6 +46,10 @@ class Input(InputBase):
         description="Destination path.",
     )
     is_copy: bool = Field(default=False, description="Copy the source instead of moving it.")
+    overwrite: bool = Field(
+        default=False,
+        description="Request approval to replace an existing regular file. Never replaces directories or symlinks.",
+    )
 
     @property
     def title(self) -> str:
@@ -60,11 +67,14 @@ class Input(InputBase):
 class Move(Tool[Files], Input):
     """
 
-    Move or copy a file or directory.
+    Move or copy to an exact destination path. Replacing an existing regular
+    file requires explicit overwrite and approval, even under Full policy.
 
     """
 
     KIND = Kinds.MOVE
+    _replacement: stat_result | None = None
+    _overwrite_approved: bool = False
 
     @model_validator(mode="after")
     def resolve_move_source(self) -> Self:
@@ -72,14 +82,72 @@ class Move(Tool[Files], Input):
             self.source = self.resolve(self.source, Permissions(Permissions.Write))
         return self
 
+    @property
+    def target_entry(self) -> stat_result | None:
+        with suppress(FileNotFoundError):
+            return self.target.lstat()
+        return None
+
+    @property
+    def source_is_regular(self) -> bool:
+        return self.source.is_file() and not self.source.is_symlink()
+
+    async def validate(self) -> None:
+        await super().validate()
+        # A resumed call must use the instance that inspected the destination.
+        if self.overwrite and self.ctx.tool_call_approved:
+            raise ModelRetry("No pending overwrite request for this destination. Retry the call.")
+        entry = self.target_entry
+        if entry is None:
+            return
+        if not self.overwrite:
+            raise ModelRetry(f"Destination '{self.target}' already exists. Use a new path or request overwrite.")
+        if not (S_ISREG(entry.st_mode) and self.source_is_regular):
+            raise ModelRetry("Overwrite requires a regular source and destination file, not directories or links.")
+        if self.source.samefile(self.target):
+            raise ModelRetry("Source and destination are the same file.")
+
+        self._replacement = entry
+        self.validation.approval = True
+        self.validation.messages.approval.append(f"This will replace the existing file '{self.target}'.")
+
+    def replacement_is_current(self, entry: stat_result | None) -> bool:
+        expected = self._replacement
+        return (
+            entry is not None
+            and expected is not None
+            and (entry.st_dev, entry.st_ino, entry.st_ctime_ns)
+            == (expected.st_dev, expected.st_ino, expected.st_ctime_ns)
+        )
+
+    async def after_approval(self) -> None:
+        # The retained instance still holds the pre-approval RunContext.
+        self._overwrite_approved = self._replacement is not None
+
     async def run(self) -> MoveOutput:
-        if self.is_copy:
-            operation = self.source.copy
-        else:
-            operation = self.source.move
+        entry = self.target_entry
+        if entry is not None and not self._overwrite_approved:
+            raise ModelRetry(f"Destination '{self.target}' already exists and has no overwrite approval.")
+        if self._replacement is not None and not (self.replacement_is_current(entry) and self.source_is_regular):
+            raise ModelRetry("Source or destination changed while awaiting approval. Retry the call.")
 
         try:
-            operation(self.target)
+            if entry is None:
+                operation = self.source.copy if self.is_copy else self.source.move
+                operation(self.target)
+            elif self.is_copy:
+                # Replace the entry rather than writing through any hard links to it.
+                with TemporaryDirectory(dir=self.target.parent) as directory:
+                    staged = self.source.copy(Path(directory) / self.target.name, follow_symlinks=False)
+                    if (
+                        not staged.is_file()
+                        or staged.is_symlink()
+                        or not self.replacement_is_current(self.target_entry)
+                    ):
+                        raise ModelRetry("Source or destination changed during overwrite. Retry the call.")
+                    staged.replace(self.target)
+            else:
+                self.source.replace(self.target)
         except OSError as error:
             raise ModelRetry(str(error)) from error
 

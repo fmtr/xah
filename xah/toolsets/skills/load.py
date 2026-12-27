@@ -1,9 +1,9 @@
 from corio import strings
-from corio.function import cp
 from pydantic import Field
 
 from xah.toolsets.base.input import Input as InputBase
 from xah.toolsets.base.output import OutputString
+from xah.toolsets.base.projection.base import ProjectionContent
 from xah.toolsets.base.tool import Kinds, Tool
 from xah.toolsets.skills.toolset import Skills
 
@@ -11,16 +11,33 @@ from xah.toolsets.skills.toolset import Skills
 class Input(InputBase):
     skill_ids: list[str] = Field(min_length=1, description='Relevant skill IDs to load in one call.')
 
-    @cp
+    @property
     def title(self) -> str:
-        names = strings.join_natural(self.skill_ids, mask='`{}`')
-        return f'Loading skills {names}'
+        return 'Load skills'
+
+    @property
+    def content(self) -> list[ProjectionContent]:
+        names = strings.join_natural(map(self.inline_code, self.skill_ids))
+        return [self.content_block(f'Requested: {names}')]
+
+
+class LoadOutput(OutputString):
+    loaded: list[str] = Field(exclude=True)
+    already_loaded: list[str] = Field(exclude=True)
+
+    @property
+    def content(self) -> list[ProjectionContent]:
+        sections = [*self.request.input.content]
+        for label, ids in [('Loaded', self.loaded), ('Already loaded', self.already_loaded)]:
+            names = strings.join_natural(map(self.inline_code, ids), if_empty='None')
+            sections.append(self.content_block(f'{label}: {names}'))
+        return sections
 
 
 class Load(Tool[Skills], Input):
     """
 
-    Return the full text of the requested skills as one string. Save it for reuse.
+    Return the full text of newly loaded skills and report any already loaded. Save the text for reuse.
 
     """
 
@@ -30,17 +47,17 @@ class Load(Tool[Skills], Input):
         await super().validate()
         requested = set(self.skill_ids)
         unknown = requested - self.toolset.ids
-        loaded = requested & self.toolset.loaded_ids
-        errors = self.validation.messages.errors
         if unknown:
             names = strings.join_natural(sorted(unknown), mask=strings.MASK_QUOTE)
-            errors.append(f'Unknown IDs: {names}. Check tool.skills.list().')
-        if loaded:
-            names = strings.join_natural(sorted(loaded), mask=strings.MASK_QUOTE)
-            errors.append(f'Already loaded: {names}. Request only new IDs.')
+            self.validation.messages.errors.append(f'Unknown IDs: {names}. Check tool.skills.list().')
 
     async def run(self) -> OutputString:
-        ids = list(dict.fromkeys(self.skill_ids))
-        body = self.toolset.render(ids, full=True)
-        self.toolset.loaded_ids.update(ids)
-        return OutputString(output=body)
+        ids = dict.fromkeys(self.skill_ids)
+        already_loaded = [key for key in ids if key in self.toolset.loaded_ids]
+        loaded = [key for key in ids if key not in self.toolset.loaded_ids]
+        body = self.toolset.render(loaded, full=True)
+        if already_loaded:
+            names = strings.join_natural(already_loaded, mask=strings.MASK_QUOTE)
+            body = strings.trim(f'Already loaded: {names}.', body)
+        self.toolset.loaded_ids.update(loaded)
+        return LoadOutput(output=body, loaded=loaded, already_loaded=already_loaded)

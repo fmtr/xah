@@ -71,7 +71,8 @@ class Kernel:
         self._session = None
         await self._stack.aclose()
 
-    async def execute(self, code: str, dispatch: Dispatch) -> str:
+    async def execute(self, code: str, dispatch: Dispatch, *, catalog: Catalog | None = None) -> str:
+        catalog = self.catalog if catalog is None else catalog
         output = ''
 
         def capture(stream: str, text: str) -> None:
@@ -87,12 +88,12 @@ class Kernel:
                     pool = await self._stack.enter_async_context(AsyncMonty(max_processes=1))
                     self._session = await self._stack.enter_async_context(pool.checkout(limits=LIMITS))
                     self._loaded = None
-                if self.catalog is not self._loaded:
-                    await self._session.feed_run(strings.join([self.catalog.bootstrap, _DISPLAY], sep='\n'))
-                    self._loaded = self.catalog
+                if catalog is not self._loaded:
+                    await self._session.feed_run(strings.join([catalog.bootstrap, _DISPLAY], sep='\n'))
+                    self._loaded = catalog
 
                 calls = 0
-                lookup = dict.fromkeys(self.catalog.names, dispatch)
+                lookup = dict.fromkeys(catalog.names, dispatch)
                 step = await self._session.feed_start(
                     _with_display(code), print_callback=capture, external_lookup=lookup,
                 )
@@ -108,7 +109,7 @@ class Kernel:
                     try:
                         if calls > MAX_CALLS:
                             raise RuntimeError('Tool call limit exceeded')
-                        value = await dispatch(self.catalog.names[name], step.kwargs)
+                        value = await dispatch(catalog.names[name], step.kwargs)
                         result = value if isinstance(value, str) else wrap(value)
                     except CellDeclined as error:
                         await self.aclose()

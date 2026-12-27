@@ -1,7 +1,7 @@
 from __future__ import annotations
 
+import ast
 from collections.abc import Sequence
-
 from keyword import iskeyword
 
 from corio import Path, jsn, strings
@@ -80,12 +80,27 @@ class Catalog:
         self.names[alias] = name
         return alias
 
-    def add_remote(self, owner: ToolsetMCP, tools: dict[str, ToolsetTool]) -> None:
-        if not tools:
-            return
-        namespace = strings.camel_to_snake(owner.name)
+    @staticmethod
+    def requested_namespaces(code: str) -> set[str]:
+        try:
+            tree = ast.parse(code)
+        except (SyntaxError, RecursionError):
+            return set()  # The kernel reports invalid cell code.
+        return {
+            node.attr for node in ast.walk(tree)
+            if isinstance(node, ast.Attribute) and isinstance(node.value, ast.Name) and node.value.id == "tool"
+        }
+
+    def add_remote(self, owner: ToolsetMCP, tools: dict[str, ToolsetTool] | None) -> None:
+        namespace = owner.prefix.removesuffix(".")
         index = len(self.namespaces)
         self.namespaces.append(namespace)
+        if not tools:
+            description = f"{owner.name}: no tools discovered. Check server availability and sign-in."
+            if tools is None:
+                description = f"{owner.name}: use tool.{namespace}.info() to discover its tools."
+            self.source.append(f"tool.{namespace} = _Group({description!r})")
+            return
         group = [f'class _Group{index}(_Group):']
         docs = [owner.name]
         for name, tool in tools.items():

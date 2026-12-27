@@ -12,6 +12,7 @@ from pydantic_ai import ModelRetry
 
 from xah.options.path import PathCwd
 from xah.server.acp.client import InteractiveClient, Options
+from xah.harness.controller.activity import Activity
 from xah.harness.controller.status import Status
 from xah.toolsets.fs.permissions import Permissions
 
@@ -42,7 +43,8 @@ class Controller[T](InteractiveClient):
         super().__init__()
         self.id: str
         self.turns: list[Turn[T]] = []
-        self.events: list[dict[str, JsonValue | int]] = []
+        self.events: list[dict[str, JsonValue]] = []
+        self.activity = Activity()
         self.worker: asyncio.Task | None = None
         self.notify: Callable[[Turn[T]], None] | None = None
         self.process_result: Callable[[T], Awaitable[T]] | None = None
@@ -58,7 +60,10 @@ class Controller[T](InteractiveClient):
         Keep a session event against the turn that produced it.
 
         """
-        self.events.append(dict(turn=len(self.turns), kind=kind, data=data))
+        event = dict(turn=len(self.turns), kind=kind, data=data)
+        index = len(self.events)
+        self.events.append(event)
+        self.activity.record(event, index)
 
     @property
     def status(self) -> Status:

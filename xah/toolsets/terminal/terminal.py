@@ -101,7 +101,8 @@ class Terminal(dm.Base):
     def transcript(self) -> Exposed[str]:
         """
 
-        Full terminal log up to 8 Mi characters. Use ranged file reads for larger logs.
+        Read the current saved log on access, up to 8 Mi characters. Display only
+        the slice you need. Use ranged file reads for larger logs.
 
         """
         text = self.read_output(self.TRANSCRIPT_CHARS + 1)
