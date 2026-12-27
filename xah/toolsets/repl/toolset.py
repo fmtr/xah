@@ -42,6 +42,9 @@ class Repl(Toolset):
 
     _configured: tuple[type, ...] | None = None
 
+    def invalidate_catalog(self) -> None:
+        self._configured = None
+
     async def prepare(self, ctx) -> None:
         from xah.toolsets.repl.catalog import Catalog
 
