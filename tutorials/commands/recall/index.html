@@ -1920,7 +1920,7 @@
   <span class="md-ellipsis">
     
   
-    Toolset policy and activation
+    Toolset policy
   
 
     
@@ -2447,14 +2447,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../activation/" class="md-nav__link">
+      <a href="../scope/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    Open a toolset from a slash command
+    Change a toolset option from a slash command
   
 
     
@@ -2627,15 +2627,24 @@
 `xah`: Saved a fact for Ari Lee.
 
 You: Use the notebook to tell me what Ari Lee collects.
-Notebook lookup: collects postcards
+Cell: tool.notebook_tools.recall(person='Ari Lee') -&gt; RecallOutput(person='Ari Lee', fact='collects postcards')
 Assistant: Ari Lee collects postcards.
 </code></pre></div>
-<p>The model may word its reply differently. Ask about an unrecorded name and the tool returns <code>No fact recorded.</code> A model-backed turn needs a configured model; the slash command itself doesn't use one.</p>
+<p>The model may word its reply differently. Ask about an unrecorded name and the cell prints a result with <code>fact=None</code>. A model-backed turn needs a configured model; the slash command itself doesn't use one.</p>
 <div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">cached_classproperty</span><span class="w"> </span><span class="kn">import</span> <span class="n">cached_classproperty</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pydantic</span><span class="w"> </span><span class="kn">import</span> <span class="n">Field</span>
 
-<span class="kn">from</span><span class="w"> </span><span class="nn">xah</span><span class="w"> </span><span class="kn">import</span> <span class="n">Tool</span><span class="p">,</span> <span class="n">Toolset</span><span class="p">,</span> <span class="n">classes</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">xah</span><span class="w"> </span><span class="kn">import</span> <span class="n">Exposed</span><span class="p">,</span> <span class="n">Tool</span><span class="p">,</span> <span class="n">Toolset</span><span class="p">,</span> <span class="n">classes</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">xah.toolsets.base.output</span><span class="w"> </span><span class="kn">import</span> <span class="n">Output</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">xah.toolsets.base.tool</span><span class="w"> </span><span class="kn">import</span> <span class="n">ToolState</span>
+
+
+<span class="k">class</span><span class="w"> </span><span class="nc">RecallOutput</span><span class="p">(</span><span class="n">Output</span><span class="p">):</span>
+    <span class="n">person</span><span class="p">:</span> <span class="n">Exposed</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span>
+    <span class="n">fact</span><span class="p">:</span> <span class="n">Exposed</span><span class="p">[</span><span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span><span class="p">]</span> <span class="o">=</span> <span class="n">Field</span><span class="p">(</span>
+        <span class="n">default</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+        <span class="n">description</span><span class="o">=</span><span class="s2">"The recorded fact, when one exists."</span><span class="p">,</span>
+    <span class="p">)</span>  <span class="c1"># (1)!</span>
 
 
 <span class="k">class</span><span class="w"> </span><span class="nc">Recall</span><span class="p">(</span><span class="n">Tool</span><span class="p">):</span>
@@ -2646,12 +2655,13 @@ Assistant: Ari Lee collects postcards.
     <span class="nd">@cached_classproperty</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">State</span><span class="p">(</span><span class="bp">cls</span><span class="p">):</span>
         <span class="k">class</span><span class="w"> </span><span class="nc">State</span><span class="p">(</span><span class="n">ToolState</span><span class="p">):</span>
-            <span class="n">facts</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="n">Field</span><span class="p">(</span><span class="n">default_factory</span><span class="o">=</span><span class="nb">dict</span><span class="p">)</span>  <span class="c1"># (1)!</span>
+            <span class="n">facts</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="n">Field</span><span class="p">(</span><span class="n">default_factory</span><span class="o">=</span><span class="nb">dict</span><span class="p">)</span>  <span class="c1"># (2)!</span>
 
         <span class="k">return</span> <span class="n">State</span>
 
-    <span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">run</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
-        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">state</span><span class="o">.</span><span class="n">facts</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">person</span><span class="p">,</span> <span class="s1">'No fact recorded.'</span><span class="p">)</span>  <span class="c1"># (2)!</span>
+    <span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">run</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">RecallOutput</span><span class="p">:</span>
+        <span class="n">fact</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">state</span><span class="o">.</span><span class="n">facts</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">person</span><span class="p">)</span>  <span class="c1"># (3)!</span>
+        <span class="k">return</span> <span class="n">RecallOutput</span><span class="p">(</span><span class="n">person</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">person</span><span class="p">,</span> <span class="n">fact</span><span class="o">=</span><span class="n">fact</span><span class="p">)</span>
 
 
 <span class="k">class</span><span class="w"> </span><span class="nc">NotebookTools</span><span class="p">(</span><span class="n">Toolset</span><span class="p">):</span>
@@ -2660,6 +2670,7 @@ Assistant: Ari Lee collects postcards.
         <span class="k">return</span> <span class="p">[</span><span class="n">Recall</span><span class="p">]</span>
 </code></pre></div>
 <ol>
+<li><code>RecallOutput.fact</code> is an <code>Exposed</code> field; when no fact exists, the model sees <code>fact=None</code>.</li>
 <li><code>Recall.State</code> gives each session's lookup tool its own notebook. No change to <code>xah</code>'s dependencies is needed.</li>
 <li>Each call to <code>Recall.run()</code> reads <code>self.state</code>, so successive calls see the same notebook.
 The command gets <code>NotebookTools</code> from the session and writes directly to the lookup tool's state. <code>state_for(Recall, Recall)</code> selects the lookup tool's own state (not a validator's state). Open a fresh session and ask about the same name: the notebook starts empty.</li>

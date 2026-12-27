@@ -1991,7 +1991,7 @@
   <span class="md-ellipsis">
     
   
-    Toolset policy and activation
+    Toolset policy
   
 
     
@@ -2506,14 +2506,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../../commands/activation/" class="md-nav__link">
+      <a href="../../commands/scope/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    Open a toolset from a slash command
+    Change a toolset option from a slash command
   
 
     
@@ -2825,7 +2825,7 @@
 </tbody>
 </table>
 <p>The exercise selects the message lists explicitly. For a policy-dependent check, <code>self.messages</code> is a shortcut: it targets errors under automatic policy and warnings otherwise.</p>
-<p>Run <code>python -m xah.examples.m02.e06_validators</code> and connect an <a href="../../../acp/">ACP client</a>. Compare a lookup for Maya with a call using a single space as the name. The first can return <code>Maya is 34 years old.</code>; the second reports <code>Supply a name for the lookup.</code> Inspect the tool event: the model may try again after receiving the error.</p>
+<p>Run <code>python -m xah.examples.m02.e06_validators</code> and connect an <a href="../../../acp/">ACP client</a>. Compare a lookup for Maya with a call using a single space as the name. The first can print <code>AgeOutput(user='Maya', age=34)</code>; the second reports <code>Supply a name for the lookup.</code> Inspect the tool event: the model may try again after receiving the error.</p>
 
 
 

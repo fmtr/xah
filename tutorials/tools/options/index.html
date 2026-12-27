@@ -1922,7 +1922,7 @@
   <span class="md-ellipsis">
     
   
-    Toolset policy and activation
+    Toolset policy
   
 
     
@@ -2495,14 +2495,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../../commands/activation/" class="md-nav__link">
+      <a href="../../commands/scope/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    Open a toolset from a slash command
+    Change a toolset option from a slash command
   
 
     
@@ -2695,9 +2695,12 @@
 <p>Add a choice to the notebook toolset: show the fact for one person, or show the whole notebook. Switching between the two doesn’t add or remove any facts.</p>
 <div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">functools</span><span class="w"> </span><span class="kn">import</span> <span class="n">cached_property</span>
 
-<span class="kn">from</span><span class="w"> </span><span class="nn">xah</span><span class="w"> </span><span class="kn">import</span> <span class="n">classes</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pydantic</span><span class="w"> </span><span class="kn">import</span> <span class="n">Field</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">xah</span><span class="w"> </span><span class="kn">import</span> <span class="n">Exposed</span><span class="p">,</span> <span class="n">classes</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">xah.examples.m02.e07_state</span><span class="w"> </span><span class="kn">import</span> <span class="n">NotebookTools</span><span class="p">,</span> <span class="n">Recall</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pydantic_settings</span><span class="w"> </span><span class="kn">import</span> <span class="n">CliSubCommand</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">xah.toolsets.base.output</span><span class="w"> </span><span class="kn">import</span> <span class="n">Output</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">xah.examples.m04.e01_facts</span><span class="w"> </span><span class="kn">import</span> <span class="n">Facts</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">xah.examples.m04.e02_people</span><span class="w"> </span><span class="kn">import</span> <span class="n">Add</span><span class="p">,</span> <span class="n">People</span>
@@ -2709,15 +2712,20 @@
     <span class="k">pass</span>
 
 
-<span class="k">class</span><span class="w"> </span><span class="nc">ScopedRecall</span><span class="p">(</span><span class="n">Recall</span><span class="p">):</span>
-    <span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">run</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
-        <span class="n">scope</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">toolset</span><span class="o">.</span><span class="n">options</span><span class="o">.</span><span class="n">cls</span><span class="p">[</span><span class="n">Scope</span><span class="p">]</span>  <span class="c1"># (1)!</span>
-        <span class="k">if</span> <span class="n">scope</span><span class="o">.</span><span class="n">value</span> <span class="o">==</span> <span class="s1">'one'</span><span class="p">:</span>
-            <span class="k">return</span> <span class="k">await</span> <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="n">run</span><span class="p">()</span>  <span class="c1"># (2)!</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">ScopedRecallOutput</span><span class="p">(</span><span class="n">Output</span><span class="p">):</span>
+    <span class="n">scope</span><span class="p">:</span> <span class="n">Exposed</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="n">Field</span><span class="p">(</span><span class="n">description</span><span class="o">=</span><span class="s2">"The scope option in effect for the lookup."</span><span class="p">)</span>
+    <span class="n">facts</span><span class="p">:</span> <span class="n">Exposed</span><span class="p">[</span><span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">]]</span> <span class="o">=</span> <span class="n">Field</span><span class="p">(</span><span class="n">description</span><span class="o">=</span><span class="s2">"Recorded facts included in the result."</span><span class="p">)</span>  <span class="c1"># (1)!</span>
 
-        <span class="n">facts</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">state</span><span class="o">.</span><span class="n">facts</span>
-        <span class="n">lines</span> <span class="o">=</span> <span class="p">[</span><span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="n">person</span><span class="si">}</span><span class="s1">: </span><span class="si">{</span><span class="n">fact</span><span class="si">}</span><span class="s1">'</span> <span class="k">for</span> <span class="n">person</span><span class="p">,</span> <span class="n">fact</span> <span class="ow">in</span> <span class="n">facts</span><span class="o">.</span><span class="n">items</span><span class="p">()]</span>
-        <span class="k">return</span> <span class="s1">'</span><span class="se">\n</span><span class="s1">'</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">lines</span><span class="p">)</span>  <span class="c1"># (3)!</span>
+
+<span class="k">class</span><span class="w"> </span><span class="nc">ScopedRecall</span><span class="p">(</span><span class="n">Recall</span><span class="p">):</span>
+    <span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">run</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">ScopedRecallOutput</span><span class="p">:</span>
+        <span class="n">scope</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">toolset</span><span class="o">.</span><span class="n">options</span><span class="o">.</span><span class="n">cls</span><span class="p">[</span><span class="n">Scope</span><span class="p">]</span>  <span class="c1"># (2)!</span>
+        <span class="k">if</span> <span class="n">scope</span><span class="o">.</span><span class="n">value</span> <span class="o">==</span> <span class="s1">'one'</span><span class="p">:</span>
+            <span class="n">fact</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">state</span><span class="o">.</span><span class="n">facts</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">person</span><span class="p">)</span>
+            <span class="n">facts</span> <span class="o">=</span> <span class="p">{</span><span class="bp">self</span><span class="o">.</span><span class="n">person</span><span class="p">:</span> <span class="n">fact</span><span class="p">}</span> <span class="k">if</span> <span class="n">fact</span> <span class="k">else</span> <span class="p">{}</span>  <span class="c1"># (3)!</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">facts</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">state</span><span class="o">.</span><span class="n">facts</span><span class="p">)</span>  <span class="c1"># (4)!</span>
+        <span class="k">return</span> <span class="n">ScopedRecallOutput</span><span class="p">(</span><span class="n">scope</span><span class="o">=</span><span class="n">scope</span><span class="o">.</span><span class="n">value</span><span class="p">,</span> <span class="n">facts</span><span class="o">=</span><span class="n">facts</span><span class="p">)</span>
 
 
 <span class="k">class</span><span class="w"> </span><span class="nc">ScopedNotes</span><span class="p">(</span><span class="n">NotebookTools</span><span class="p">):</span>
@@ -2727,13 +2735,13 @@
 
     <span class="nd">@cached_property</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">options</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
-        <span class="n">scope</span> <span class="o">=</span> <span class="n">Scope</span><span class="o">.</span><span class="n">from_values</span><span class="p">(</span>  <span class="c1"># (4)!</span>
+        <span class="n">scope</span> <span class="o">=</span> <span class="n">Scope</span><span class="o">.</span><span class="n">from_values</span><span class="p">(</span>  <span class="c1"># (5)!</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">name</span><span class="p">,</span>
             <span class="n">values</span><span class="o">=</span><span class="p">[</span><span class="s1">'one'</span><span class="p">,</span> <span class="s1">'everyone'</span><span class="p">],</span>
             <span class="n">value</span><span class="o">=</span><span class="s1">'one'</span><span class="p">,</span>
             <span class="n">description</span><span class="o">=</span><span class="s1">'Whose facts to show'</span><span class="p">,</span>
         <span class="p">)</span>
-        <span class="n">options</span> <span class="o">=</span> <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="n">options</span>  <span class="c1"># (5)!</span>
+        <span class="n">options</span> <span class="o">=</span> <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="n">options</span>  <span class="c1"># (6)!</span>
         <span class="n">options</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">scope</span><span class="p">)</span>
         <span class="k">return</span> <span class="n">options</span>
 
@@ -2765,9 +2773,10 @@
     <span class="n">ScopeWorkshop</span><span class="o">.</span><span class="n">launch</span><span class="p">()</span>
 </code></pre></div>
 <ol>
+<li><code>ScopedRecallOutput</code> is the structured result; only its <code>Exposed</code> fields are visible to the model.</li>
 <li>Find the <code>Scope</code> option on this session’s toolset. Its <code>value</code> is the user’s current selection.</li>
-<li>For <code>one</code>, reuse the original lookup: it returns the fact for the requested person.</li>
-<li>For <code>everyone</code>, turn the saved facts into one line per person. This reads the notebook without changing it.</li>
+<li>For <code>one</code>, reuse the original lookup: the result includes only the requested person’s fact, or nothing if there is none.</li>
+<li>For <code>everyone</code>, copy every saved fact into the result. This reads the notebook without changing it.</li>
 <li>Create a selector with two choices and start it at <code>one</code>. The toolset name gives the option its ACP identifier, <code>ScopedNotes/Scope</code>.</li>
 <li>Keep the inherited options, including the access policy, and add the new selector.</li>
 </ol>
@@ -2777,17 +2786,17 @@
 <thead>
 <tr>
 <th>Scope</th>
-<th>Lookup result</th>
+<th>What the cell prints</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td><code>one</code></td>
-<td><code>No fact recorded.</code></td>
+<td><code>ScopedRecallOutput(scope='one', facts={})</code></td>
 </tr>
 <tr>
 <td><code>everyone</code></td>
-<td><code>Second: violet token</code></td>
+<td><code>ScopedRecallOutput(scope='everyone', facts={'Second': 'violet token'})</code></td>
 </tr>
 </tbody>
 </table>

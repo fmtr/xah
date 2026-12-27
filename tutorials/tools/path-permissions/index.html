@@ -1922,7 +1922,7 @@
   <span class="md-ellipsis">
     
   
-    Toolset policy and activation
+    Toolset policy
   
 
     
@@ -2495,14 +2495,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../../commands/activation/" class="md-nav__link">
+      <a href="../../commands/scope/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    Open a toolset from a slash command
+    Change a toolset option from a slash command
   
 
     
@@ -2693,23 +2693,28 @@
 <div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Annotated</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">corio</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">xah</span><span class="w"> </span><span class="kn">import</span> <span class="n">Tool</span><span class="p">,</span> <span class="n">classes</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">xah</span><span class="w"> </span><span class="kn">import</span> <span class="n">Exposed</span><span class="p">,</span> <span class="n">Tool</span><span class="p">,</span> <span class="n">classes</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">xah.examples.m02.e02_toolset</span><span class="w"> </span><span class="kn">import</span> <span class="n">UserFactsToolset</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">xah.examples.m02.e03_harness</span><span class="w"> </span><span class="kn">import</span> <span class="n">DemoHarness</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">xah.toolsets.base.output</span><span class="w"> </span><span class="kn">import</span> <span class="n">Output</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">xah.toolsets.fs.permissions</span><span class="w"> </span><span class="kn">import</span> <span class="n">Permissions</span>
+
+
+<span class="k">class</span><span class="w"> </span><span class="nc">CopyOutput</span><span class="p">(</span><span class="n">Output</span><span class="p">):</span>
+    <span class="n">target</span><span class="p">:</span> <span class="n">Exposed</span><span class="p">[</span><span class="n">Path</span><span class="p">]</span>  <span class="c1"># (1)!</span>
 
 
 <span class="k">class</span><span class="w"> </span><span class="nc">CopyNote</span><span class="p">(</span><span class="n">Tool</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""Copy one text note to a new file."""</span>
 
-    <span class="n">source</span><span class="p">:</span> <span class="n">Annotated</span><span class="p">[</span><span class="n">Path</span><span class="p">,</span> <span class="n">Permissions</span><span class="p">(</span><span class="n">Permissions</span><span class="o">.</span><span class="n">Read</span><span class="p">)]</span>  <span class="c1"># (1)!</span>
-    <span class="n">target</span><span class="p">:</span> <span class="n">Annotated</span><span class="p">[</span><span class="n">Path</span><span class="p">,</span> <span class="n">Permissions</span><span class="p">(</span><span class="n">Permissions</span><span class="o">.</span><span class="n">Write</span><span class="p">)]</span>  <span class="c1"># (2)!</span>
+    <span class="n">source</span><span class="p">:</span> <span class="n">Annotated</span><span class="p">[</span><span class="n">Path</span><span class="p">,</span> <span class="n">Permissions</span><span class="p">(</span><span class="n">Permissions</span><span class="o">.</span><span class="n">Read</span><span class="p">)]</span>  <span class="c1"># (2)!</span>
+    <span class="n">target</span><span class="p">:</span> <span class="n">Annotated</span><span class="p">[</span><span class="n">Path</span><span class="p">,</span> <span class="n">Permissions</span><span class="p">(</span><span class="n">Permissions</span><span class="o">.</span><span class="n">Write</span><span class="p">)]</span>  <span class="c1"># (3)!</span>
 
-    <span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">run</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+    <span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">run</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">CopyOutput</span><span class="p">:</span>
         <span class="n">text</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">source</span><span class="o">.</span><span class="n">read_text</span><span class="p">()</span>
-        <span class="k">with</span> <span class="bp">self</span><span class="o">.</span><span class="n">target</span><span class="o">.</span><span class="n">open</span><span class="p">(</span><span class="s1">'x'</span><span class="p">)</span> <span class="k">as</span> <span class="n">note</span><span class="p">:</span>  <span class="c1"># (3)!</span>
+        <span class="k">with</span> <span class="bp">self</span><span class="o">.</span><span class="n">target</span><span class="o">.</span><span class="n">open</span><span class="p">(</span><span class="s1">'x'</span><span class="p">)</span> <span class="k">as</span> <span class="n">note</span><span class="p">:</span>  <span class="c1"># (4)!</span>
             <span class="n">note</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="n">text</span><span class="p">)</span>
-        <span class="k">return</span> <span class="sa">f</span><span class="s1">'Created </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">target</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s1">.'</span>
+        <span class="k">return</span> <span class="n">CopyOutput</span><span class="p">(</span><span class="n">target</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">target</span><span class="p">)</span>
 
 
 <span class="k">class</span><span class="w"> </span><span class="nc">NoteTools</span><span class="p">(</span><span class="n">UserFactsToolset</span><span class="p">):</span>
@@ -2730,13 +2735,14 @@
     <span class="n">NoteWorkshop</span><span class="o">.</span><span class="n">launch</span><span class="p">()</span>
 </code></pre></div>
 <ol>
+<li><code>CopyOutput.target</code> is an <code>Exposed</code> field, so the model sees the copied path in the structured result.</li>
 <li><code>Permissions.Read</code> selects <code>PathRead</code>. <code>xah</code> resolves the source relative to the session working directory and checks that it exists inside the selected read directory.</li>
 <li><code>Permissions.Write</code> selects <code>PathWrite</code>. The resolved target must be inside the write directory, but the file need not exist yet. These checks happen before <code>run()</code>. They check the annotated arguments, not arbitrary filesystem access elsewhere in Python.</li>
 <li>The tool opens the target for exclusive creation. Refusing to overwrite an existing file is this tool’s choice, not a guarantee made by <code>PathWrite</code>.</li>
 </ol>
 <h2 id="try-it">Try it</h2>
 <p>In a scratch workspace, create <code>drafts/</code> and <code>outbox/</code>, and put a short text file at <code>drafts/note.txt</code>. Run <code>python -m xah.examples.m02.e09_paths</code>, <a href="../../../acp/">connect your ACP client</a> with that workspace, and select <code>drafts</code> for <code>PathRead</code> and <code>outbox</code> for <code>PathWrite</code>. Both default to the working directory (<code>.</code>), so narrow both for this exercise.</p>
-<p>Ask the model to copy <code>drafts/note.txt</code> to <code>outbox/copy.txt</code>. The tool returns <code>Created copy.txt.</code> and the new file contains the original text. Now ask it to copy the same source to <code>drafts/copy.txt</code>: the input is rejected because the target is outside <code>PathWrite</code>. Being allowed to read a directory does not let this tool write there. Inspect the tool event; the model may offer a different destination after the rejection.</p>
+<p>Ask the model to copy <code>drafts/note.txt</code> to <code>outbox/copy.txt</code>. The cell prints <code>CopyOutput(target='outbox/copy.txt')</code> and the new file contains the original text. Now ask it to copy the same source to <code>drafts/copy.txt</code>: the input is rejected because the target is outside <code>PathWrite</code>. Being allowed to read a directory does not let this tool write there. Inspect the tool event; the model may offer a different destination after the rejection.</p>
 
 
 

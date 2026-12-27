@@ -1980,7 +1980,7 @@
   <span class="md-ellipsis">
     
   
-    Toolset policy and activation
+    Toolset policy
   
 
     
@@ -2495,14 +2495,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../../commands/activation/" class="md-nav__link">
+      <a href="../../commands/scope/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    Open a toolset from a slash command
+    Change a toolset option from a slash command
   
 
     
@@ -2704,18 +2704,18 @@
         <span class="k">return</span> <span class="p">[</span><span class="n">AgeTool</span><span class="p">]</span>
 </code></pre></div>
 <ol>
-<li>The toolset exposes each tool class listed here to the agent.</li>
+<li>The toolset exposes each tool class listed here; the agent calls it as <code>tool.user_facts_toolset.age_tool(...)</code> in its cell.</li>
 </ol>
 <p>This toolset is connected to an agent in <a href="../harness/">Make a toolset available to a harness</a>. The sample output below shows what a run of that harness looks like when it uses the grouped tool.</p>
 <h2 id="example-output">Example output</h2>
 <div class="language-yaml highlight"><pre><span></span><code><span class="nt">agent</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">DemoHarness</span>
 <span class="nt">event</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">setup</span>
-<span class="c1"># (1)! Setup shows the tool that the harness made available.</span>
-<span class="c1"># (2)! This instruction tells the model when to use the tool.</span>
+<span class="c1"># (1)! Setup shows the single tool the harness registers.</span>
+<span class="c1"># (2)! This instruction tells the model when to use the tools.</span>
 <span class="nt">instructions</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Use the tools to tell the user facts about themself.</span>
 <span class="nt">tools</span><span class="p">:</span>
-<span class="c1"># (3)! The toolset contributes this tool to the model's available tools.</span>
-<span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">UserFactsToolset-AgeTool</span>
+<span class="c1"># (3)! The toolset's tools are callable from the model's cells.</span>
+<span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">execute</span>
 <span class="nt">agent</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">DemoHarness</span>
 <span class="nt">event</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">model-request</span>
 <span class="nt">messages</span><span class="p">:</span>
@@ -2725,18 +2725,18 @@
 <span class="nt">agent</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">DemoHarness</span>
 <span class="nt">event</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">model-response</span>
 <span class="nt">messages</span><span class="p">:</span>
-<span class="c1"># (5)! The model chooses the age tool and supplies its argument.</span>
+<span class="c1"># (5)! The model runs a cell that calls the tool function.</span>
 <span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">kind</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">tool-call</span>
-<span class="w">  </span><span class="nt">tool_name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">UserFactsToolset-AgeTool</span>
+<span class="w">  </span><span class="nt">tool_name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">execute</span>
 <span class="w">  </span><span class="nt">args</span><span class="p">:</span>
-<span class="w">    </span><span class="nt">user</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Maya</span>
+<span class="w">    </span><span class="nt">code</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">tool.user_facts_toolset.age_tool(user='Maya')</span>
 <span class="nt">agent</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">DemoHarness</span>
 <span class="nt">event</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">tool-result</span>
-<span class="c1"># (6)! The tool returns a value for the model to use.</span>
+<span class="c1"># (6)! The cell prints the structured result for the model to use.</span>
 <span class="nt">kind</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">tool-return</span>
-<span class="nt">tool_name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">UserFactsToolset-AgeTool</span>
+<span class="nt">tool_name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">execute</span>
 <span class="nt">outcome</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">success</span>
-<span class="nt">content</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Maya is 34 years old.</span>
+<span class="nt">content</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">AgeOutput(user='Maya', age=34)</span>
 <span class="nt">agent</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">DemoHarness</span>
 <span class="nt">event</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">model-response</span>
 <span class="nt">messages</span><span class="p">:</span>
@@ -2745,12 +2745,12 @@
 <span class="w">  </span><span class="nt">content</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Maya, you're 34 years old.</span>
 </code></pre></div>
 <ol>
-<li>Setup records the instruction and the tool made available by the toolset.</li>
-<li>The instruction gives the model the tool's purpose.</li>
-<li>The toolset exposes <code>AgeTool</code> under its harness-facing name.</li>
+<li>Setup shows the instruction and the single tool the harness registers.</li>
+<li>The instruction tells the model when to use the tools.</li>
+<li>The model calls tools by running Python cells.</li>
 <li>The request contains the user's question.</li>
-<li>The model calls the tool with Maya's name.</li>
-<li>The tool returns the generated age.</li>
+<li>The model runs a cell that calls the tool function.</li>
+<li>The cell prints the structured result for the model to use.</li>
 <li>The model uses that result in its answer.</li>
 </ol>
 

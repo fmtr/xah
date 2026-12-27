@@ -1922,7 +1922,7 @@
   <span class="md-ellipsis">
     
   
-    Toolset policy and activation
+    Toolset policy
   
 
     
@@ -2082,10 +2082,10 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#when-flattening-helps-the-model" class="md-nav__link">
+  <a href="#when-extra-structure-helps-the-model" class="md-nav__link">
     <span class="md-ellipsis">
       
-        When flattening helps the model
+        When extra structure helps the model
       
     </span>
   </a>
@@ -2545,14 +2545,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../../commands/activation/" class="md-nav__link">
+      <a href="../../commands/scope/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    Open a toolset from a slash command
+    Change a toolset option from a slash command
   
 
     
@@ -2731,10 +2731,10 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#when-flattening-helps-the-model" class="md-nav__link">
+  <a href="#when-extra-structure-helps-the-model" class="md-nav__link">
     <span class="md-ellipsis">
       
-        When flattening helps the model
+        When extra structure helps the model
       
     </span>
   </a>
@@ -2791,7 +2791,7 @@
 <h1 id="tool-input-and-output-projections">Tool input and output projections</h1>
 <p>The model needs to know how to call a tool and what happened when it ran. The user may need something different: a useful title, a formatted preview, or a diff they can inspect. A projection describes what the ACP client can display without changing the tool’s arguments or its model-facing result.</p>
 <h2 id="input-define-the-signature-and-show-the-proposed-call">Input: define the signature and show the proposed call</h2>
-<p>The fields on an <code>Input</code> subclass carry the tool signature: argument names, types, defaults, and descriptions. In the exercise, <code>PreviewEdit(Tool, PreviewInput)</code> inherits <code>before</code> and <code>after</code>. <code>xah</code> builds the model-facing argument schema from the tool class, and <code>run()</code> reads those same fields as attributes. Presentation properties are not tool arguments.</p>
+<p>The fields on an <code>Input</code> subclass carry the tool signature: argument names, types, defaults, and descriptions. In the exercise, <code>PreviewEdit(Tool, PreviewInput)</code> inherits <code>before</code> and <code>after</code>. <code>xah</code> exposes those arguments to the model's cells from the tool class, and <code>run()</code> reads the same fields as attributes. Presentation properties are not tool arguments.</p>
 <p>When a call starts, <code>xah</code> parses its arguments into the input model for presentation and attaches <code>self.request</code>. The default <code>projection</code> combines <code>title</code>, <code>content</code>, and <code>locations</code>. Override just the properties you need:</p>
 <ul>
 <li><strong><code>title</code></strong>: a short description of what the tool is about to do, rather than a generic rendering of its name and arguments.</li>
@@ -2800,20 +2800,20 @@
 </ul>
 <p>Override <code>projection</code> itself only if you need to assemble the projection differently. A preview is not permission to run the tool and does not perform the operation.</p>
 <h2 id="output-give-the-model-a-result-and-the-user-a-useful-view">Output: give the model a result and the user a useful view</h2>
-<p>Return an <code>Output</code> subclass from <code>run()</code> to keep a structured result while choosing how to present it. By default, <code>Output.agent</code> returns the structured object.</p>
-<h3 id="when-flattening-helps-the-model">When flattening helps the model</h3>
-<p>The release-note preview’s structured result is <code>{"changed": true}</code>. That field says the two drafts differ, but on its own it can sound like the tool <strong>changed a file</strong>. Overriding <code>agent</code> lets the tool send the meaning directly: <strong>“The preview differs from the original. No file was changed.”</strong> The model can now tell the user what happened without guessing what <code>changed</code> refers to. The ACP client still gets the diff so the user can inspect the actual edits.</p>
-<p>Flattening doesn’t have to mean turning everything into prose. If a search returns nested match records but the next step only needs file paths, <code>agent</code> can return a simple list of paths. Keep the structured result if the model needs the associated line numbers or snippets to act correctly. The goal is to remove irrelevant detail, not to throw away information the model needs.</p>
-<p>The ACP client gets a separate projection from the structured output, even if <code>agent</code> returns a plain sentence. Override <code>title</code>, <code>content</code>, or <code>locations</code> as on input. The default output projection also includes the call status. In this exercise the model gets a sentence saying whether the drafts differ and that no file changed. The user gets a completion title, a text block, and a diff.</p>
+<p>Return an <code>Output</code> subclass from <code>run()</code> to keep a structured result while choosing how to present it. The model sees the wrapped result in its cell: only fields and properties annotated <code>Exposed</code> are available, and the cell prints the <code>Exposed</code> fields, for example <code>PreviewOutput(changed=True)</code>.</p>
+<h3 id="when-extra-structure-helps-the-model">When extra structure helps the model</h3>
+<p>The release-note preview’s cell prints <code>PreviewOutput(changed=True)</code>. That field says the two drafts differ, but on its own it can sound like the tool <strong>changed a file</strong>. The output adds an <code>Exposed</code> <code>summary</code> property that states the meaning directly: <strong>“The preview differs from the original. No file was changed.”</strong> The model reads <code>r.summary</code> and can tell the user what happened without guessing what <code>changed</code> refers to. The ACP client still gets the diff so the user can inspect the actual edits.</p>
+<p>Extra structure doesn’t have to mean prose. If a search returns nested match records but the next step only needs file paths, expose a simple list of paths as an <code>Exposed</code> property. Keep the structured fields if the model needs the associated line numbers or snippets to act correctly. The goal is to remove irrelevant detail, not to throw away information the model needs.</p>
+<p>The ACP client gets a separate projection from the structured result. Override <code>title</code>, <code>content</code>, or <code>locations</code> as on input. The default output projection also includes the call status. In this exercise the model gets <code>changed</code> plus a plain-language <code>summary</code>. The user gets a completion title, a text block, and a diff.</p>
 <h3 id="use-the-original-call-to-make-the-result-easier-to-read">Use the original call to make the result easier to read</h3>
 <p>Imagine a search tool returns no matches. <strong>No matches</strong> is accurate, but <strong>No matches for “release date”</strong> is more useful when the user has several searches open. The result doesn’t need to save a second copy of the query: when building the ACP card, its <code>title</code> can read the query from <code>self.request.input</code>. The preview below does the same thing with both drafts to build a diff.</p>
 <p>If several tools share one output class, its card can use <code>self.request.tool_name</code> to show which tool produced the result. For instance, a shared result card could distinguish a search of local notes from a search of an external wiki. If the formatting depends on the tool or toolset type, the projection can also inspect <code>tool_cls</code> or <code>toolset_cls</code>; those are classes, not live instances or a way to read session state.</p>
-<p><code>xah</code> supplies <code>self.request</code> when it builds the ACP projection. If the model-facing <code>agent</code> result also needs the query, return it as part of the result from <code>run()</code> rather than reading it from <code>self.request</code>.</p>
+<p><code>xah</code> supplies <code>self.request</code> when it builds the ACP projection. If the model-facing result also needs the query, expose it as an <code>Exposed</code> field or property on the output from <code>run()</code> rather than reading it from <code>self.request</code>.</p>
 <h3 id="exercise-preview-a-release-note-edit">Exercise: Preview a release note edit</h3>
 <div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">acp.schema</span><span class="w"> </span><span class="kn">import</span> <span class="n">FileEditToolCallContent</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pydantic</span><span class="w"> </span><span class="kn">import</span> <span class="n">Field</span>
 
-<span class="kn">from</span><span class="w"> </span><span class="nn">xah</span><span class="w"> </span><span class="kn">import</span> <span class="n">Harness</span><span class="p">,</span> <span class="n">Toolset</span><span class="p">,</span> <span class="n">classes</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">xah</span><span class="w"> </span><span class="kn">import</span> <span class="n">Exposed</span><span class="p">,</span> <span class="n">Harness</span><span class="p">,</span> <span class="n">Toolset</span><span class="p">,</span> <span class="n">classes</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">xah.toolsets.base.input</span><span class="w"> </span><span class="kn">import</span> <span class="n">Input</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">xah.toolsets.base.output</span><span class="w"> </span><span class="kn">import</span> <span class="n">Output</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">xah.toolsets.base.tool</span><span class="w"> </span><span class="kn">import</span> <span class="n">Tool</span>
@@ -2834,21 +2834,21 @@
 
 
 <span class="k">class</span><span class="w"> </span><span class="nc">PreviewOutput</span><span class="p">(</span><span class="n">Output</span><span class="p">):</span>
-    <span class="n">changed</span><span class="p">:</span> <span class="nb">bool</span>
+    <span class="n">changed</span><span class="p">:</span> <span class="n">Exposed</span><span class="p">[</span><span class="nb">bool</span><span class="p">]</span>  <span class="c1"># (4)!</span>
 
     <span class="nd">@property</span>
-    <span class="k">def</span><span class="w"> </span><span class="nf">agent</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">summary</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Exposed</span><span class="p">[</span><span class="nb">str</span><span class="p">]:</span>
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">changed</span><span class="p">:</span>
             <span class="k">return</span> <span class="s1">'The preview differs from the original. No file was changed.'</span>
-        <span class="k">return</span> <span class="s1">'The preview matches the original. No file was changed.'</span>  <span class="c1"># (4)!</span>
+        <span class="k">return</span> <span class="s1">'The preview matches the original. No file was changed.'</span>  <span class="c1"># (5)!</span>
 
     <span class="nd">@property</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">title</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
-        <span class="k">return</span> <span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">request</span><span class="o">.</span><span class="n">tool_name</span><span class="si">}</span><span class="s1">: preview ready'</span>  <span class="c1"># (5)!</span>
+        <span class="k">return</span> <span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">request</span><span class="o">.</span><span class="n">tool_name</span><span class="si">}</span><span class="s1">: preview ready'</span>  <span class="c1"># (6)!</span>
 
     <span class="nd">@property</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">content</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
-        <span class="n">proposed</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">request</span><span class="o">.</span><span class="n">input</span>  <span class="c1"># (6)!</span>
+        <span class="n">proposed</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">request</span><span class="o">.</span><span class="n">input</span>  <span class="c1"># (7)!</span>
         <span class="n">location</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">tool_location</span><span class="p">(</span><span class="s1">'release-notes.txt'</span><span class="p">)</span>
         <span class="n">diff</span> <span class="o">=</span> <span class="n">FileEditToolCallContent</span><span class="p">(</span>
             <span class="nb">type</span><span class="o">=</span><span class="s1">'diff'</span><span class="p">,</span>
@@ -2891,7 +2891,8 @@
 <li>Declare the two strings the model must supply.</li>
 <li>Give the proposed call a title the user can recognize.</li>
 <li>Show the replacement text as a fenced block on the starting card.</li>
-<li>Give the model the outcome, not the client’s diff markup.</li>
+<li><code>changed</code> is an <code>Exposed</code> field, so the model sees it in the structured result.</li>
+<li><code>summary</code> is an <code>Exposed</code> property: the model reads the outcome in plain language, not the client’s diff markup.</li>
 <li>Identify the tool by its registered name on the completed card.</li>
 <li>Recover both drafts from the input and send a structured diff alongside a plain text note.</li>
 </ol>
@@ -2899,14 +2900,14 @@
 <div class="language-text highlight"><pre><span></span><code>Starting card: Preview release note edit
   Proposed text: Draft: July
 
-Completed card: ReleaseNotes-PreviewEdit: preview ready
+Completed card: release_notes.preview_edit: preview ready
   Preview only. No file was changed.
   release-notes.txt
   - Draft: June
   + Draft: July
 
-Model-facing tool result:
-  The preview differs from the original. No file was changed.
+Cell result: PreviewOutput(changed=True)
+  The model reads r.summary: The preview differs from the original. No file was changed.
 </code></pre></div>
 
 

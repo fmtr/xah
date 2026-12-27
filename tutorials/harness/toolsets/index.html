@@ -1920,7 +1920,7 @@
   <span class="md-ellipsis">
     
   
-    Toolset policy and activation
+    Toolset policy
   
 
     
@@ -2447,14 +2447,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../../commands/activation/" class="md-nav__link">
+      <a href="../../commands/scope/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    Open a toolset from a slash command
+    Change a toolset option from a slash command
   
 
     
@@ -2640,9 +2640,9 @@
 </code></pre></div>
 <ol>
 <li>Register the <a href="../../tools/toolset/">user-facts toolset</a> from module 02. Don't copy the lookup into the harness.</li>
-<li>Ask the toolset for the name it exposes for each tool. This is the identifier to look for in a model's tool call.</li>
+<li>Ask the toolset for the name it exposes for each tool. This is how the model calls the tool from its cell.</li>
 </ol>
-<p>Run <code>python -m xah.examples.m03.e04_toolsets</code>. It prints <code>UserFactsToolset-AgeTool</code>. To see that tool called, follow the <a href="../../tools/harness/">lookup exercise</a>.</p>
+<p>Run <code>python -m xah.examples.m03.e04_toolsets</code>. It prints <code>user_facts_toolset.age_tool</code>. To see that tool called, follow the <a href="../../tools/harness/">lookup exercise</a>.</p>
 <p>To register a tool served over MCP instead, see <a href="../../tools/mcp/">Connecting to MCP toolsets</a>.</p>
 <p>Next: <a href="../commands/">register a slash command</a>.</p>
 

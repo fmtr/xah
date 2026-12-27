@@ -1998,7 +1998,7 @@
   <span class="md-ellipsis">
     
   
-    Toolset policy and activation
+    Toolset policy
   
 
     
@@ -2513,14 +2513,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../tutorials/commands/activation/" class="md-nav__link">
+      <a href="../tutorials/commands/scope/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    Open a toolset from a slash command
+    Change a toolset option from a slash command
   
 
     
@@ -2734,7 +2734,7 @@
 <p>Add a <code>profiles</code> mapping to <a href="../settings/">Settings</a>. Each key names a preset; its entries use option IDs and string values.</p>
 <div class="language-yaml highlight"><pre><span></span><code><span class="nt">profiles</span><span class="p">:</span>
 <span class="w">  </span><span class="nt">default</span><span class="p">:</span>
-<span class="w">    </span><span class="nt">Shell/Policy</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">requestable</span>
+<span class="w">    </span><span class="nt">Shell/Policy</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">approval</span>
 <span class="w">    </span><span class="nt">PathRead</span><span class="p">:</span><span class="w"> </span><span class="s">"."</span>
 <span class="w">    </span><span class="nt">PathWrite</span><span class="p">:</span><span class="w"> </span><span class="s">"."</span>
 <span class="w">  </span><span class="nt">review</span><span class="p">:</span>
@@ -2743,7 +2743,7 @@
 <span class="w">    </span><span class="nt">PathRead</span><span class="p">:</span><span class="w"> </span><span class="s">"."</span>
 </code></pre></div>
 <p>Use <code>model</code> for the main model. <code>Shell/AdversaryModel</code> and <code>Web/ResearchModel</code> accept a model ID from the catalogue or <code>default</code> to follow the main model. Choose a <code>ThinkingEffort</code> supported by the final main model.</p>
-<p>Environment variables use snake case and the application prefix. For example, <code>XAH__PROFILES__DEFAULT__SHELL_POLICY=requestable</code> sets the first policy above. <code>XAH__PROFILES__DEFAULT__SHELL_ADVERSARY_MODEL=default</code> makes the adversary follow the main model.</p>
+<p>Environment variables use snake case and the application prefix. For example, <code>XAH__PROFILES__DEFAULT__SHELL_POLICY=approval</code> sets the first policy above. <code>XAH__PROFILES__DEFAULT__SHELL_ADVERSARY_MODEL=default</code> makes the adversary follow the main model.</p>
 <h2 id="apply-and-combine">Apply and combine</h2>
 <ul>
 <li><code>/profile</code> lists configured names.</li>

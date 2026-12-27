@@ -2026,7 +2026,7 @@
   <span class="md-ellipsis">
     
   
-    Toolset policy and activation
+    Toolset policy
   
 
     
@@ -2541,14 +2541,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../tutorials/commands/activation/" class="md-nav__link">
+      <a href="../tutorials/commands/scope/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    Open a toolset from a slash command
+    Change a toolset option from a slash command
   
 
     
@@ -2789,7 +2789,7 @@
 <h2 id="what-it-looks-like">What it looks like</h2>
 <p>Here’s a fictional session that starts with project instructions, discovers a skill, and reads a project note. The instruction text and tool lists are shortened for this example.</p>
 <h3 id="first-request-instructions-and-available-tools">First request: instructions and available tools</h3>
-<p>The <code>setup</code> block shows what the model can work with before it answers. <code>Static</code> is guidance from the harness; <code>Agent</code> contains text read from <code>AGENTS.md</code> (in this example, the project’s <code>.agents/AGENTS.md</code>). The Skills toolset contributes a summary of skills the model can load.</p>
+<p>The <code>setup</code> block shows what the model can work with before it answers. <code>Static</code> is guidance from the harness; <code>Agent</code> contains text read from <code>AGENTS.md</code> (in this example, the project’s <code>.agents/AGENTS.md</code>). The tool list stays short even when many toolsets are available: the model discovers them inside <code>execute</code>.</p>
 <div class="language-yaml highlight"><pre><span></span><code><span class="nt">agent</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Harness</span>
 <span class="nt">event</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">setup</span>
 <span class="nt">instructions</span><span class="p">:</span>
@@ -2801,18 +2801,11 @@
 <span class="w">  </span><span class="nt">content</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">|-</span>
 <span class="w">    </span><span class="no"># AGENTS.md</span>
 <span class="w">    </span><span class="no">For launch dates, check the project notes before answering.</span>
-<span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">content</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">|-</span>
-<span class="w">    </span><span class="no">## Available Skills</span>
-<span class="w">    </span><span class="no">Summaries only. Use `Skills-Load` to read the full texts.</span>
-<span class="w">    </span><span class="no">- release/notes: Find and interpret project release notes.</span>
 <span class="nt">tools</span><span class="p">:</span>
-<span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Files-Read</span>
-<span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Files-Search</span>
-<span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Management-Activate</span>
-<span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Skills-Load</span>
+<span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">execute</span>
 </code></pre></div>
 <h3 id="after-loading-a-skill-unchanged-setup">After loading a skill: unchanged setup</h3>
-<p>The user asks, “What does notes.txt say about the launch date?” The model calls <code>Skills-Load</code> for <code>release/notes</code>. The full guidance arrives in the tool result, so loading the skill alone generates no new setup entry. Activating another toolset, by contrast, changes the tool list and triggers a setup entry.</p>
+<p>The user asks, “What does notes.txt say about the launch date?” The model runs <code>tool.skills.load(skill_ids=['release/notes'])</code> in a cell. The guidance arrives in the cell result, so loading the skill generates no new setup entry.</p>
 <h3 id="the-lookup-and-reply">The lookup and reply</h3>
 <p>The model then reads the note and answers. The excerpt skips the separate events for the skill-loading call and its result.</p>
 <div class="language-yaml highlight"><pre><span></span><code><span class="nt">agent</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Harness</span>
@@ -2820,16 +2813,18 @@
 <span class="nt">model</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">openai:gpt-example</span>
 <span class="nt">messages</span><span class="p">:</span>
 <span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">kind</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">tool-call</span>
-<span class="w">  </span><span class="nt">tool_name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Files-Read</span>
+<span class="w">  </span><span class="nt">tool_name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">execute</span>
 <span class="w">  </span><span class="nt">args</span><span class="p">:</span>
-<span class="w">    </span><span class="nt">path</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">notes.txt</span>
+<span class="w">    </span><span class="nt">code</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">|-</span>
+<span class="w">      </span><span class="no">notes = tool.files.read(path='notes.txt')</span>
+<span class="w">      </span><span class="no">print(notes.text)</span>
 
 <span class="nt">agent</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Harness</span>
 <span class="nt">event</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">tool-result</span>
 <span class="nt">kind</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">tool-return</span>
-<span class="nt">tool_name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Files-Read</span>
+<span class="nt">tool_name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">execute</span>
 <span class="nt">outcome</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">success</span>
-<span class="nt">content</span><span class="p">:</span><span class="w"> </span><span class="s">'01:</span><span class="nv"> </span><span class="s">Launch</span><span class="nv"> </span><span class="s">is</span><span class="nv"> </span><span class="s">planned</span><span class="nv"> </span><span class="s">for</span><span class="nv"> </span><span class="s">12</span><span class="nv"> </span><span class="s">May.'</span>
+<span class="nt">content</span><span class="p">:</span><span class="w"> </span><span class="s">'Launch</span><span class="nv"> </span><span class="s">is</span><span class="nv"> </span><span class="s">planned</span><span class="nv"> </span><span class="s">for</span><span class="nv"> </span><span class="s">12</span><span class="nv"> </span><span class="s">May.'</span>
 
 <span class="nt">agent</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Harness</span>
 <span class="nt">event</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">model-response</span>
@@ -2841,7 +2836,7 @@
 <h2 id="why-the-log-stays-readable">Why the log stays readable</h2>
 <ul>
 <li><strong>New activity, not the whole conversation.</strong> The model may receive earlier turns again, but the log focuses on the current request. A tool result already shown on its own isn’t repeated in the next request.</li>
-<li><strong>Setup only when it changes.</strong> The first setup entry shows the instructions and tools available to the model. Later entries show changed instructions or an updated tool list, for example after a toolset is enabled. Unchanged setup stays out of the way.</li>
+<li><strong>Setup only when it changes.</strong> The first setup entry shows the instructions and tools available to the model. Later entries show changed instructions or an updated tool list. Changing which tools a cell can call doesn't add model-facing tools. Unchanged setup stays out of the way.</li>
 <li><strong>One labeled block per event.</strong> Agent names and event labels make it easier to scan for a prompt, tool result, or reply. Arguments are grouped together, and multiline text stays readable rather than appearing as a string full of escaped line breaks.</li>
 </ul>
 <p>The log can contain prompts and file contents returned by tools. Review it before sharing it.</p>

@@ -1980,7 +1980,7 @@
   <span class="md-ellipsis">
     
   
-    Toolset policy and activation
+    Toolset policy
   
 
     
@@ -2495,14 +2495,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../../commands/activation/" class="md-nav__link">
+      <a href="../../commands/scope/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    Open a toolset from a slash command
+    Change a toolset option from a slash command
   
 
     
@@ -2710,16 +2710,16 @@
 <li>Add <code>PetTool</code> to the toolset so <code>DemoHarness</code> can use it.</li>
 <li>Remove <code>AgeTool</code> to leave only the pet lookup tool available.</li>
 </ol>
-<p>Install <code>xah</code> with <code>pip install xah</code> in the Python environment you will use, then run <code>python -m xah.examples.m02.e05_adding</code> and ask what pet a user has. The agent can now call <code>UserFactsToolset-PetTool</code>; this sample is illustrative, and a real run may choose a different pet.</p>
+<p>Install <code>xah</code> with <code>pip install xah</code> in the Python environment you will use, then run <code>python -m xah.examples.m02.e05_adding</code> and ask what pet a user has. The agent can now call the tool from a cell as <code>tool.user_facts_toolset.pet_tool</code>; this sample is illustrative, and a real run may choose a different pet.</p>
 <h2 id="example-output">Example output</h2>
 <div class="language-yaml highlight"><pre><span></span><code><span class="nt">agent</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">DemoHarness</span>
 <span class="nt">event</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">setup</span>
-<span class="c1"># (1)! Setup confirms that AgeTool was replaced by PetTool.</span>
-<span class="c1"># (2)! The harness keeps the same instruction while using the replacement tool.</span>
+<span class="c1"># (1)! Setup shows the harness instruction and the single registered tool.</span>
+<span class="c1"># (2)! The harness keeps the same instruction after the tool swap.</span>
 <span class="nt">instructions</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Use the tools to tell the user facts about themself.</span>
 <span class="nt">tools</span><span class="p">:</span>
-<span class="c1"># (3)! Setup confirms that PetTool is now available instead of AgeTool.</span>
-<span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">UserFactsToolset-PetTool</span>
+<span class="c1"># (3)! The model still calls tools by running Python cells.</span>
+<span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">execute</span>
 <span class="nt">agent</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">DemoHarness</span>
 <span class="nt">event</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">model-request</span>
 <span class="nt">messages</span><span class="p">:</span>
@@ -2729,31 +2729,31 @@
 <span class="nt">agent</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">DemoHarness</span>
 <span class="nt">event</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">model-response</span>
 <span class="nt">messages</span><span class="p">:</span>
-<span class="c1"># (5)! The model calls the replacement tool.</span>
+<span class="c1"># (5)! The model runs a cell that calls the replacement tool.</span>
 <span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">kind</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">tool-call</span>
-<span class="w">  </span><span class="nt">tool_name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">UserFactsToolset-PetTool</span>
+<span class="w">  </span><span class="nt">tool_name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">execute</span>
 <span class="w">  </span><span class="nt">args</span><span class="p">:</span>
-<span class="w">    </span><span class="nt">user</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Maya</span>
+<span class="w">    </span><span class="nt">code</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">tool.user_facts_toolset.pet_tool(user='Maya')</span>
 <span class="nt">agent</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">DemoHarness</span>
 <span class="nt">event</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">tool-result</span>
-<span class="c1"># (6)! The return value shows the result from the newly added tool.</span>
+<span class="c1"># (6)! The cell prints the structured result from the newly added tool.</span>
 <span class="nt">kind</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">tool-return</span>
-<span class="nt">tool_name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">UserFactsToolset-PetTool</span>
+<span class="nt">tool_name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">execute</span>
 <span class="nt">outcome</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">success</span>
-<span class="nt">content</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Maya has an otter as a pet.</span>
+<span class="nt">content</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">PetOutput(user='Maya', pet='axolotl')</span>
 <span class="nt">agent</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">DemoHarness</span>
 <span class="nt">event</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">model-response</span>
 <span class="nt">messages</span><span class="p">:</span>
 <span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">kind</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">text</span>
-<span class="w">  </span><span class="nt">content</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Maya has an otter as a pet.</span>
+<span class="w">  </span><span class="nt">content</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Maya has an axolotl as a pet.</span>
 </code></pre></div>
 <ol>
-<li>Setup shows that <code>AgeTool</code> was removed and <code>PetTool</code> is available.</li>
+<li>Setup shows the instruction and the single registered tool.</li>
 <li>The harness keeps its instruction while the available tool changes.</li>
-<li>Setup records the replacement tool.</li>
+<li>The model calls tools by running Python cells.</li>
 <li>The request contains the user's question.</li>
-<li>The model calls <code>PetTool</code> with Maya's name.</li>
-<li>The tool returns the pet for the model to use.</li>
+<li>The model runs a cell that calls <code>pet_tool</code>.</li>
+<li>The cell prints the structured pet result for the model to use.</li>
 </ol>
 
 

@@ -1922,7 +1922,7 @@
   <span class="md-ellipsis">
     
   
-    Toolset policy and activation
+    Toolset policy
   
 
     
@@ -2506,14 +2506,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../../commands/activation/" class="md-nav__link">
+      <a href="../../commands/scope/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    Open a toolset from a slash command
+    Change a toolset option from a slash command
   
 
     
@@ -2747,12 +2747,11 @@
 <li>Create the FastMCP server that owns the thermometer. Creating the object does not start a second HTTP server.</li>
 <li>Publish the Python function as an MCP tool. Its name and docstring tell the model what it can call and what reading to expect. This function takes no arguments and returns a number.</li>
 <li>Point <code>xah</code>’s toolset at the server. Despite its name, <code>URL</code> also accepts an in-process FastMCP server object. To connect to an existing HTTP MCP server instead, give it the server’s MCP endpoint URL.</li>
-<li>Register the whole toolset on the harness. <code>xah</code> discovers <code>station_temperature</code> from the server; there’s no <code>Tools</code> list to keep in sync. This exercise replaces the stock toolset list, so Management isn’t needed to activate the station.</li>
+<li>Register the whole toolset on the harness. <code>xah</code> discovers <code>station_temperature</code> from the server; there’s no <code>Tools</code> list to keep in sync. The model calls it from a cell as <code>tool.station_tools.station_temperature()</code>.</li>
 </ol>
 <p>Run <code>python -m xah.examples.m05.e03_mcp</code>, then <a href="../../../acp/">connect an ACP client</a> to the printed address. Ask <strong>What is the station temperature?</strong> Here’s a shortened exchange:</p>
 <div class="language-text highlight"><pre><span></span><code>You: What is the station temperature?
-Tool call: station_temperature()
-Tool result: 18
+Cell: tool.station_tools.station_temperature() -&gt; 18
 Assistant: The station temperature is 18°C.
 </code></pre></div>
 <p>The tool return is fixed; the model may phrase its reply differently. An MCP toolset defaults to <code>full</code>, unlike a native toolset’s <code>auto</code>. See <a href="../policy/">Toolset policy and activation</a> for what that means when registering one in a larger harness.</p>
@@ -2779,11 +2778,11 @@ Assistant: The station temperature is 18°C.
 </code></pre></div>
 <ol>
 <li>Set <code>URL</code> to the public MCP endpoint, not the website’s home page. <code>xah</code> connects to that endpoint and discovers the tools and their argument schemas.</li>
-<li>Register the MCP toolset. As with the station exercise, the harness leaves out Management, so the discovered tools are available without a separate activation step.</li>
+<li>Register the MCP toolset. As with the station exercise, the discovered tools are callable from the model's cells, here as <code>tool.deep_wiki_tools.&lt;name&gt;(...)</code>.</li>
 </ol>
 <p>Run <code>python -m xah.examples.m05.e07_deepwiki</code>, <a href="../../../acp/">connect an ACP client</a>, and ask <strong>Use DeepWiki to list the documentation topics for <code>pallets/click</code>.</strong> Here’s an excerpt from the public server’s response:</p>
-<div class="language-text highlight"><pre><span></span><code>Tool call: read_wiki_structure(repoName="pallets/click")
-Tool result:
+<div class="language-text highlight"><pre><span></span><code>Cell: tool.deep_wiki_tools.read_wiki_structure(repoName="pallets/click")
+Cell output:
 Available pages for pallets/click:
 
 - 1 Overview

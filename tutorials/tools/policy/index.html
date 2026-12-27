@@ -25,7 +25,7 @@
     
     
       
-        <title>Toolset policy and activation - xah</title>
+        <title>Toolset policy - xah</title>
       
     
     
@@ -68,7 +68,7 @@
     <div data-md-component="skip">
       
         
-        <a href="#toolset-policy-and-activation" class="md-skip">
+        <a href="#toolset-policy" class="md-skip">
           Skip to content
         </a>
       
@@ -108,7 +108,7 @@
         <div class="md-header__topic" data-md-component="header-topic">
           <span class="md-ellipsis">
             
-              Toolset policy and activation
+              Toolset policy
             
           </span>
         </div>
@@ -1931,7 +1931,7 @@
   <span class="md-ellipsis">
     
   
-    Toolset policy and activation
+    Toolset policy
   
 
     
@@ -1949,7 +1949,7 @@
   <span class="md-ellipsis">
     
   
-    Toolset policy and activation
+    Toolset policy
   
 
     
@@ -1986,10 +1986,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#make-tools-available-with-management" class="md-nav__link">
+  <a href="#change-access-during-a-session" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Make tools available with Management
+        Change access during a session
       
     </span>
   </a>
@@ -2506,14 +2506,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../../commands/activation/" class="md-nav__link">
+      <a href="../../commands/scope/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    Open a toolset from a slash command
+    Change a toolset option from a slash command
   
 
     
@@ -2680,10 +2680,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#make-tools-available-with-management" class="md-nav__link">
+  <a href="#change-access-during-a-session" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Make tools available with Management
+        Change access during a session
       
     </span>
   </a>
@@ -2710,10 +2710,10 @@
   
 
 
-<h1 id="toolset-policy-and-activation">Toolset policy and activation</h1>
-<p>Being registered on a harness does not necessarily make a tool callable. <strong>Activation</strong> determines whether the toolset has been brought into the session. <strong>Policy</strong> determines whether the user permits access and when <code>xah</code> asks for permission. Both apply to the whole toolset, not just one tool.</p>
+<h1 id="toolset-policy">Toolset policy</h1>
+<p>Register a toolset in <code>Harness.Toolsets</code> to make its tools available in Code Mode. The session policy controls discovery and permission to run them. It applies to the whole toolset, not just one tool.</p>
 <h2 id="set-the-default-policy">Set the default policy</h2>
-<p>A native <code>Toolset</code> inherits <code>POLICY = Policy.Policies.AUTO</code>. As a toolset author, override <code>POLICY</code> on the toolset class to choose a different starting value. The user can inspect or change the session value with <code>/policy</code> (if the harness retains the default commands). For example, <code>/policy --name Files</code> shows the current policy for Files. <code>/policy reset</code> restores the toolsets’ declared defaults.</p>
+<p>A native <code>Toolset</code> inherits <code>POLICY = Policy.Policies.AUTO</code>. Override <code>POLICY</code> on the toolset class to choose a different starting value. Shell starts at <code>approval</code>; MCP toolsets default to <code>full</code>.</p>
 <table>
 <thead>
 <tr>
@@ -2724,31 +2724,25 @@
 <tbody>
 <tr>
 <td><code>disabled</code></td>
-<td>The model cannot activate or call the toolset.</td>
-</tr>
-<tr>
-<td><code>requestable</code></td>
-<td>With Management, the model must ask the user before activating a toolset that supports this mode. If the user allows activation, <code>xah</code> changes its policy to <code>approval</code>.</td>
+<td>The tools disappear from discovery. Even a function saved in an earlier cell cannot run.</td>
 </tr>
 <tr>
 <td><code>approval</code></td>
-<td>Once the toolset is active, <code>xah</code> asks the user before each call unless the client has a standing decision.</td>
+<td>Each call needs approval unless the client has a standing decision. Without an approval session the call cannot run.</td>
 </tr>
 <tr>
 <td><code>auto</code></td>
-<td>No blanket approval prompt. A validator can still ask the user to approve a particular call.</td>
+<td>No blanket prompt. A validator can require approval for a particular call.</td>
 </tr>
 <tr>
 <td><code>full</code></td>
-<td>The policy itself adds no approval prompt. Tool validation still applies.</td>
+<td>The policy adds no approval prompt. Tool validation still applies.</td>
 </tr>
 </tbody>
 </table>
-<p>For example, Shell declares <code>requestable</code>, while Files declares <code>auto</code>. MCP toolsets default to <code>full</code> and do not support the requestable activation check. See <a href="../validators/">Validating tool inputs</a> for how to reject a call, give feedback, or explicitly request approval. A warning in <code>validation.messages.warnings</code> is feedback, not an approval request by itself.</p>
-<h2 id="make-tools-available-with-management">Make tools available with Management</h2>
-<p>The stock harness includes <strong>Management</strong> by default. Management starts active; other registered toolsets start inactive. The model is told which permitted toolsets are available and what they contain, but cannot call their tools until it uses <code>Management-Activate</code> with the toolset ID and a short reason. Activation lasts for the session; it does not override the policy on later calls.</p>
-<p>For an inactive <code>requestable</code> toolset, the permission prompt is about <strong>activating the toolset</strong>, not performing the original task. Once the user allows activation, the <code>approval</code> policy can still prompt them when the model proposes a concrete tool call.</p>
-<p>When adding your own tool, give its toolset a clear description so the model can tell when to activate it. If you replace the harness’s <code>Toolsets</code> collection, include Management explicitly to retain this behavior. Without Management, registered toolsets start active, but their policies still apply. The <a href="../../commands/activation/">slash-command activation exercise</a> shows a user-driven way to activate a toy toolset.</p>
+<p>See <a href="../validators/">Validating tool inputs</a> for how to reject a call, give feedback, or explicitly request approval. A warning in <code>validation.messages.warnings</code> is feedback, not an approval request by itself.</p>
+<h2 id="change-access-during-a-session">Change access during a session</h2>
+<p>With the default commands, <code>/policy --name Files</code> shows the current policy for Files. Use <code>/policy reset</code> to restore the declared defaults. Changing the policy updates the tools available to the next cell without clearing variables or restarting the session.</p>
 
 
 

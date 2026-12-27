@@ -1980,7 +1980,7 @@
   <span class="md-ellipsis">
     
   
-    Toolset policy and activation
+    Toolset policy
   
 
     
@@ -2495,14 +2495,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../../commands/activation/" class="md-nav__link">
+      <a href="../../commands/scope/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    Open a toolset from a slash command
+    Change a toolset option from a slash command
   
 
     
@@ -2706,7 +2706,7 @@
 </ol>
 <p>Install <code>xah</code> with <code>pip install xah</code> in the Python environment you will use, then run <code>python -m xah.examples.m01.e01_hello</code> to start the agent server. To chat with it, connect an <a href="../../../acp/">ACP client</a>. Continue with the <a href="../tools/">tool tutorials</a> to give an agent additional capabilities.</p>
 <h2 id="example-output">Example output</h2>
-<p>This shortened sample shows <code>xah</code>'s traffic log. The default harness starts with the <code>Management-Activate</code> tool and includes the available toolset catalog in its instructions, which it can use to enable other toolsets.</p>
+<p>This shortened sample shows <code>xah</code>'s traffic log. The harness registers a single <code>execute</code> tool: the model uses tools by running Python cells that call them.</p>
 <div class="language-yaml highlight"><pre><span></span><code><span class="nt">agent</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">HelloWorld</span>
 <span class="nt">event</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">setup</span>
 <span class="c1"># (1)! Setup shows the instructions and tools available to the harness.</span>
@@ -2714,8 +2714,8 @@
 <span class="nt">instructions</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">|-</span>
 <span class="w">  </span><span class="no">You are an agent who only says "Hello World"!</span>
 <span class="nt">tools</span><span class="p">:</span>
-<span class="c1"># (3)! This management tool can enable other toolsets.</span>
-<span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Management-Activate</span>
+<span class="c1"># (3)! The model calls tools by running Python cells.</span>
+<span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">execute</span>
 <span class="nt">agent</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">HelloWorld</span>
 <span class="nt">event</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">model-request</span>
 <span class="nt">messages</span><span class="p">:</span>
@@ -2732,7 +2732,7 @@
 <ol>
 <li>Setup shows the instructions and tools available to the harness.</li>
 <li>The instruction tells the model to answer only with “Hello World.”</li>
-<li>The default harness starts with management tools, which can activate other toolsets.</li>
+<li>The harness registers the single <code>execute</code> tool for running Python cells.</li>
 <li>The request contains the user's prompt.</li>
 <li>The response contains the model's final text.</li>
 </ol>

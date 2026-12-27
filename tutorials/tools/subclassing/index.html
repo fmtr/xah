@@ -1932,7 +1932,7 @@
   <span class="md-ellipsis">
     
   
-    Toolset policy and activation
+    Toolset policy
   
 
     
@@ -2447,14 +2447,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../../commands/activation/" class="md-nav__link">
+      <a href="../../commands/scope/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    Open a toolset from a slash command
+    Change a toolset option from a slash command
   
 
     
@@ -2625,20 +2625,28 @@
 <p>This exercise builds on the age lookup by introducing a second kind of response while reusing the existing tool's foundation.</p>
 <div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">random</span><span class="w"> </span><span class="kn">import</span> <span class="n">choice</span>
 
+<span class="kn">from</span><span class="w"> </span><span class="nn">xah</span><span class="w"> </span><span class="kn">import</span> <span class="n">Exposed</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">xah.examples.m02.e01_tool</span><span class="w"> </span><span class="kn">import</span> <span class="n">AgeTool</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">xah.toolsets.base.output</span><span class="w"> </span><span class="kn">import</span> <span class="n">Output</span>
 
 
-<span class="c1"># (1)!</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">PetOutput</span><span class="p">(</span><span class="n">Output</span><span class="p">):</span>
+    <span class="n">user</span><span class="p">:</span> <span class="n">Exposed</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span>
+    <span class="n">pet</span><span class="p">:</span> <span class="n">Exposed</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span>  <span class="c1"># (1)!</span>
+
+
+<span class="c1"># (2)!</span>
 <span class="k">class</span><span class="w"> </span><span class="nc">PetTool</span><span class="p">(</span><span class="n">AgeTool</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""Return a randomly chosen pet for a user."""</span>
 
-    <span class="c1"># (2)!</span>
-    <span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">run</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+    <span class="c1"># (3)!</span>
+    <span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">run</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">PetOutput</span><span class="p">:</span>
         <span class="n">pet</span> <span class="o">=</span> <span class="n">choice</span><span class="p">([</span><span class="s2">"cat"</span><span class="p">,</span> <span class="s2">"otter"</span><span class="p">,</span> <span class="s2">"axolotl"</span><span class="p">])</span>
-        <span class="k">return</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">user</span><span class="si">}</span><span class="s2"> has a </span><span class="si">{</span><span class="n">pet</span><span class="si">}</span><span class="s2"> as a pet."</span>
+        <span class="k">return</span> <span class="n">PetOutput</span><span class="p">(</span><span class="n">user</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">user</span><span class="p">,</span> <span class="n">pet</span><span class="o">=</span><span class="n">pet</span><span class="p">)</span>
 </code></pre></div>
 <ol>
-<li>Because <code>PetTool</code> uses the same user argument as <code>AgeTool</code>, subclassing reuses its definition.</li>
+<li><code>PetOutput</code> is a structured result; only its <code>Exposed</code> fields are visible to the model.</li>
+<li><code>PetTool</code> subclasses <code>AgeTool</code>, so it reuses the same <code>user</code> argument definition.</li>
 <li>Override <code>run()</code> to change the behavior while retaining the inherited argument.</li>
 </ol>
 <p>Next, <a href="../adding/">add the subclass to a harness</a>.</p>

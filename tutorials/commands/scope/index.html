@@ -25,7 +25,7 @@
     
     
       
-        <title>Open a toolset from a slash command - xah</title>
+        <title>Change a toolset option from a slash command - xah</title>
       
     
     
@@ -68,7 +68,7 @@
     <div data-md-component="skip">
       
         
-        <a href="#open-a-toolset-from-a-slash-command" class="md-skip">
+        <a href="#change-a-toolset-option-from-a-slash-command" class="md-skip">
           Skip to content
         </a>
       
@@ -108,7 +108,7 @@
         <div class="md-header__topic" data-md-component="header-topic">
           <span class="md-ellipsis">
             
-              Open a toolset from a slash command
+              Change a toolset option from a slash command
             
           </span>
         </div>
@@ -1920,7 +1920,7 @@
   <span class="md-ellipsis">
     
   
-    Toolset policy and activation
+    Toolset policy
   
 
     
@@ -2453,7 +2453,7 @@
   <span class="md-ellipsis">
     
   
-    Open a toolset from a slash command
+    Change a toolset option from a slash command
   
 
     
@@ -2621,32 +2621,36 @@
   
 
 
-<h1 id="open-a-toolset-from-a-slash-command">Open a toolset from a slash command</h1>
+<h1 id="change-a-toolset-option-from-a-slash-command">Change a toolset option from a slash command</h1>
+<p>A slash command can change a session option, so the user controls tool behavior without leaving the chat. This exercise reuses the notebook scope option from <a href="../../tools/options/">Adding user-configurable toolset options</a>: <code>/everyone</code> switches the lookup to show every recorded fact.</p>
 <div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">pydantic_acp</span><span class="w"> </span><span class="kn">import</span> <span class="n">SlashCommandResult</span>
 
-<span class="kn">from</span><span class="w"> </span><span class="nn">xah</span><span class="w"> </span><span class="kn">import</span> <span class="n">Tool</span><span class="p">,</span> <span class="n">Toolset</span><span class="p">,</span> <span class="n">classes</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">xah</span><span class="w"> </span><span class="kn">import</span> <span class="n">Exposed</span><span class="p">,</span> <span class="n">Tool</span><span class="p">,</span> <span class="n">Toolset</span><span class="p">,</span> <span class="n">classes</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">xah.commands.base</span><span class="w"> </span><span class="kn">import</span> <span class="n">Command</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">xah.examples.m05.e01_options</span><span class="w"> </span><span class="kn">import</span> <span class="n">ScopeWorkshop</span><span class="p">,</span> <span class="n">ScopedNotes</span><span class="p">,</span> <span class="n">ScopedRecall</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">xah.toolsets.management.toolset</span><span class="w"> </span><span class="kn">import</span> <span class="n">Management</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">xah.examples.m05.e01_options</span><span class="w"> </span><span class="kn">import</span> <span class="n">Scope</span><span class="p">,</span> <span class="n">ScopeWorkshop</span><span class="p">,</span> <span class="n">ScopedNotes</span><span class="p">,</span> <span class="n">ScopedRecall</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">xah.toolsets.base.output</span><span class="w"> </span><span class="kn">import</span> <span class="n">Output</span>
 
 
-<span class="k">class</span><span class="w"> </span><span class="nc">OpenNotebook</span><span class="p">(</span><span class="n">Command</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">"""Make the notebook tools available in this session."""</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">Everyone</span><span class="p">(</span><span class="n">Command</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Switch the notebook lookup to show everyone's facts."""</span>
 
     <span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">run</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
-        <span class="k">for</span> <span class="n">group</span> <span class="ow">in</span> <span class="p">(</span><span class="n">ScopedNotes</span><span class="p">,</span> <span class="n">Samples</span><span class="p">):</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">deps</span><span class="o">.</span><span class="n">toolsets</span><span class="o">.</span><span class="n">all</span><span class="o">.</span><span class="n">cls</span><span class="p">[</span><span class="n">group</span><span class="p">]</span><span class="o">.</span><span class="n">activated</span> <span class="o">=</span> <span class="kc">True</span>  <span class="c1"># (1)!</span>
-        <span class="k">await</span> <span class="bp">self</span><span class="o">.</span><span class="n">deps</span><span class="o">.</span><span class="n">update_config</span><span class="p">()</span>
-        <span class="k">return</span> <span class="n">SlashCommandResult</span><span class="p">(</span><span class="n">text</span><span class="o">=</span><span class="s1">'Notebook enabled.'</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">deps</span><span class="o">.</span><span class="n">set_config_value</span><span class="p">(</span><span class="n">Scope</span><span class="o">.</span><span class="n">get_name</span><span class="p">(</span><span class="n">ScopedNotes</span><span class="o">.</span><span class="n">name</span><span class="p">),</span> <span class="s1">'everyone'</span><span class="p">)</span>  <span class="c1"># (1)!</span>
+        <span class="k">await</span> <span class="bp">self</span><span class="o">.</span><span class="n">deps</span><span class="o">.</span><span class="n">update_config</span><span class="p">()</span>  <span class="c1"># (2)!</span>
+        <span class="k">return</span> <span class="n">SlashCommandResult</span><span class="p">(</span><span class="n">text</span><span class="o">=</span><span class="s1">'Notebook scope is now everyone.'</span><span class="p">)</span>
+
+
+<span class="k">class</span><span class="w"> </span><span class="nc">SampleOutput</span><span class="p">(</span><span class="n">Output</span><span class="p">):</span>
+    <span class="n">person</span><span class="p">:</span> <span class="n">Exposed</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span>
 
 
 <span class="k">class</span><span class="w"> </span><span class="nc">RecordSample</span><span class="p">(</span><span class="n">Tool</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""Record that Ari collects postcards."""</span>
 
-    <span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">run</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+    <span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">run</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">SampleOutput</span><span class="p">:</span>
         <span class="n">notebook</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">ctx</span><span class="o">.</span><span class="n">deps</span><span class="o">.</span><span class="n">toolsets</span><span class="o">.</span><span class="n">all</span><span class="o">.</span><span class="n">cls</span><span class="p">[</span><span class="n">ScopedNotes</span><span class="p">]</span>
-        <span class="n">notebook</span><span class="o">.</span><span class="n">state_for</span><span class="p">(</span><span class="n">ScopedRecall</span><span class="p">,</span> <span class="n">ScopedRecall</span><span class="p">)</span><span class="o">.</span><span class="n">facts</span><span class="p">[</span><span class="s1">'Ari'</span><span class="p">]</span> <span class="o">=</span> <span class="s1">'collects postcards'</span>  <span class="c1"># (2)!</span>
-        <span class="k">return</span> <span class="s1">'Sample saved.'</span>
+        <span class="n">notebook</span><span class="o">.</span><span class="n">state_for</span><span class="p">(</span><span class="n">ScopedRecall</span><span class="p">,</span> <span class="n">ScopedRecall</span><span class="p">)</span><span class="o">.</span><span class="n">facts</span><span class="p">[</span><span class="s1">'Ari'</span><span class="p">]</span> <span class="o">=</span> <span class="s1">'collects postcards'</span>  <span class="c1"># (3)!</span>
+        <span class="k">return</span> <span class="n">SampleOutput</span><span class="p">(</span><span class="n">person</span><span class="o">=</span><span class="s1">'Ari'</span><span class="p">)</span>
 
 
 <span class="k">class</span><span class="w"> </span><span class="nc">Samples</span><span class="p">(</span><span class="n">Toolset</span><span class="p">):</span>
@@ -2655,28 +2659,29 @@
         <span class="k">return</span> <span class="p">[</span><span class="n">RecordSample</span><span class="p">]</span>
 
 
-<span class="k">class</span><span class="w"> </span><span class="nc">ActivationWorkshop</span><span class="p">(</span><span class="n">ScopeWorkshop</span><span class="p">):</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">ScopeChangeWorkshop</span><span class="p">(</span><span class="n">ScopeWorkshop</span><span class="p">):</span>
     <span class="nd">@classes</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">Toolsets</span><span class="p">(</span><span class="bp">cls</span><span class="p">):</span>
-        <span class="k">return</span> <span class="p">[</span><span class="n">Management</span><span class="p">,</span> <span class="n">ScopedNotes</span><span class="p">,</span> <span class="n">Samples</span><span class="p">]</span>
+        <span class="k">return</span> <span class="p">[</span><span class="n">ScopedNotes</span><span class="p">,</span> <span class="n">Samples</span><span class="p">]</span>
 
     <span class="nd">@classes</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">Commands</span><span class="p">(</span><span class="bp">cls</span><span class="p">):</span>
-        <span class="k">return</span> <span class="p">[</span><span class="n">OpenNotebook</span><span class="p">]</span>
+        <span class="k">return</span> <span class="p">[</span><span class="o">*</span><span class="n">ScopeWorkshop</span><span class="o">.</span><span class="n">Commands</span><span class="p">,</span> <span class="n">Everyone</span><span class="p">]</span>
 
 
 <span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s1">'__main__'</span><span class="p">:</span>
-    <span class="n">ActivationWorkshop</span><span class="o">.</span><span class="n">launch</span><span class="p">()</span>
+    <span class="n">ScopeChangeWorkshop</span><span class="o">.</span><span class="n">launch</span><span class="p">()</span>
 </code></pre></div>
 <ol>
-<li>With Management present, the notebook and sample toolsets start inactive. <code>/opennotebook</code> activates their existing session instances. It does not change their access policies.</li>
-<li>The sample tool writes a fact to the lookup tool's state. The lookup can read it on a later turn.</li>
+<li><code>set_config_value</code> writes the option using its ACP identifier, <code>ScopedNotes/Scope</code>.</li>
+<li><code>update_config</code> applies the change so the next tool call sees the new value.</li>
+<li>The sample tool writes to the lookup tool's state in another toolset. The lookup reads it on a later turn.</li>
 </ol>
-<p>Run <code>python -m xah.examples.m05.e02_activation</code>, <a href="../../../acp/">connect an ACP client</a>, and send <code>/opennotebook</code>. The chat exchange is:</p>
-<div class="language-text highlight"><pre><span></span><code>You: /opennotebook
-`xah`: Notebook enabled.
+<p>Run <code>python -m xah.examples.m05.e02_scope</code>, <a href="../../../acp/">connect an ACP client</a>, and send <code>/everyone</code>. The chat exchange is:</p>
+<div class="language-text highlight"><pre><span></span><code>You: /everyone
+`xah`: Notebook scope is now everyone.
 </code></pre></div>
-<p>Ask the model to use the sample tool, then to look up Ari. The sample tool returns <code>Sample saved.</code> and the lookup returns <code>collects postcards</code>.</p>
+<p>Ask the model to use the sample tool, then to look up any name. The sample cell prints <code>SampleOutput(person='Ari')</code>, and the lookup cell prints a result whose <code>facts</code> include <code>'Ari': 'collects postcards'</code> whichever person it asks about.</p>
 
 
 

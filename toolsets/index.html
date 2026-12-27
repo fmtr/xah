@@ -504,10 +504,10 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#toolsets" class="md-nav__link">
+  <a href="#discover-and-call-tools" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Toolsets
+        Discover and call tools
       
     </span>
   </a>
@@ -515,10 +515,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#keeping-instructions-stable" class="md-nav__link">
+  <a href="#recover-from-an-interrupted-cell" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Keeping instructions stable
+        Recover from an interrupted cell
       
     </span>
   </a>
@@ -526,10 +526,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#websocket-sessions" class="md-nav__link">
+  <a href="#context-and-session-state" class="md-nav__link">
     <span class="md-ellipsis">
       
-        WebSocket sessions
+        Context and session state
       
     </span>
   </a>
@@ -537,10 +537,21 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#home-assistant-and-trello" class="md-nav__link">
+  <a href="#file-search-and-metadata" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Home Assistant and Trello
+        File search and metadata
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#shell-and-background-terminals" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Shell and background terminals
       
     </span>
   </a>
@@ -570,10 +581,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#file-search-and-metadata" class="md-nav__link">
+  <a href="#websocket-sessions" class="md-nav__link">
     <span class="md-ellipsis">
       
-        File search and metadata
+        WebSocket sessions
       
     </span>
   </a>
@@ -581,10 +592,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#shell-and-background-terminals" class="md-nav__link">
+  <a href="#home-assistant-and-trello" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Shell and background terminals
+        Home Assistant and Trello
       
     </span>
   </a>
@@ -2053,7 +2064,7 @@
   <span class="md-ellipsis">
     
   
-    Toolset policy and activation
+    Toolset policy
   
 
     
@@ -2568,14 +2579,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../tutorials/commands/activation/" class="md-nav__link">
+      <a href="../tutorials/commands/scope/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    Open a toolset from a slash command
+    Change a toolset option from a slash command
   
 
     
@@ -2731,10 +2742,10 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#toolsets" class="md-nav__link">
+  <a href="#discover-and-call-tools" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Toolsets
+        Discover and call tools
       
     </span>
   </a>
@@ -2742,10 +2753,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#keeping-instructions-stable" class="md-nav__link">
+  <a href="#recover-from-an-interrupted-cell" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Keeping instructions stable
+        Recover from an interrupted cell
       
     </span>
   </a>
@@ -2753,10 +2764,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#websocket-sessions" class="md-nav__link">
+  <a href="#context-and-session-state" class="md-nav__link">
     <span class="md-ellipsis">
       
-        WebSocket sessions
+        Context and session state
       
     </span>
   </a>
@@ -2764,10 +2775,21 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#home-assistant-and-trello" class="md-nav__link">
+  <a href="#file-search-and-metadata" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Home Assistant and Trello
+        File search and metadata
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#shell-and-background-terminals" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Shell and background terminals
       
     </span>
   </a>
@@ -2797,10 +2819,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#file-search-and-metadata" class="md-nav__link">
+  <a href="#websocket-sessions" class="md-nav__link">
     <span class="md-ellipsis">
       
-        File search and metadata
+        WebSocket sessions
       
     </span>
   </a>
@@ -2808,10 +2830,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#shell-and-background-terminals" class="md-nav__link">
+  <a href="#home-assistant-and-trello" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Shell and background terminals
+        Home Assistant and Trello
       
     </span>
   </a>
@@ -2839,73 +2861,30 @@
 
 
 <h1 id="built-in-toolsets">Built-in toolsets</h1>
-<p><code>xah</code> ships with a collection of toolsets that cover common agent capabilities. A
-custom harness can enable the toolsets it needs through its <code>Toolsets</code> definition.</p>
-<h2 id="toolsets">Toolsets</h2>
-<ul>
-<li><strong>Acp</strong> — <a href="../agents/">Run other agents</a> through <code>Acp-Launch</code>. Pair it with <strong>Subagent</strong> to drive Codex, Claude Code, or another agent that speaks ACP over standard input and output.</li>
-<li><strong>Context</strong> — Manage the conversation context. When usage reaches the
-  configured threshold, the agent is prompted to write a continuation summary.
-  Before replacing older history, <code>xah</code> writes the full model-message history to
-  <code>&lt;working-directory&gt;/&lt;agent-home-name&gt;/compaction/&lt;session-id&gt;-&lt;timestamp&gt;.json</code>
-  and includes the archive path in the continuation context. Successful
-  compaction preserves system instructions and continues later tool rounds from
-  the compacted conversation.</li>
-<li><strong>Files</strong> — Read file and directory metadata; read, write, edit, move, search,
-  create, and remove files and directories.</li>
-<li><strong>Knowledgebase</strong> — Search and retrieve web pages and fixed collections.</li>
-<li><strong>Management</strong> — List available toolsets and activate them at runtime.</li>
-<li><strong>Python</strong> — Run Python code, manage packages, and run tests.</li>
-<li><strong>Shell</strong> — Execute shell commands.</li>
-<li><strong>Skills</strong> — Discover and load agent skills.</li>
-<li><strong>Subagent</strong> — Start local agents or manage agents launched by <strong>Acp</strong>. Send follow-ups, discover commands, answer permission requests, and collect results.</li>
-<li><strong>Terminals</strong> — Start and manage background shell commands.</li>
-<li><strong>Todo</strong> — Manage a todo list and its task statuses.</li>
-<li><strong>Utils</strong> — Check the local date, time and time zone with <code>Utils-Time</code>, or pause with <code>Utils-Sleep</code>.</li>
-<li><strong>Web</strong> — Research the web, make HTTP requests, and connect to WebSocket services.</li>
-</ul>
-<h2 id="keeping-instructions-stable">Keeping instructions stable</h2>
-<p>The harness appends the working directory and read and write roots to conversation history. When a root changes, the next request includes a complete replacement snapshot. The latest notification supersedes earlier ones. This changes how the model learns about permissions, not how tools enforce them.</p>
-<p>Keep changing state in tool results so providers can reuse a matching prompt prefix. Use <code>Todo-Read</code> for the current task list and <code>Terminals-Status</code> without an ID for terminal statuses. <code>Skills-Load</code> returns the selected texts without changing the catalogue of summaries. Activating a toolset still changes the tools sent to the model and can interrupt cache reuse.</p>
-<p>After compaction, the handoff points to <code>Todo-Read</code> if tasks exist and lists previously loaded skill IDs. Reload any guidance you still need with <code>Skills-Load</code>. Active tools remain available.</p>
-<h2 id="websocket-sessions">WebSocket sessions</h2>
-<p>The Web toolset uses <a href="https://github.com/vi/websocat">websocat</a> from the
-harness host's <code>PATH</code> for outbound WebSocket sessions.</p>
-<ol>
-<li>Call <code>Web-WebSocket</code> with a <code>ws://</code> or <code>wss://</code> URL and optional HTTP
-   handshake <code>headers</code>. Leave <code>timeout</code> unset unless the client should stop
-   after a fixed number of seconds.</li>
-<li>Pass the returned <code>terminal_id</code> to <code>Web-WebSocketSend</code>. Use a single-line
-   string for plain text or an object or array for compact JSON. Websocat
-   handles empty, multiline, or oversized inputs; arbitrary text is not
-   guaranteed to map to one message. If mixing in <code>Terminals-Send</code>, leave the
-   input at a line boundary before switching back.</li>
-<li>Check <code>Terminals-Status</code> for a short transcript tail, or read the terminal
-   log with the Files tools. Use <code>Terminals-Kill</code> to stop the client. A running
-   process does not confirm the handshake, and a successful write does not
-   confirm that the peer received it.</li>
-</ol>
-<p>URLs and header values can appear in process arguments and tool output. The
-opener does not provide secret handling.</p>
-<h2 id="home-assistant-and-trello">Home Assistant and Trello</h2>
-<p>Custom harnesses can register <code>HomeAssistant</code> from <code>xah.toolsets.ha.toolset</code>
-or <code>Trello</code> from <code>xah.toolsets.trello.toolset</code>. Neither is registered by the
-stock harness. Configure the service URL and credentials in <a href="../settings/">Settings</a>.
-Both REST tools accept API paths relative to the configured URL.</p>
-<p>For the Home Assistant WebSocket API, open a session with
-<code>HomeAssistant-WebSocket</code>. Wait for <code>auth_required</code> in the terminal transcript,
-then call <code>HomeAssistant-Authenticate</code> with that terminal ID. It sends the
-configured token without including it in the tool preview or outgoing log entry.
-After the server replies <code>auth_ok</code>, use the generic WebSocket sender from the
-Web toolset. Include a <code>type</code> and an increasing integer <code>id</code> in each command.</p>
+<p>The model sees one tool, <code>execute</code>. It runs a Python cell in a persistent Monty interpreter. The harness's <code>Toolsets</code> collection determines which tools the cell can call. The stock harness registers Context, Files, Terminals, Shell, Python, Skills, Todo and Utils. A custom harness can add others, such as Web, Knowledgebase, <a href="../agents/">Acp and Subagent</a>.</p>
+<h2 id="discover-and-call-tools">Discover and call tools</h2>
+<p>Use <code>tool.list()</code> to see the available namespaces. Inspect a group with <code>tool.files.info()</code> or a single tool with <code>tool.files.read.info()</code>. The latter describes the inputs and the result members available in the cell.</p>
+<p>For example, ask the model to read <code>notes.txt</code> and report just the lines that mention a deadline. Its cell can keep the structured result and display only the matching lines:</p>
+<div class="language-python highlight"><pre><span></span><code><span class="n">notes</span> <span class="o">=</span> <span class="n">tool</span><span class="o">.</span><span class="n">files</span><span class="o">.</span><span class="n">read</span><span class="p">(</span><span class="n">path</span><span class="o">=</span><span class="s1">'notes.txt'</span><span class="p">)</span>
+<span class="p">[(</span><span class="n">line</span><span class="o">.</span><span class="n">number</span><span class="p">,</span> <span class="n">line</span><span class="o">.</span><span class="n">text</span><span class="p">)</span> <span class="k">for</span> <span class="n">line</span> <span class="ow">in</span> <span class="n">notes</span><span class="o">.</span><span class="n">lines</span> <span class="k">if</span> <span class="s1">'deadline'</span> <span class="ow">in</span> <span class="n">line</span><span class="o">.</span><span class="n">text</span><span class="o">.</span><span class="n">lower</span><span class="p">()]</span>
+</code></pre></div>
+<p>A later cell in the same session can use <code>notes.text</code> without reading the file again. That value is a snapshot, not a live view of the file. Print values or end the cell with an expression to display them. Display limits apply to the cell output; they don't shorten the values saved in the interpreter.</p>
+<p>Calls run synchronously. A cell can make several calls, each subject to its own <a href="../tutorials/tools/policy/">policy and approval</a>. For example, a read can succeed even if the user declines a subsequent edit. A disabled tool isn't offered for discovery, and a previously saved reference doesn't grant permission to use it.</p>
+<h2 id="recover-from-an-interrupted-cell">Recover from an interrupted cell</h2>
+<p>A cell isn't a transaction. Suppose you approve a write to <code>audit.txt</code> and decline a second write to <code>duplicate.txt</code> in the same cell. The first file remains, the second write doesn't run, and the interpreter loses its variables and definitions. Ask the agent to check the files before retrying so it doesn't repeat completed work.</p>
+<p>Cancelling a running cell or reaching the interpreter's time or memory limit also clears interpreter state. A shortened display is different: the model can still inspect a smaller slice of a saved result in another cell. For example, after saving <code>notes</code> above, it can display <code>notes.lines[:3]</code>.</p>
+<h2 id="context-and-session-state">Context and session state</h2>
+<p>The harness announces the working directory and read and write roots at session start, when selections change and after compaction. To check changing state, call <code>tool.todo.read()</code> or <code>tool.terminals.status()</code>. Use <code>tool.skills.load</code> to retrieve skill texts without changing the catalogue of summaries. <code>tool.utils.time()</code> reports local time; <code>tool.utils.sleep</code> waits for feedback or a timeout.</p>
+<p>When context usage reaches the configured threshold, the agent is prompted to write a continuation summary. <code>tool.context.compact</code> schedules replacement of older history at the request boundary. The harness archives the model messages at <code>&lt;working-directory&gt;/&lt;agent-home-name&gt;/compaction/&lt;session-id&gt;-&lt;timestamp&gt;.json</code> and includes that path in the handoff. Compaction preserves system instructions and the interpreter. The handoff identifies previously loaded skills and points to the task list if one exists.</p>
+<h2 id="file-search-and-metadata">File search and metadata</h2>
+<p><code>tool.files.search</code> returns paths relative to the working directory, even when searching a subdirectory. Use <code>exclude</code> to skip generated files or directories. For example, <code>exclude=['*.tmp', 'build/**']</code> skips temporary files at any depth and the build directory at the search root.</p>
+<p><code>tool.files.metadata</code> reports the type, size, ownership, permission bits and modification time without reading the contents. For symbolic links, both the directory entry and its resolved target must be within the permitted root. Metadata describes the link itself. <code>tool.files.remove</code> removes the link, leaving its target intact.</p>
+<h2 id="shell-and-background-terminals">Shell and background terminals</h2>
+<p><code>tool.shell.run</code> accepts a <code>script</code> and runs it in the working directory. Commands have no execution timeout by default; set <code>timeout</code> when a limit is needed. Long-running commands continue as managed terminals. Call <code>tool.terminals.status()</code> for summaries, or supply a <code>terminal_id</code> to check a particular terminal. Use the Files tools to inspect or search the complete output log.</p>
 <h2 id="interactive-python">Interactive Python</h2>
-<p><code>Python-REPL</code> starts a persistent interpreter in the project's <code>.venv</code>. Pass its terminal ID to <code>Terminals-Send</code> to reuse imports, variables and functions across calls. End an indented block with a blank line. If the result isn't visible yet, check <code>Terminals-Status</code> rather than sending the code again. Send <code>exit()</code> when finished. Start a new interpreter to test changes to modules you've already imported.</p>
+<p><code>tool.python.repl</code> starts a separate interpreter in the project's <code>.venv</code>. Unlike the Monty cell itself, this interpreter runs project code on the host. Pass its terminal ID to <code>tool.terminals.send</code> to reuse imports, variables and functions. End an indented block with a blank line. If a result isn't visible yet, check <code>tool.terminals.status</code> rather than sending the code again. Send <code>exit()</code> when finished. Start a new interpreter to test changes to modules you've already imported.</p>
 <h2 id="python-code-navigation">Python code navigation</h2>
-<p>Select a <code>project</code> relative to the working directory, or omit it to use that
-directory. The tools use the project's existing <code>.venv</code>; Jedi is installed
-with <code>xah</code>, not in the target environment. Use these tools with trusted
-virtualenvs: Jedi starts the selected interpreter and Python runs its normal
-startup hooks.</p>
+<p>Select a <code>project</code> relative to the working directory, or omit it to use that directory. The tools use the project's existing <code>.venv</code>; Jedi is installed with <code>xah</code>, not in the target environment. Use these tools with trusted virtualenvs: Jedi starts the selected interpreter and Python runs its normal startup hooks.</p>
 <table>
 <thead>
 <tr>
@@ -2916,55 +2895,39 @@ startup hooks.</p>
 </thead>
 <tbody>
 <tr>
-<td><code>Python-Inspect</code></td>
+<td><code>tool.python.inspect</code></td>
 <td>Qualified <code>symbol</code></td>
-<td>Definition locations, signatures, documentation, and public declarations</td>
+<td>Definition locations, signatures, documentation and public declarations</td>
 </tr>
 <tr>
-<td><code>Python-Definition</code></td>
+<td><code>tool.python.definition</code></td>
 <td>Project-relative <code>file</code>, one-based <code>line</code>, zero-based <code>column</code></td>
 <td>Declaration at a source location, following imports</td>
 </tr>
 <tr>
-<td><code>Python-Symbols</code></td>
+<td><code>tool.python.symbols</code></td>
 <td>Exact <code>symbol</code> or dotted import path</td>
 <td>Matching declarations</td>
 </tr>
 <tr>
-<td><code>Python-References</code></td>
+<td><code>tool.python.references</code></td>
 <td>Dotted <code>symbol</code>, such as <code>garden.tools.Planter.fill</code></td>
 <td>Statically resolvable uses, with locations and excerpts</td>
 </tr>
 </tbody>
 </table>
-<p>Workspace searches cover the project and readable editable checkouts registered
-in the virtualenv. Set <code>include_dependencies</code> to allow qualified lookups and
-resolution into installed dependencies; it does not scan all of site-packages
-for uses. References are best-effort: Jedi may miss dynamic dispatch and limits
-how many files it searches.</p>
-<h2 id="file-search-and-metadata">File search and metadata</h2>
-<p><code>Files-Search</code> returns paths relative to the working directory, even when you search a subdirectory. Use <code>exclude</code> to skip generated files or directories. For example, <code>exclude=["*.tmp", "build/**"]</code> skips temporary files at any depth and the build directory at the search root.</p>
-<p>For symbolic links, both the directory entry and its resolved target must be within the permitted root. <code>Files-Metadata</code> describes the link itself. <code>Files-Remove</code> removes the link, leaving its target intact.</p>
-<p>The Files toolset's read-only <code>Metadata</code> tool accepts a path relative to the
-working directory. It reports the file or directory type, size, owner and group
-names and IDs, permission bits, and modification time without reading the
-contents.</p>
-<p>The default <code>xah</code> harness registers Context, Files, Terminals, Shell, Python,
-Skills, Todo, Utils, and Management. Management starts active and lets the
-model activate other toolsets as needed. Knowledgebase, Subagent, and Web are
-also in the built-in catalogue and can be registered by a custom harness. See
-<a href="../tutorials/tools/policy/">Toolset policy and activation</a> for how activation
-and user approval affect which tools the model can call.</p>
-<h2 id="shell-and-background-terminals">Shell and background terminals</h2>
-<p>The Shell tool accepts a <code>script</code> argument and runs it in the working directory.
-If a command needs adversarial review, the review includes the command as well as
-the reasons for the decision. Shell commands have no execution timeout by
-default; set <code>timeout</code> when a limit is needed.</p>
-<p>Long-running commands continue in the background as managed terminals. Their
-status messages include a short output tail and how recently output was
-produced. The terminal status tool can return summaries for all managed
-terminals when called without a terminal ID; use the Files tools to inspect or
-search the complete output log.</p>
+<p>Workspace searches cover the project and readable editable checkouts registered in the virtualenv. Set <code>include_dependencies</code> to allow qualified lookups and resolution into installed dependencies; it does not scan all of site-packages for uses. References are best-effort: Jedi may miss dynamic dispatch and limits how many files it searches.</p>
+<h2 id="websocket-sessions">WebSocket sessions</h2>
+<p>The Web toolset uses <a href="https://github.com/vi/websocat">websocat</a> from the harness host's <code>PATH</code> for outbound WebSocket sessions.</p>
+<ol>
+<li>Call <code>tool.web.web_socket</code> with a <code>ws://</code> or <code>wss://</code> URL and optional HTTP handshake <code>headers</code>. Leave <code>timeout</code> unset unless the client should stop after a fixed number of seconds.</li>
+<li>If you saved the result as <code>connection</code>, pass <code>terminal_id=connection.terminal.id</code> to <code>tool.web.web_socket_send</code>. Use a single-line string for plain text or an object or array for compact JSON. Websocat handles empty, multiline or oversized inputs; arbitrary text isn't guaranteed to map to one message. If mixing in <code>tool.terminals.send</code>, leave the input at a line boundary before switching back.</li>
+<li>Check <code>tool.terminals.status</code> for a short transcript tail or read the terminal log with the Files tools. Use <code>tool.terminals.kill</code> to stop the client. A running process doesn't confirm the handshake, and a successful write doesn't confirm receipt.</li>
+</ol>
+<p>URLs and header values can appear in process arguments and tool output. The opener doesn't provide secret handling.</p>
+<h2 id="home-assistant-and-trello">Home Assistant and Trello</h2>
+<p>Custom harnesses can register <code>HomeAssistant</code> from <code>xah.toolsets.ha.toolset</code> or <code>Trello</code> from <code>xah.toolsets.trello.toolset</code>. Configure the service URL and credentials in <a href="../settings/">Settings</a>. Both REST tools accept API paths relative to the configured URL.</p>
+<p>For the Home Assistant WebSocket API, open a session with <code>tool.home_assistant.web_socket</code>. Wait for <code>auth_required</code> in the terminal transcript, then call <code>tool.home_assistant.authenticate</code> with that terminal ID. It sends the configured token without including it in the tool preview or outgoing log entry. After the server replies <code>auth_ok</code>, use the generic WebSocket sender from the Web toolset. Include a <code>type</code> and an increasing integer <code>id</code> in each command.</p>
 
 
 

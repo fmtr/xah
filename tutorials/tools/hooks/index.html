@@ -2008,7 +2008,7 @@
   <span class="md-ellipsis">
     
   
-    Toolset policy and activation
+    Toolset policy
   
 
     
@@ -2523,14 +2523,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../../commands/activation/" class="md-nav__link">
+      <a href="../../commands/scope/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    Open a toolset from a slash command
+    Change a toolset option from a slash command
   
 
     
@@ -2823,11 +2823,13 @@ History: allowed, declined. Latest: none.
 <p>When Shell’s reviewer flags a proposed command, the validator holds the review reasons in temporary state keyed by the tool call ID. Once the user answers, <code>after_approval()</code> or <code>after_decline()</code> removes that pending entry and remembers the reasons in the corresponding session history. The next review gets both sets of reasons as context. That history helps the reviewer understand past choices; it is not blanket permission to run future commands.</p>
 <details>
 <summary>Show the Shell implementation</summary>
-<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">collections.abc</span><span class="w"> </span><span class="kn">import</span> <span class="n">Sequence</span>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">__future__</span><span class="w"> </span><span class="kn">import</span> <span class="n">annotations</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">collections.abc</span><span class="w"> </span><span class="kn">import</span> <span class="n">Sequence</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">functools</span><span class="w"> </span><span class="kn">import</span> <span class="n">cached_property</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">secrets</span><span class="w"> </span><span class="kn">import</span> <span class="n">token_hex</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">textwrap</span><span class="w"> </span><span class="kn">import</span> <span class="n">indent</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">ClassVar</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">TYPE_CHECKING</span><span class="p">,</span> <span class="n">ClassVar</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">cached_classproperty</span><span class="w"> </span><span class="kn">import</span> <span class="n">cached_classproperty</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pydantic</span><span class="w"> </span><span class="kn">import</span> <span class="n">Field</span>
@@ -2840,15 +2842,25 @@ History: allowed, declined. Latest: none.
 <span class="kn">from</span><span class="w"> </span><span class="nn">corio.shell.dsl.expression</span><span class="w"> </span><span class="kn">import</span> <span class="n">Expression</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">xah.class_collections</span><span class="w"> </span><span class="kn">import</span> <span class="n">classes</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">xah.harness.base</span><span class="w"> </span><span class="kn">import</span> <span class="n">Harness</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">xah.instructions.base</span><span class="w"> </span><span class="kn">import</span> <span class="n">Instruction</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">xah.options.base</span><span class="w"> </span><span class="kn">import</span> <span class="n">Policy</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">xah.toolsets.base.common</span><span class="w"> </span><span class="kn">import</span> <span class="n">ToolsetBase</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">xah.toolsets.base.exposure</span><span class="w"> </span><span class="kn">import</span> <span class="n">Exposed</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">xah.toolsets.base.input</span><span class="w"> </span><span class="kn">import</span> <span class="n">Input</span> <span class="k">as</span> <span class="n">InputBase</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">xah.toolsets.base.tool</span><span class="w"> </span><span class="kn">import</span> <span class="n">Kinds</span><span class="p">,</span> <span class="n">ToolState</span><span class="p">,</span> <span class="n">Validation</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">xah.toolsets.base.tool</span><span class="w"> </span><span class="kn">import</span> <span class="n">Kinds</span><span class="p">,</span> <span class="n">Tool</span><span class="p">,</span> <span class="n">ToolState</span><span class="p">,</span> <span class="n">Validation</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">xah.toolsets.fs.read</span><span class="w"> </span><span class="kn">import</span> <span class="n">Read</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">xah.toolsets.fs.search</span><span class="w"> </span><span class="kn">import</span> <span class="n">Search</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">xah.toolsets.fs.toolset</span><span class="w"> </span><span class="kn">import</span> <span class="n">Files</span> <span class="k">as</span> <span class="n">FilesBase</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">xah.toolsets.shell.option</span><span class="w"> </span><span class="kn">import</span> <span class="n">AdversaryModel</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">xah.toolsets.shell.toolset</span><span class="w"> </span><span class="kn">import</span> <span class="n">Shell</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">xah.toolsets.terminal.base</span><span class="w"> </span><span class="kn">import</span> <span class="n">TerminalOutput</span><span class="p">,</span> <span class="n">TerminalTool</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">xah.toolsets.terminal.toolset</span><span class="w"> </span><span class="kn">import</span> <span class="n">Terminals</span>
+
+<span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">pydantic_ai</span><span class="w"> </span><span class="kn">import</span> <span class="n">Agent</span>
+
+    <span class="kn">from</span><span class="w"> </span><span class="nn">xah.harness.deps</span><span class="w"> </span><span class="kn">import</span> <span class="n">HarnessAgentDeps</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">xah.toolsets.base.projection.base</span><span class="w"> </span><span class="kn">import</span> <span class="n">ProjectionContent</span>
 
 
 <span class="k">class</span><span class="w"> </span><span class="nc">AdversaryDecision</span><span class="p">(</span><span class="n">dm</span><span class="o">.</span><span class="n">Base</span><span class="p">):</span>
@@ -2859,21 +2871,26 @@ History: allowed, declined. Latest: none.
 
 
 <span class="k">class</span><span class="w"> </span><span class="nc">HarnessTerminalAdversary</span><span class="p">(</span><span class="n">Harness</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""</span>
+
+<span class="sd">    Review a pending shell command and decide whether to block it.</span>
+
+<span class="sd">    """</span>
+
     <span class="nd">@cached_property</span>
-    <span class="k">def</span><span class="w"> </span><span class="nf">output</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">output</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">type</span><span class="p">[</span><span class="n">AdversaryDecision</span><span class="p">]:</span>
         <span class="k">return</span> <span class="n">AdversaryDecision</span>
 
     <span class="nd">@classes</span>
-    <span class="k">def</span><span class="w"> </span><span class="nf">Instructions</span><span class="p">(</span><span class="bp">cls</span><span class="p">):</span>
-        <span class="kn">from</span><span class="w"> </span><span class="nn">xah.instructions.paths</span><span class="w"> </span><span class="kn">import</span> <span class="n">Paths</span>
-        <span class="k">return</span> <span class="p">[</span><span class="n">Paths</span><span class="p">]</span>
-
+    <span class="k">def</span><span class="w"> </span><span class="nf">Instructions</span><span class="p">(</span><span class="bp">cls</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">type</span><span class="p">[</span><span class="n">Instruction</span><span class="p">]]:</span>
+        <span class="c1"># The reviewer gets its review prompt and the parent's path notifications only.</span>
+        <span class="k">return</span> <span class="p">[]</span>
 
     <span class="nd">@classes</span>
-    <span class="k">def</span><span class="w"> </span><span class="nf">Toolsets</span><span class="p">(</span><span class="bp">cls</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">Toolsets</span><span class="p">(</span><span class="bp">cls</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">type</span><span class="p">[</span><span class="n">ToolsetBase</span><span class="p">]]:</span>
         <span class="k">class</span><span class="w"> </span><span class="nc">Files</span><span class="p">(</span><span class="n">FilesBase</span><span class="p">):</span>
             <span class="nd">@classes</span>
-            <span class="k">def</span><span class="w"> </span><span class="nf">Tools</span><span class="p">(</span><span class="bp">cls</span><span class="p">):</span>
+            <span class="k">def</span><span class="w"> </span><span class="nf">Tools</span><span class="p">(</span><span class="bp">cls</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">type</span><span class="p">[</span><span class="n">Tool</span><span class="p">]]:</span>
                 <span class="k">return</span> <span class="p">[</span><span class="n">Read</span><span class="p">,</span> <span class="n">Search</span><span class="p">]</span>
 
         <span class="k">return</span> <span class="p">[</span><span class="n">Files</span><span class="p">]</span>
@@ -2883,7 +2900,12 @@ History: allowed, declined. Latest: none.
     <span class="n">COMMAND_LANGUAGE</span> <span class="o">=</span> <span class="kc">None</span>
 
     <span class="nd">@property</span>
-    <span class="k">def</span><span class="w"> </span><span class="nf">command</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">command</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Exposed</span><span class="p">[</span><span class="nb">str</span><span class="p">]:</span>
+<span class="w">        </span><span class="sd">"""</span>
+
+<span class="sd">        Shell script the terminal is running.</span>
+
+<span class="sd">        """</span>
         <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">request</span><span class="o">.</span><span class="n">input</span><span class="o">.</span><span class="n">script</span>
 
 
@@ -2891,23 +2913,27 @@ History: allowed, declined. Latest: none.
     <span class="n">script</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="n">Field</span><span class="p">(</span><span class="n">description</span><span class="o">=</span><span class="s2">"Shell script to execute in the working directory."</span><span class="p">)</span>
 
     <span class="nd">@property</span>
-    <span class="k">def</span><span class="w"> </span><span class="nf">title</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">title</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
         <span class="k">return</span> <span class="sa">f</span><span class="s2">"Running shell script `</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">preview</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">script</span><span class="p">,</span><span class="w"> </span><span class="n">limit</span><span class="o">=</span><span class="mi">20</span><span class="p">)</span><span class="si">}</span><span class="s2">`"</span>
 
     <span class="nd">@property</span>
-    <span class="k">def</span><span class="w"> </span><span class="nf">content</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">content</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="n">ProjectionContent</span><span class="p">]:</span>
         <span class="k">return</span> <span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">content_block</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">code_block</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">script</span><span class="p">))]</span>
 
 
-<span class="k">class</span><span class="w"> </span><span class="nc">Run</span><span class="p">(</span><span class="n">TerminalTool</span><span class="p">,</span> <span class="n">Input</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">"""Run a shell command in the working directory."""</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">Run</span><span class="p">(</span><span class="n">TerminalTool</span><span class="p">[</span><span class="n">Shell</span><span class="p">],</span> <span class="n">Input</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""</span>
+
+<span class="sd">    Run a shell command in the working directory.</span>
+
+<span class="sd">    """</span>
 
     <span class="nd">@ccp</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">Output</span><span class="p">(</span><span class="bp">cls</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">type</span><span class="p">[</span><span class="n">ShellOutput</span><span class="p">]:</span>
         <span class="k">return</span> <span class="n">ShellOutput</span>
 
     <span class="nd">@classes</span>
-    <span class="k">def</span><span class="w"> </span><span class="nf">Validators</span><span class="p">(</span><span class="bp">cls</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">Validators</span><span class="p">(</span><span class="bp">cls</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">type</span><span class="p">[</span><span class="n">Tool</span><span class="p">]]:</span>
         <span class="k">return</span> <span class="p">[</span><span class="n">AdversarialApproval</span><span class="p">]</span>
 
     <span class="nd">@cached_property</span>
@@ -2918,7 +2944,7 @@ History: allowed, declined. Latest: none.
 
 <span class="k">class</span><span class="w"> </span><span class="nc">AdversarialApproval</span><span class="p">(</span><span class="n">Run</span><span class="p">):</span>
     <span class="nd">@cached_classproperty</span>
-    <span class="k">def</span><span class="w"> </span><span class="nf">State</span><span class="p">(</span><span class="bp">cls</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">State</span><span class="p">(</span><span class="bp">cls</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">type</span><span class="p">[</span><span class="n">ToolState</span><span class="p">]:</span>
         <span class="k">class</span><span class="w"> </span><span class="nc">State</span><span class="p">(</span><span class="n">ToolState</span><span class="p">):</span>
             <span class="n">approveds</span><span class="p">:</span> <span class="nb">set</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="n">Field</span><span class="p">(</span><span class="n">default_factory</span><span class="o">=</span><span class="nb">set</span><span class="p">)</span>
             <span class="n">declineds</span><span class="p">:</span> <span class="nb">set</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="n">Field</span><span class="p">(</span><span class="n">default_factory</span><span class="o">=</span><span class="nb">set</span><span class="p">)</span>
@@ -3075,7 +3101,7 @@ History: allowed, declined. Latest: none.
         <span class="k">return</span> <span class="n">harness</span>
 
     <span class="nd">@cached_property</span>
-    <span class="k">def</span><span class="w"> </span><span class="nf">agent</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">agent</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Agent</span><span class="p">[</span><span class="n">HarnessAgentDeps</span><span class="p">,</span> <span class="n">AdversaryDecision</span><span class="p">]:</span>
         <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">harness</span><span class="o">.</span><span class="n">agent</span>
 
     <span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">get_decision</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">AdversaryDecision</span><span class="p">:</span>
@@ -3088,7 +3114,7 @@ History: allowed, declined. Latest: none.
         <span class="p">)</span><span class="o">.</span><span class="n">output</span>
         <span class="k">return</span> <span class="n">decision</span>
 
-    <span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">validate</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+    <span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">validate</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">policy</span><span class="o">.</span><span class="n">value</span> <span class="o">==</span> <span class="n">Policy</span><span class="o">.</span><span class="n">Policies</span><span class="o">.</span><span class="n">FULL</span><span class="p">:</span>
             <span class="k">return</span>
 
@@ -3102,11 +3128,11 @@ History: allowed, declined. Latest: none.
             <span class="n">reasons</span> <span class="o">=</span> <span class="n">decision</span><span class="o">.</span><span class="n">reasons</span> <span class="o">+</span> <span class="p">[</span><span class="n">script</span><span class="p">]</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">validation</span><span class="o">.</span><span class="n">messages</span><span class="o">.</span><span class="n">approval</span><span class="o">.</span><span class="n">extend</span><span class="p">(</span><span class="n">reasons</span><span class="p">)</span>
 
-    <span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">after_approval</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+    <span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">after_approval</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
         <span class="n">reasons</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">state</span><span class="o">.</span><span class="n">pending</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">ctx</span><span class="o">.</span><span class="n">tool_call_id</span><span class="p">,</span> <span class="nb">set</span><span class="p">())</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">state</span><span class="o">.</span><span class="n">approveds</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="n">reasons</span><span class="p">)</span>
 
-    <span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">after_decline</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+    <span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">after_decline</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
         <span class="n">reasons</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">state</span><span class="o">.</span><span class="n">pending</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">ctx</span><span class="o">.</span><span class="n">tool_call_id</span><span class="p">,</span> <span class="nb">set</span><span class="p">())</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">state</span><span class="o">.</span><span class="n">declineds</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="n">reasons</span><span class="p">)</span>
 </code></pre></div>

@@ -1932,7 +1932,7 @@
   <span class="md-ellipsis">
     
   
-    Toolset policy and activation
+    Toolset policy
   
 
     
@@ -2447,14 +2447,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../../commands/activation/" class="md-nav__link">
+      <a href="../../commands/scope/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    Open a toolset from a slash command
+    Change a toolset option from a slash command
   
 
     
@@ -2627,30 +2627,39 @@
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">pydantic</span><span class="w"> </span><span class="kn">import</span> <span class="n">Field</span>
 
-<span class="kn">from</span><span class="w"> </span><span class="nn">xah</span><span class="w"> </span><span class="kn">import</span> <span class="n">Tool</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">xah</span><span class="w"> </span><span class="kn">import</span> <span class="n">Exposed</span><span class="p">,</span> <span class="n">Tool</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">xah.toolsets.base.output</span><span class="w"> </span><span class="kn">import</span> <span class="n">Output</span>
+
+
+<span class="k">class</span><span class="w"> </span><span class="nc">AgeOutput</span><span class="p">(</span><span class="n">Output</span><span class="p">):</span>
+    <span class="n">user</span><span class="p">:</span> <span class="n">Exposed</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span>  <span class="c1"># (1)!</span>
+    <span class="n">age</span><span class="p">:</span> <span class="n">Exposed</span><span class="p">[</span><span class="nb">int</span><span class="p">]</span>  <span class="c1"># (2)!</span>
 
 
 <span class="k">class</span><span class="w"> </span><span class="nc">AgeTool</span><span class="p">(</span><span class="n">Tool</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""Use this tool to provide a randomly generated age for a named user."""</span>
-    <span class="c1"># (1)!</span>
+    <span class="c1"># (3)!</span>
 
-    <span class="c1"># (2)!</span>
+    <span class="c1"># (4)!</span>
     <span class="n">user</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="n">Field</span><span class="p">(</span>
         <span class="o">...</span><span class="p">,</span>
-        <span class="n">description</span><span class="o">=</span><span class="s2">"The name of the user whose age you want to know."</span><span class="p">,</span>  <span class="c1"># (3)!</span>
+        <span class="n">description</span><span class="o">=</span><span class="s2">"The name of the user whose age you want to know."</span><span class="p">,</span>  <span class="c1"># (5)!</span>
     <span class="p">)</span>
 
-    <span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">run</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
-        <span class="c1"># (4)!</span>
+    <span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">run</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">AgeOutput</span><span class="p">:</span>
+        <span class="c1"># (6)!</span>
         <span class="n">age</span> <span class="o">=</span> <span class="n">randint</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">100</span><span class="p">)</span>
-        <span class="k">return</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">user</span><span class="si">}</span><span class="s2"> is </span><span class="si">{</span><span class="n">age</span><span class="si">}</span><span class="s2"> years old."</span>
+        <span class="k">return</span> <span class="n">AgeOutput</span><span class="p">(</span><span class="n">user</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">user</span><span class="p">,</span> <span class="n">age</span><span class="o">=</span><span class="n">age</span><span class="p">)</span>
 </code></pre></div>
 <ol>
+<li><code>Exposed</code> marks the fields the agent can read from the result in its cell. Fields without it stay on the host side.</li>
+<li>The result is a structured model, so the agent can branch on the number instead of parsing prose.</li>
 <li>The tool docstring is exposed to the agent, so use it to explain when and why it should call the tool.</li>
 <li>Tools are Pydantic AI models and support Python type annotations and Pydantic <code>Field</code>s.</li>
 <li>Field descriptions are also exposed to the agent and provide guidance for each argument.</li>
-<li>The toolset calls <code>on_run()</code> when the model selects the tool. By default, <code>on_run()</code> awaits <code>run()</code>, so <code>run()</code> remains the usual place to define tool behavior. Override <code>on_run()</code> to wrap or augment that behavior.</li>
+<li>The harness calls <code>run()</code> when the agent's cell calls the tool. By default it is awaited by <code>on_run()</code>, so <code>run()</code> remains the usual place to define tool behavior. Override <code>on_run()</code> to wrap or augment that behavior.</li>
 </ol>
+<p>The agent never sees this class directly. The harness registers one <code>execute</code> tool, and the agent calls the tool as a function, <code>tool.user_facts_toolset.age_tool(user=...)</code>, inside its cell. The returned model is shown to the cell with only its <code>Exposed</code> fields.</p>
 <p>This file defines the tool used by the following toolset and harness exercises; it is not a standalone agent to launch.</p>
 
 

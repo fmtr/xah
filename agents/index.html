@@ -2020,7 +2020,7 @@
   <span class="md-ellipsis">
     
   
-    Toolset policy and activation
+    Toolset policy
   
 
     
@@ -2535,14 +2535,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../tutorials/commands/activation/" class="md-nav__link">
+      <a href="../tutorials/commands/scope/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    Open a toolset from a slash command
+    Change a toolset option from a slash command
   
 
     
@@ -2823,7 +2823,7 @@ nix<span class="w"> </span>run<span class="w"> </span>github:numtide/llm-agents.
 </div>
 <div class="admonition warning">
 <p class="admonition-title">Approve only trusted programs</p>
-<p><code>Acp-Launch</code> asks for approval to start a process with your OS privileges. A fresh workspace keeps the task files separate, <strong>not</strong> the process. It can still access files, credentials, and the network. Check which data you give each agent and provider.</p>
+<p><code>tool.acp.launch</code> asks for approval to start a process with your OS privileges. A fresh workspace keeps the task files separate, <strong>not</strong> the process. It can still access files, credentials, and the network. Check which data you give each agent and provider.</p>
 </div>
 <h2 id="try-it-with-codex">Try it with Codex</h2>
 <p>Once you're signed in to Codex, ask <code>xah</code>:</p>
@@ -2842,32 +2842,32 @@ nix<span class="w"> </span>run<span class="w"> </span>github:numtide/llm-agents.
 <tbody>
 <tr>
 <td>Launch</td>
-<td><code>Acp-Launch</code> with <code>executable="npx"</code>, <code>args=["-y", "@agentclientprotocol/codex-acp"]</code></td>
+<td><code>tool.acp.launch</code> with <code>executable="npx"</code>, <code>args=["-y", "@agentclientprotocol/codex-acp"]</code></td>
 <td>Opened a session without sending a prompt. Each argument is a separate token, not a shell expression.</td>
 </tr>
 <tr>
 <td>Check settings</td>
-<td><code>Subagent-Inspect</code> with <code>view="config"</code></td>
+<td><code>tool.subagent.inspect</code> with <code>view="config"</code></td>
 <td>Codex offered <code>read-only</code> as a choice for <code>mode</code>.</td>
 </tr>
 <tr>
 <td>Set the mode</td>
-<td><code>Subagent-Configure</code> with <code>options={"mode": "read-only"}</code></td>
+<td><code>tool.subagent.configure</code> with <code>options={"mode": "read-only"}</code></td>
 <td>Codex confirmed the new mode.</td>
 </tr>
 <tr>
 <td>Send the first prompt</td>
-<td><code>Subagent-Send</code> with the label and reply instructions</td>
+<td><code>tool.subagent.send</code> with the label and reply instructions</td>
 <td><code>READY</code></td>
 </tr>
 <tr>
 <td>Follow up</td>
-<td><code>Subagent-Send</code> with the <strong>same ID</strong> and <code>message="Without tools, return just the label from my previous message."</code></td>
+<td><code>tool.subagent.send</code> with the <strong>same ID</strong> and <code>message="Without tools, return just the label from my previous message."</code></td>
 <td><code>lake-742</code></td>
 </tr>
 </tbody>
 </table>
-<p>The second answer demonstrates why the ID matters. Reuse it to continue the conversation. Launch again for an independent opinion. With <code>Subagent-Start</code> instead of <code>Acp-Launch</code>, the same controls manage an in-process agent that inherits the parent harness and permissions.</p>
+<p>The second answer demonstrates why the ID matters. Reuse it to continue the conversation. Launch again for an independent opinion. With <code>tool.subagent.start</code> instead of <code>tool.acp.launch</code>, the same controls manage an in-process agent that inherits the parent harness and permissions.</p>
 <h2 id="give-each-agent-the-right-files">Give each agent the right files</h2>
 <p>Choose one workspace option at launch:</p>
 <ul>
@@ -2877,10 +2877,10 @@ nix<span class="w"> </span>run<span class="w"> </span>github:numtide/llm-agents.
 </ul>
 <p>For a fresh workspace, a child <code>xah</code> harness copies its project instructions unless the template already provides them. Other agents follow their own rules for finding instructions.</p>
 <h2 id="manage-the-work-from-the-same-conversation">Manage the work from the same conversation</h2>
-<p><strong>Use the agent's own commands.</strong> Ask <code>xah</code> what the agent supports. <code>Subagent-Inspect</code> with <code>view="commands"</code> returns the latest advertised commands, descriptions, and argument hints. <code>Subagent-Send</code> sends a command as an ordinary message. For example, sending <code>/status</code> to Codex returned its model, directory, and approval settings. Commands and settings vary by agent.</p>
-<p><strong>Handle permission requests.</strong> When an agent asks to run a tool, <code>xah</code> gets a notification. <code>Subagent-Inspect</code> with <code>view="pending"</code> shows the proposed action and choices. <code>Subagent-Approve</code> takes the request ID and the agent's exact <code>option_id</code> for approval <strong>or rejection</strong>. Omitting the choice dismisses the request. In our Codex run, rejecting one write cancelled that turn without creating a file. Approving a different write once let Codex create the requested file in the same session.</p>
-<p><strong>Work in parallel.</strong> <code>Subagent-Send</code> with <code>wait=0</code> returns immediately. While one agent works, <code>xah</code> can start another or run its own checks. Completion feedback tells it when to collect each answer with <code>Subagent-Result</code>. Finish or cancel the current turn with <code>Subagent-Cancel</code> before sending another message to that agent.</p>
-<p><strong>Check the evidence.</strong> <code>Subagent-Status</code> lists sessions. Inspect <code>history</code> for turns or <code>events</code> for tool activity, then verify the actual files. <code>Subagent-Close</code> ends the conversation and stops the process. The workspace, stderr log, and event transcript remain at the paths returned by <code>Acp-Launch</code>.</p>
+<p><strong>Use the agent's own commands.</strong> Ask <code>xah</code> what the agent supports. <code>tool.subagent.inspect</code> with <code>view="commands"</code> returns the latest advertised commands, descriptions, and argument hints. <code>tool.subagent.send</code> sends a command as an ordinary message. For example, sending <code>/status</code> to Codex returned its model, directory, and approval settings. Commands and settings vary by agent.</p>
+<p><strong>Handle permission requests.</strong> When an agent asks to run a tool, <code>xah</code> gets a notification. <code>tool.subagent.inspect</code> with <code>view="pending"</code> shows the proposed action and choices. <code>tool.subagent.approve</code> takes the request ID and the agent's exact <code>option_id</code> for approval <strong>or rejection</strong>. Omitting the choice dismisses the request. In our Codex run, rejecting one write cancelled that turn without creating a file. Approving a different write once let Codex create the requested file in the same session.</p>
+<p><strong>Work in parallel.</strong> <code>tool.subagent.send</code> with <code>wait=0</code> returns immediately. While one agent works, <code>xah</code> can start another or run its own checks. Completion feedback tells it when to collect each answer with <code>tool.subagent.result</code>. Finish or cancel the current turn with <code>tool.subagent.cancel</code> before sending another message to that agent.</p>
+<p><strong>Check the evidence.</strong> <code>tool.subagent.status</code> lists sessions. Inspect <code>history</code> for turns or <code>events</code> for tool activity, then verify the actual files. <code>tool.subagent.close</code> ends the conversation and stops the process. The workspace, stderr log, and event transcript remain at the paths returned by <code>tool.acp.launch</code>.</p>
 
 
 
