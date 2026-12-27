@@ -63,10 +63,8 @@ class ToolsetBase:
     Command: ClassVar[type[Command] | None] = None
     ID: ClassVar[str | None] = None
     DESCRIPTION: ClassVar[str | None] = None
-    activated: bool = False
-    IS_MANAGEMENT: ClassVar[bool] = False
+    usage: ClassVar[str] = ''
     POLICY: ClassVar[str] = options.Policies.AUTO
-    SUPPORTS_REQUESTABLE: ClassVar[bool] = True
 
     async def close_session(self) -> None:
         """
@@ -96,7 +94,7 @@ class ToolsetBase:
 
     @ccp
     def prefix(cls) -> str:
-        return f"{cls.name}-"
+        return f'{strings.camel_to_snake(cls.name)}.'
 
     @classmethod
     def get_name(cls, tool_class: type[Tool]) -> str:
@@ -127,7 +125,7 @@ class ToolsetBase:
         """
         if name.startswith(cls.prefix):
             suffix = cls.get_suffix(name)
-        elif "-" in name:
+        elif '.' in name:
             if default is Empty:
                 raise KeyError(name)
             return default
@@ -215,13 +213,6 @@ class ToolsetBase:
             )
         ])
 
-    @property
-    def is_requestable(self) -> bool:
-        if not self.SUPPORTS_REQUESTABLE:
-            return False
-
-        return self.options.cls[options.Policy].value == options.Policies.REQUESTABLE
-
     def on_models_changed(self, models: ilist) -> None:
         for option in self.options:
             option.on_models_changed(models)
@@ -231,9 +222,6 @@ class ToolsetBase:
             option.on_model_selected(model)
 
     def after_compress(self) -> None:
-        pass
-
-    def enable_output_capture(self) -> None:
         pass
 
     def as_acp_toolset(self) -> Any:

@@ -9,15 +9,13 @@ from pydantic_ai.models.test import TestModel
 from pydantic_ai.usage import RunUsage
 
 from xah.tests.test_base import harness
-from xah.toolsets.terminal.base import TerminalOutput
+from xah.toolsets.base.threshold import Threshold
 from xah.toolsets.shell.run import Run
 from xah.toolsets.shell.toolset import Shell
+from xah.toolsets.terminal.base import TerminalOutput
 from xah.toolsets.terminal.kill import Kill
 from xah.toolsets.terminal.status import Status
-from xah.toolsets.base.threshold import Threshold
-from xah.toolsets.terminal.terminal import (
-    TerminalStatus,
-)
+from xah.toolsets.terminal.terminal import TerminalStatus
 from xah.toolsets.terminal.toolset import Terminals
 
 
@@ -37,10 +35,7 @@ def context(runtime):
 
 def test_short_terminal_does_not_notify_after_completion(tmp_path, monkeypatch):
     runtime = harness(Path(tmp_path))
-    all_toolsets = runtime.deps.toolsets.all
-    toolset = all_toolsets.cls[Shell]
-    all_toolsets.name["Files"].activated = False
-    all_toolsets.cls[Terminals].activated = False
+    toolset = runtime.deps.toolsets.all.cls[Shell]
     monkeypatch.setattr(Run, "QUICK_COMPLETION_TIMEOUT", 0.05)
     tool = Run(
         ctx=context(runtime),
@@ -53,26 +48,24 @@ def test_short_terminal_does_not_notify_after_completion(tmp_path, monkeypatch):
     terminal = runtime.deps.toolsets.all.cls[Terminals].terminals[0]
 
     assert isinstance(result, TerminalOutput)
-    assert result.show_full_output
-    assert result.displayed_output == "terminal-e2e"
-    assert terminal.output_path.name not in result.agent
+    assert result.terminal is terminal
+    assert result.terminal.transcript == "terminal-e2e"
     assert terminal.tail() == "terminal-e2e"
     assert terminal.status is TerminalStatus.COMPLETED
     assert terminal.on_status is None
-    assert not all_toolsets.name["Files"].activated
-    assert not all_toolsets.cls[Terminals].activated
 
 
-def test_terminal_output_at_inline_limit_stays_inline_through_toolset(tmp_path):
+def test_quick_terminal_returns_the_full_transcript(tmp_path):
     runtime = harness(Path(tmp_path))
     toolset = runtime.deps.toolsets.all.cls[Shell]
     ctx = context(runtime)
     tool_name = toolset.get_name(Run)
     tools = asyncio.run(toolset.get_tools(ctx))
+    size = Threshold.CELL_OUTPUT_CHARS + 1
     result = asyncio.run(
         toolset.call_tool(
             tool_name,
-            {"script": f"printf '%0{Threshold.TERMINAL_INLINE_CHARS}d' 0", "timeout": 30},
+            {"script": f"printf '%0{size}d' 0", "timeout": 30},
             ctx,
             tools[tool_name],
         )
@@ -80,40 +73,34 @@ def test_terminal_output_at_inline_limit_stays_inline_through_toolset(tmp_path):
 
     terminal = runtime.deps.toolsets.all.cls[Terminals].terminals[0]
 
-    assert "0" * Threshold.TERMINAL_INLINE_CHARS in result
-    assert terminal.output_path.name not in result
+    assert result.terminal.id == terminal.id
+    assert result.terminal.transcript == "0" * size
 
 
-def test_large_quick_terminal_externalizes_output_and_activates_tools(tmp_path):
+@pytest.mark.asyncio
+async def test_background_terminal_exposes_transcript_after_completion(tmp_path, monkeypatch):
     runtime = harness(Path(tmp_path))
-    toolsets = runtime.deps.toolsets.all
-    file_toolset = toolsets.name["Files"]
-    terminal_toolset = toolsets.cls[Terminals]
-    utils_toolset = toolsets.name["Utils"]
-    file_toolset.activated = False
-    terminal_toolset.activated = False
-    utils_toolset.activated = False
+    monkeypatch.setattr(Run, "QUICK_COMPLETION_TIMEOUT", 0.05)
+    toolset = runtime.deps.toolsets.all.cls[Shell]
+    size = Threshold.CELL_OUTPUT_CHARS + 1
     tool = Run(
         ctx=context(runtime),
-        toolset=toolsets.cls[Shell],
-        script=f"printf '%0{Threshold.TERMINAL_INLINE_CHARS + 1}d' 0",
+        toolset=toolset,
+        script=f"printf '%0{size}d' 0 && sleep 0.2",
         timeout=30,
     )
 
-    result = asyncio.run(tool.run())
-    terminal = terminal_toolset.terminals[0]
+    result = await tool.run()
+    terminal = runtime.deps.toolsets.all.cls[Terminals].terminals[0]
 
-    captured_output = terminal.read_output(Threshold.TERMINAL_INLINE_CHARS + 1)
+    assert result.terminal is terminal
+    assert terminal.was_background
+    assert terminal.status is TerminalStatus.RUNNING
 
-    assert len(captured_output) == Threshold.TERMINAL_INLINE_CHARS + 1
-    assert isinstance(result, TerminalOutput)
-    assert not result.show_full_output
-    assert terminal.output_path.name in result.agent
-    assert captured_output not in result.agent
-    assert terminal.tail() in result.agent
-    assert file_toolset.activated
-    assert terminal_toolset.activated
-    assert not utils_toolset.activated
+    await terminal.process
+
+    assert terminal.status is TerminalStatus.COMPLETED
+    assert result.terminal.transcript == "0" * size
 
 
 @pytest.mark.asyncio
@@ -137,7 +124,7 @@ async def test_toolset_releases_tool_after_terminal_finishes(tmp_path, monkeypat
     terminal = terminals[0]
     tool_ref = weakref.ref(terminal.on_status.__self__)
 
-    assert terminal.id in result
+    assert result.terminal.id == terminal.id
     assert not toolset.instances
     assert terminal.status.value == "running"
     assert tool_ref() is not None
@@ -148,6 +135,31 @@ async def test_toolset_releases_tool_after_terminal_finishes(tmp_path, monkeypat
     assert terminal.status.value == "completed"
     assert terminal.on_status is None
     assert tool_ref() is None
+
+
+@pytest.mark.asyncio
+async def test_terminal_status_lists_background_terminals(tmp_path, monkeypatch):
+    runtime = harness(Path(tmp_path))
+    monkeypatch.setattr(Run, "QUICK_COMPLETION_TIMEOUT", 0.05)
+    toolset = runtime.deps.toolsets.all.cls[Shell]
+    tool = Run(
+        ctx=context(runtime),
+        toolset=toolset,
+        script="printf status-sample && sleep 30",
+        timeout=30,
+    )
+
+    await tool.run()
+    terminal = runtime.deps.toolsets.all.cls[Terminals].terminals[0]
+    status = Status(ctx=context(runtime), toolset=runtime.deps.toolsets.all.cls[Terminals])
+
+    result = await status.run()
+
+    assert result.terminals[0] is terminal
+    assert result.terminals[0].status is TerminalStatus.RUNNING
+    assert result.terminals[0].transcript == "status-sample"
+
+    await terminal.kill()
 
 
 @pytest.mark.parametrize("tool_class", [Status, Kill])
@@ -191,5 +203,5 @@ def test_terminal_kill_operates_on_a_background_shell_process(tmp_path, monkeypa
 
     kill_result = asyncio.run(kill.run())
 
-    assert terminal.id in result.agent
+    assert result.terminal.id == terminal.id
     assert kill_result.terminal.status is TerminalStatus.KILLED

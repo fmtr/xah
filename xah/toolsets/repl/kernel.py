@@ -6,6 +6,7 @@ from contextlib import AsyncExitStack
 from corio import Path, dm, strings
 from xah.toolsets.base.threshold import Threshold
 from xah.toolsets.repl.catalog import Catalog
+from pydantic_ai import ModelRetry, ToolFailed
 from pydantic_monty import (
     AsyncFunctionSnapshot, AsyncMonty, AsyncMontySession, MontyComplete,
     MontyError, MontyRuntimeError, ResourceLimits,
@@ -43,9 +44,16 @@ def _with_display(code: str) -> str:
 
 
 class Kernel:
+    """
+
+    Serialize cells against one session's Monty interpreter. Refresh the tool
+    catalogue independently of user variables and scope approvals to one cell.
+
+    """
+
     def __init__(self, catalog: Catalog):
         self.catalog = catalog
-        self._bootstrap = strings.join([catalog.bootstrap, _DISPLAY], sep='\n')
+        self._loaded: Catalog | None = None
         self._lock = asyncio.Lock()
         self._stack = AsyncExitStack()
         self._session: AsyncMontySession | None = None
@@ -78,7 +86,10 @@ class Kernel:
                 if self._session is None:
                     pool = await self._stack.enter_async_context(AsyncMonty(max_processes=1))
                     self._session = await self._stack.enter_async_context(pool.checkout(limits=LIMITS))
-                    await self._session.feed_run(self._bootstrap)
+                    self._loaded = None
+                if self.catalog is not self._loaded:
+                    await self._session.feed_run(strings.join([self.catalog.bootstrap, _DISPLAY], sep='\n'))
+                    self._loaded = self.catalog
 
                 calls = 0
                 lookup = dict.fromkeys(self.catalog.names, dispatch)
@@ -102,6 +113,9 @@ class Kernel:
                     except CellDeclined as error:
                         await self.aclose()
                         return self._response(f'Cell stopped: declined call #{calls}. {RESET_NOTICE} {error}')
+                    except (ModelRetry, ToolFailed) as error:
+                        message = f'{type(error).__name__}: {error}'
+                        step = await step.resume({'exception': Exception(message)})
                     except Exception as error:
                         step = await step.resume({'exception': error})
                     else:

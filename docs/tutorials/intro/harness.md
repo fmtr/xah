@@ -16,7 +16,7 @@ Install `xah` with `pip install xah` in the Python environment you will use, the
 
 ## Example output
 
-This shortened sample shows `xah`'s traffic log. The default harness starts with the `Management-Activate` tool and includes the available toolset catalog in its instructions, which it can use to enable other toolsets.
+This shortened sample shows `xah`'s traffic log. The harness registers a single `execute` tool: the model uses tools by running Python cells that call them.
 
 ```yaml
 agent: HelloWorld
@@ -26,8 +26,8 @@ event: setup
 instructions: |-
   You are an agent who only says "Hello World"!
 tools:
-# (3)! This management tool can enable other toolsets.
-- Management-Activate
+# (3)! The model calls tools by running Python cells.
+- execute
 agent: HelloWorld
 event: model-request
 messages:
@@ -44,6 +44,6 @@ messages:
 
 1. Setup shows the instructions and tools available to the harness.
 2. The instruction tells the model to answer only with “Hello World.”
-3. The default harness starts with management tools, which can activate other toolsets.
+3. The harness registers the single `execute` tool for running Python cells.
 4. The request contains the user's prompt.
 5. The response contains the model's final text.

@@ -10,7 +10,7 @@ from xah.toolsets.utils.time import Time
 from xah.toolsets.utils.toolset import Utils
 from xah.toolsets.repl.catalog import Catalog
 from xah.toolsets.repl.expose import Exposed
-from xah.toolsets.repl.kernel import Kernel, MAX_OUTPUT, MAX_CALLS
+from xah.toolsets.repl.kernel import Kernel, MAX_OUTPUT, MAX_CALLS, MAX_CODE
 
 
 NESTED = [Read, ReadLine, Search, Time]
@@ -23,7 +23,7 @@ class Result(dm.Base):
 
 class TestKernel(IsolatedAsyncioTestCase):
     def setUp(self):
-        self.kernel = Kernel(Catalog([Files, Utils], NESTED))
+        self.kernel = Kernel(Catalog([Files, Utils]))
         self.addAsyncCleanup(self.kernel.aclose)
         self.calls = []
 
@@ -48,17 +48,17 @@ class TestKernel(IsolatedAsyncioTestCase):
         assert 'ReadLineData fields: number: int, text: str' in detail
         assert not self.calls
 
-    async def test_unnested_tools_stay_out_of_the_cell(self):
-        assert 'AttributeError' in await self.execute('tool.files.write("a", "b")')
-        assert 'AttributeError' in await self.execute('tool.files.metadata')
+    async def test_unregistered_groups_stay_out_of_the_cell(self):
+        assert 'AttributeError' in await self.execute('tool.shell.run("a")')
+        assert 'AttributeError' in await self.execute('tool.python')
         assert not self.calls
 
     async def test_persistence(self):
         assert await self.execute("s = tool.files.search(include=['*.txt'], regex='a')") == ''
         assert await self.execute('tool.files.read(s.path, -3, limit=3).path') == 'sample.txt'
         assert self.calls == [
-            ('Files-Search', dict(include=['*.txt'], exclude=[], regex='a', path=None)),
-            ('Files-Read', dict(path='sample.txt', offset=-3, limit=3)),
+            ('files.search', dict(include=['*.txt'], exclude=[], regex='a', path=None)),
+            ('files.read', dict(path='sample.txt', offset=-3, limit=3)),
         ]
         assert 'AttributeError' in await self.execute('s.hidden')
         for expression in ('s', '[s]', 'print(s)'):
@@ -68,19 +68,19 @@ class TestKernel(IsolatedAsyncioTestCase):
     async def test_read_line_is_callable(self):
         assert await self.execute("tool.files.read_line('note', 3, offset=5).path") == 'sample.txt'
         name, args = self.calls[0]
-        assert name == 'Files-ReadLine'
+        assert name == 'files.read_line'
         assert set(args) == {'path', 'line_number', 'offset', 'limit'}
         assert args['path'] == 'note' and args['line_number'] == 3 and args['offset'] == 5
 
     async def test_current_dispatch_and_isolation(self):
         async def replacement(name, args):
-            assert name == 'Files-Read'
+            assert name == 'files.read'
             return Result(path='alternate.txt')
 
         await self.execute("saved = tool.files.read('first')")
         result = await self.kernel.execute('tool.files.read(saved.path).path', replacement)
         assert result == 'alternate.txt'
-        other = Kernel(Catalog([Files, Utils], NESTED))
+        other = Kernel(Catalog([Files, Utils]))
         self.addAsyncCleanup(other.aclose)
         assert 'NameError' in await other.execute('saved', self.dispatch)
 
@@ -95,8 +95,8 @@ class TestKernel(IsolatedAsyncioTestCase):
         assert 'ZeroDivisionError' in await self.execute('1/0')
         assert 'bad-marker' in await self.execute("tool.files.read('bad')")
         assert await self.execute('x') == '8'
-        assert 'AttributeError' in await self.execute('tool.files.write()')
-        assert self.calls == [('Files-Read', dict(path='bad', offset=0, limit=50))]
+        assert 'TypeError' in await self.execute('tool.files.write()')
+        assert self.calls == [('files.read', dict(path='bad', offset=0, limit=50))]
 
     async def test_plain_text_results_stay_strings(self):
         async def text(name, args):
@@ -111,3 +111,15 @@ class TestKernel(IsolatedAsyncioTestCase):
         assert len(self.calls) == MAX_CALLS
         assert 'TimeoutError' in await self.execute('while True: pass')
         assert await self.execute('6 * 7') == '42'
+
+    async def test_code_length_boundary(self):
+        fits = 'stored = 9\n' + '#' * (MAX_CODE - len('stored = 9\n'))
+        assert len(fits) == MAX_CODE
+        assert await self.execute(fits) == ''
+        assert await self.execute('stored') == '9'
+
+        too_long = "rejected = tool.files.read(path='sample.txt')".ljust(MAX_CODE + 1)
+        assert 'ValueError' in await self.execute(too_long)
+        assert 'NameError' in await self.execute('rejected')
+        assert await self.execute('stored') == '9'
+        assert not self.calls

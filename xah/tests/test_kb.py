@@ -73,9 +73,9 @@ async def test_list_includes_research_collection_metadata():
     assert type(collection) is ResearchHistory
     assert collection.id == "research-1"
     assert collection.desc == "A completed investigation."
-    assert result.agent == [
-        {"id": "research-1", "desc": "A completed investigation."}
-    ]
+    assert result.serialized == {
+        "collections": [{"id": "research-1", "desc": "A completed investigation."}]
+    }
 
 
 def test_kb_tools_use_standard_identifier_names():
@@ -194,7 +194,7 @@ async def test_query_busy_is_not_an_empty_hit_list(kb, monkeypatch):
     monkeypatch.setattr(WebPage, 'query', classmethod(query))
     result = await Query(ctx=ctx, toolset=toolset, query='search', collection_id='research-1').run()
     assert isinstance(result, OutputString)
-    assert result.agent
+    assert result.output
 
 
 @pytest.mark.asyncio

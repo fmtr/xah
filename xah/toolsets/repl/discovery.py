@@ -93,8 +93,17 @@ class ModelInfo:
             name: Annotation(get_type_hints(fn, format=Format.FORWARDREF)['return'])
             for name, fn in getters.items()
         })
+        for name in fields:
+            self.describe(name, model.model_fields[name].description)
+        for name, getter in getters.items():
+            self.describe(name, getter.__doc__)
         for name in methods:
             self.method(name)
+
+    def describe(self, name: str, description: str | None) -> None:
+        if description:
+            text = ' '.join(description.split())
+            self.lines.append(f'  {name}: {text}')
 
     def attributes(self, label: str, group: dict[str, Annotation]) -> None:
         if not group:
@@ -121,6 +130,7 @@ class ModelInfo:
         signature = signature.replace(parameters=parameters, return_annotation=str(result))
         rendered = signature.format(quote_annotation_strings=False)
         self.lines.append(f'method {name}{rendered}')
+        self.describe(name, fn.__doc__)
 
 
 class Parameter:
@@ -176,11 +186,12 @@ class Parameter:
 class ToolInfo:
     def __init__(self, namespace: str, tool: type[Tool]):
         self.tool = tool
-        self.name = strings.camel_to_snake(tool.suffix)
+        self.name = tool.suffix
         self.cell = f'{namespace}.{self.name}'
         self.description = ' '.join((tool.description or '').split())
         self.schema = tool.model_json_schema()['properties']
-        self.parameters = [Parameter(key, tool.model_fields[key]) for key in self.schema]
+        fields = {field.alias or name: field for name, field in tool.model_fields.items()}
+        self.parameters = [Parameter(key, fields[key]) for key in self.schema]
         self.parameters.sort(key=lambda parameter: not parameter.required)
         hints = get_type_hints(tool.run, format=Format.FORWARDREF)
         self.result = ResultInfo(hints['return'])

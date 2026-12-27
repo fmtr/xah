@@ -30,7 +30,6 @@ from xah.harness.base import HarnessAcp
 from xah.instructions.base import Instruction
 from xah.instructions.registry import Instructions as InstructionRegistry
 from xah.toolsets.base.toolset import Toolset
-from xah.toolsets.management.toolset import Management
 from xah.toolsets.todo.constants import TodoStatus
 from xah.toolsets.todo.item import TodoItem
 from xah.toolsets.todo.toolset import Todo
@@ -545,8 +544,7 @@ def test_todo_changes_do_not_change_setup(monkeypatch):
     todo = Todo()
     for status in (TodoStatus.PENDING, TodoStatus.COMPLETED):
         todo.list.items[:] = [TodoItem(id='abc123', content='Inspect the logger', status=status)]
-        part, = asyncio.run(todo.get_instructions(None))
-        capability.log_setup(setup_context([instruction_part(part.content, 'Todo')]))
+        capability.log_setup(setup_context([instruction_part(todo.usage, 'Todo')]))
     assert len(captured) == 1
 
 

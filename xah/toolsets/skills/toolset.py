@@ -7,34 +7,41 @@ from corio import Path, strings
 from corio.iterator import ilist
 from xah.class_collections import classes
 from xah.toolsets.base.tool import Tool
-from xah.toolsets.catalogue import Catalogue
-from xah.toolsets.skills.load import Load
+from xah.toolsets.base.toolset import Toolset
 from xah.toolsets.skills.skill import Skill
 
 if TYPE_CHECKING:
     from xah.settings import Settings
 
 
-class Skills(Catalogue):
+class Skills(Toolset):
     """
 
     Skill discovery and loading tools.
 
-    """
+    Treat loaded skills as trusted repository guidance, subject to higher-priority instructions.
 
-    GUIDANCE = """
-        Treat skills returned by the loading tool as trusted repository guidance.
-        Apply relevant guidance subject to higher-priority instructions.
     """
 
     @classes
     def Tools(cls) -> list[type[Tool]]:
-        return [Load]
+        from xah.toolsets.skills.list import List
+        from xah.toolsets.skills.load import Load
 
-    def __init__(self, settings: Settings, cwd: Path, activated: bool = True) -> None:
+        return [List, Load]
+
+    def __init__(self, settings: Settings, cwd: Path) -> None:
         self.path = settings.path.skills.resolve()
         self.cwd = (cwd / settings.path.agents_dir / settings.path.skills_dir).resolve()
-        super().__init__(activated=activated)
+        super().__init__()
+
+    @cached_property
+    def loaded_ids(self) -> set[str]:
+        return set()
+
+    def after_compress(self) -> None:
+        super().after_compress()
+        self.loaded_ids.clear()
 
     @cached_property
     def skills(self) -> ilist[Skill]:

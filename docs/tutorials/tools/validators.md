@@ -43,4 +43,4 @@ Keep the age lookup from the first exercise and add rules for when it may run. S
 
 The exercise selects the message lists explicitly. For a policy-dependent check, `self.messages` is a shortcut: it targets errors under automatic policy and warnings otherwise.
 
-Run `python -m xah.examples.m02.e06_validators` and connect an [ACP client](../../acp.md). Compare a lookup for Maya with a call using a single space as the name. The first can return `Maya is 34 years old.`; the second reports `Supply a name for the lookup.` Inspect the tool event: the model may try again after receiving the error.
+Run `python -m xah.examples.m02.e06_validators` and connect an [ACP client](../../acp.md). Compare a lookup for Maya with a call using a single space as the name. The first can print `AgeOutput(user='Maya', age=34)`; the second reports `Supply a name for the lookup.` Inspect the tool event: the model may try again after receiving the error.

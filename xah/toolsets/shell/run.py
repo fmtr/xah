@@ -20,6 +20,7 @@ from xah.harness.base import Harness
 from xah.instructions.base import Instruction
 from xah.options.base import Policy
 from xah.toolsets.base.common import ToolsetBase
+from xah.toolsets.base.exposure import Exposed
 from xah.toolsets.base.input import Input as InputBase
 from xah.toolsets.base.tool import Kinds, Tool, ToolState, Validation
 from xah.toolsets.fs.read import Read
@@ -74,7 +75,12 @@ class ShellOutput(TerminalOutput):
     COMMAND_LANGUAGE = None
 
     @property
-    def command(self) -> str:
+    def command(self) -> Exposed[str]:
+        """
+
+        Shell script the terminal is running.
+
+        """
         return self.request.input.script
 
 

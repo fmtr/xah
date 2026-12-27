@@ -1,126 +1,73 @@
 # Built-in toolsets
 
-`xah` ships with a collection of toolsets that cover common agent capabilities. A
-custom harness can enable the toolsets it needs through its `Toolsets` definition.
+The model sees one tool, `execute`. It runs a Python cell in a persistent Monty interpreter. The harness's `Toolsets` collection determines which tools the cell can call. The stock harness registers Context, Files, Terminals, Shell, Python, Skills, Todo and Utils. A custom harness can add others, such as Web, Knowledgebase, [Acp and Subagent](agents.md).
 
-## Toolsets
+## Discover and call tools
 
-- **Acp** — [Run other agents](agents.md) through `Acp-Launch`. Pair it with **Subagent** to drive Codex, Claude Code, or another agent that speaks ACP over standard input and output.
-- **Context** — Manage the conversation context. When usage reaches the
-  configured threshold, the agent is prompted to write a continuation summary.
-  Before replacing older history, `xah` writes the full model-message history to
-  `<working-directory>/<agent-home-name>/compaction/<session-id>-<timestamp>.json`
-  and includes the archive path in the continuation context. Successful
-  compaction preserves system instructions and continues later tool rounds from
-  the compacted conversation.
-- **Files** — Read file and directory metadata; read, write, edit, move, search,
-  create, and remove files and directories.
-- **Knowledgebase** — Search and retrieve web pages and fixed collections.
-- **Management** — List available toolsets and activate them at runtime.
-- **Python** — Run Python code, manage packages, and run tests.
-- **Shell** — Execute shell commands.
-- **Skills** — Discover and load agent skills.
-- **Subagent** — Start local agents or manage agents launched by **Acp**. Send follow-ups, discover commands, answer permission requests, and collect results.
-- **Terminals** — Start and manage background shell commands.
-- **Todo** — Manage a todo list and its task statuses.
-- **Utils** — Check the local date, time and time zone with `Utils-Time`, or pause with `Utils-Sleep` until session feedback arrives or the timer expires.
-- **Web** — Research the web, make HTTP requests, and connect to WebSocket services.
+Use `tool.list()` to see the available namespaces. Inspect a group with `tool.files.info()` or a single tool with `tool.files.read.info()`. The latter describes the inputs and the result members available in the cell.
 
-## Keeping instructions stable
+For example, ask the model to read `notes.txt` and report just the lines that mention a deadline. Its cell can keep the structured result and display only the matching lines:
 
-The harness announces the working directory and each read and write root as feedback when a session starts, whenever a selection changes, and again after compaction. The latest announcement supersedes earlier ones. This changes how the model learns about permissions, not how tools enforce them.
+```python
+notes = tool.files.read(path='notes.txt')
+[(line.number, line.text) for line in notes.lines if 'deadline' in line.text.lower()]
+```
 
-Keep changing state in tool results so providers can reuse a matching prompt prefix. Use `Todo-Read` for the current task list and `Terminals-Status` without an ID for terminal statuses. `Skills-Load` returns the selected texts without changing the catalogue of summaries. Activating a toolset still changes the tools sent to the model and can interrupt cache reuse.
+A later cell in the same session can use `notes.text` without reading the file again. That value is a snapshot, not a live view of the file. Print values or end the cell with an expression to display them. Display limits apply to the cell output; they don't shorten the values saved in the interpreter.
 
-After compaction, the handoff points to `Todo-Read` if tasks exist and lists previously loaded skill IDs. Reload any guidance you still need with `Skills-Load`. Active tools remain available.
+Calls run synchronously. A cell can make several calls, each subject to its own [policy and approval](tutorials/tools/policy.md). For example, a read can succeed even if the user declines a subsequent edit. A disabled tool isn't offered for discovery, and a previously saved reference doesn't grant permission to use it.
 
-## WebSocket sessions
+## Recover from an interrupted cell
 
-The Web toolset uses [websocat](https://github.com/vi/websocat) from the
-harness host's `PATH` for outbound WebSocket sessions.
+A cell isn't a transaction. Suppose you approve a write to `audit.txt` and decline a second write to `duplicate.txt` in the same cell. The first file remains, the second write doesn't run, and the interpreter loses its variables and definitions. Ask the agent to check the files before retrying so it doesn't repeat completed work.
 
-1. Call `Web-WebSocket` with a `ws://` or `wss://` URL and optional HTTP
-   handshake `headers`. Leave `timeout` unset unless the client should stop
-   after a fixed number of seconds.
-2. Pass the returned `terminal_id` to `Web-WebSocketSend`. Use a single-line
-   string for plain text or an object or array for compact JSON. Websocat
-   handles empty, multiline, or oversized inputs; arbitrary text is not
-   guaranteed to map to one message. If mixing in `Terminals-Send`, leave the
-   input at a line boundary before switching back.
-3. Check `Terminals-Status` for a short transcript tail, or read the terminal
-   log with the Files tools. Use `Terminals-Kill` to stop the client. A running
-   process does not confirm the handshake, and a successful write does not
-   confirm that the peer received it.
+Cancelling a running cell or reaching the interpreter's time or memory limit also clears interpreter state. A shortened display is different: the model can still inspect a smaller slice of a saved result in another cell. For example, after saving `notes` above, it can display `notes.lines[:3]`.
 
-URLs and header values can appear in process arguments and tool output. The
-opener does not provide secret handling.
+## Context and session state
 
-## Home Assistant and Trello
+The harness announces the working directory and read and write roots at session start, when selections change and after compaction. To check changing state, call `tool.todo.read()` or `tool.terminals.status()`. Use `tool.skills.load` to retrieve skill texts without changing the catalogue of summaries. `tool.utils.time()` reports local time; `tool.utils.sleep` waits for feedback or a timeout.
 
-Custom harnesses can register `HomeAssistant` from `xah.toolsets.ha.toolset`
-or `Trello` from `xah.toolsets.trello.toolset`. Neither is registered by the
-stock harness. Configure the service URL and credentials in [Settings](settings.md).
-Both REST tools accept API paths relative to the configured URL.
-
-For the Home Assistant WebSocket API, open a session with
-`HomeAssistant-WebSocket`. Wait for `auth_required` in the terminal transcript,
-then call `HomeAssistant-Authenticate` with that terminal ID. It sends the
-configured token without including it in the tool preview or outgoing log entry.
-After the server replies `auth_ok`, use the generic WebSocket sender from the
-Web toolset. Include a `type` and an increasing integer `id` in each command.
-
-## Interactive Python
-
-`Python-REPL` starts a persistent interpreter in the project's `.venv`. Pass its terminal ID to `Terminals-Send` to reuse imports, variables and functions across calls. End an indented block with a blank line. If the result isn't visible yet, check `Terminals-Status` rather than sending the code again. Send `exit()` when finished. Start a new interpreter to test changes to modules you've already imported.
-
-## Python code navigation
-
-Select a `project` relative to the working directory, or omit it to use that
-directory. The tools use the project's existing `.venv`; Jedi is installed
-with `xah`, not in the target environment. Use these tools with trusted
-virtualenvs: Jedi starts the selected interpreter and Python runs its normal
-startup hooks.
-
-| Tool | Query | Result |
-| --- | --- | --- |
-| `Python-Inspect` | Qualified `symbol` | Definition locations, signatures, documentation, and public declarations |
-| `Python-Definition` | Project-relative `file`, one-based `line`, zero-based `column` | Declaration at a source location, following imports |
-| `Python-Symbols` | Exact `symbol` or dotted import path | Matching declarations |
-| `Python-References` | Dotted `symbol`, such as `garden.tools.Planter.fill` | Statically resolvable uses, with locations and excerpts |
-
-Workspace searches cover the project and readable editable checkouts registered
-in the virtualenv. Set `include_dependencies` to allow qualified lookups and
-resolution into installed dependencies; it does not scan all of site-packages
-for uses. References are best-effort: Jedi may miss dynamic dispatch and limits
-how many files it searches.
+When context usage reaches the configured threshold, the agent is prompted to write a continuation summary. `tool.context.compact` schedules replacement of older history at the request boundary. The harness archives the model messages at `<working-directory>/<agent-home-name>/compaction/<session-id>-<timestamp>.json` and includes that path in the handoff. Compaction preserves system instructions and the interpreter. The handoff identifies previously loaded skills and points to the task list if one exists.
 
 ## File search and metadata
 
-`Files-Search` returns paths relative to the working directory, even when you search a subdirectory. Use `exclude` to skip generated files or directories. For example, `exclude=["*.tmp", "build/**"]` skips temporary files at any depth and the build directory at the search root.
+`tool.files.search` returns paths relative to the working directory, even when searching a subdirectory. Use `exclude` to skip generated files or directories. For example, `exclude=['*.tmp', 'build/**']` skips temporary files at any depth and the build directory at the search root.
 
-For symbolic links, both the directory entry and its resolved target must be within the permitted root. `Files-Metadata` describes the link itself. `Files-Remove` removes the link, leaving its target intact.
-
-The Files toolset's read-only `Metadata` tool accepts a path relative to the
-working directory. It reports the file or directory type, size, owner and group
-names and IDs, permission bits, and modification time without reading the
-contents.
-
-The default `xah` harness registers Context, Files, Terminals, Shell, Python,
-Skills, Todo, Utils, and Management. Management starts active and lets the
-model activate other toolsets as needed. Knowledgebase, Subagent, and Web are
-also in the built-in catalogue and can be registered by a custom harness. See
-[Toolset policy and activation](tutorials/tools/policy.md) for how activation
-and user approval affect which tools the model can call.
+`tool.files.metadata` reports the type, size, ownership, permission bits and modification time without reading the contents. For symbolic links, both the directory entry and its resolved target must be within the permitted root. Metadata describes the link itself. `tool.files.remove` removes the link, leaving its target intact.
 
 ## Shell and background terminals
 
-The Shell tool accepts a `script` argument and runs it in the working directory.
-If a command needs adversarial review, the review includes the command as well as
-the reasons for the decision. Shell commands have no execution timeout by
-default; set `timeout` when a limit is needed.
+`tool.shell.run` accepts a `script` and runs it in the working directory. Commands have no execution timeout by default; set `timeout` when a limit is needed. Long-running commands continue as managed terminals. Call `tool.terminals.status()` for summaries, or supply a `terminal_id` to check a particular terminal. Use the Files tools to inspect or search the complete output log.
 
-Long-running commands continue in the background as managed terminals. Their
-status messages include a short output tail and how recently output was
-produced. The terminal status tool can return summaries for all managed
-terminals when called without a terminal ID; use the Files tools to inspect or
-search the complete output log.
+## Interactive Python
+
+`tool.python.repl` starts a separate interpreter in the project's `.venv`. Unlike the Monty cell itself, this interpreter runs project code on the host. Pass its terminal ID to `tool.terminals.send` to reuse imports, variables and functions. End an indented block with a blank line. If a result isn't visible yet, check `tool.terminals.status` rather than sending the code again. Send `exit()` when finished. Start a new interpreter to test changes to modules you've already imported.
+
+## Python code navigation
+
+Select a `project` relative to the working directory, or omit it to use that directory. The tools use the project's existing `.venv`; Jedi is installed with `xah`, not in the target environment. Use these tools with trusted virtualenvs: Jedi starts the selected interpreter and Python runs its normal startup hooks.
+
+| Tool | Query | Result |
+| --- | --- | --- |
+| `tool.python.inspect` | Qualified `symbol` | Definition locations, signatures, documentation and public declarations |
+| `tool.python.definition` | Project-relative `file`, one-based `line`, zero-based `column` | Declaration at a source location, following imports |
+| `tool.python.symbols` | Exact `symbol` or dotted import path | Matching declarations |
+| `tool.python.references` | Dotted `symbol`, such as `garden.tools.Planter.fill` | Statically resolvable uses, with locations and excerpts |
+
+Workspace searches cover the project and readable editable checkouts registered in the virtualenv. Set `include_dependencies` to allow qualified lookups and resolution into installed dependencies; it does not scan all of site-packages for uses. References are best-effort: Jedi may miss dynamic dispatch and limits how many files it searches.
+
+## WebSocket sessions
+
+The Web toolset uses [websocat](https://github.com/vi/websocat) from the harness host's `PATH` for outbound WebSocket sessions.
+
+1. Call `tool.web.web_socket` with a `ws://` or `wss://` URL and optional HTTP handshake `headers`. Leave `timeout` unset unless the client should stop after a fixed number of seconds.
+2. If you saved the result as `connection`, pass `terminal_id=connection.terminal.id` to `tool.web.web_socket_send`. Use a single-line string for plain text or an object or array for compact JSON. Websocat handles empty, multiline or oversized inputs; arbitrary text isn't guaranteed to map to one message. If mixing in `tool.terminals.send`, leave the input at a line boundary before switching back.
+3. Check `tool.terminals.status` for a short transcript tail or read the terminal log with the Files tools. Use `tool.terminals.kill` to stop the client. A running process doesn't confirm the handshake, and a successful write doesn't confirm receipt.
+
+URLs and header values can appear in process arguments and tool output. The opener doesn't provide secret handling.
+
+## Home Assistant and Trello
+
+Custom harnesses can register `HomeAssistant` from `xah.toolsets.ha.toolset` or `Trello` from `xah.toolsets.trello.toolset`. Configure the service URL and credentials in [Settings](settings.md). Both REST tools accept API paths relative to the configured URL.
+
+For the Home Assistant WebSocket API, open a session with `tool.home_assistant.web_socket`. Wait for `auth_required` in the terminal transcript, then call `tool.home_assistant.authenticate` with that terminal ID. It sends the configured token without including it in the tool preview or outgoing log entry. After the server replies `auth_ok`, use the generic WebSocket sender from the Web toolset. Include a `type` and an increasing integer `id` in each command.

@@ -7,6 +7,7 @@ from pydantic import Field, JsonValue
 from pydantic_ai import ModelRetry
 from pydantic_core import to_jsonable_python
 
+from xah.toolsets.base.exposure import Exposed
 from xah.toolsets.base.input import Input
 from xah.toolsets.base.output import Output
 
@@ -29,12 +30,12 @@ class AgentInput(Input):
 
 
 class Summary(Output):
-    id: str
-    state: Status
-    turns: int
-    latest: Status | None = None
-    error: str = ''
-    output: JsonValue = None
+    id: Exposed[str]
+    state: Exposed[Status]
+    turns: Exposed[int]
+    latest: Exposed[Status | None] = None
+    error: Exposed[str] = ''
+    output: Exposed[JsonValue] = None
 
     @property
     def title(self) -> str:
@@ -94,9 +95,6 @@ class AgentTool(Tool):
             data.output = to_jsonable_python(turn.output)
         else:
             from xah.toolsets.subagent.result import Result
-            from xah.toolsets.utils.toolset import Utils
-
-            self.ctx.deps.toolsets.all.name[Utils.name].activated = True
 
             def notify(completed: Turn) -> None:
                 if completed.status == Status.CANCELLED:
@@ -113,7 +111,6 @@ class SubagentTool(AgentTool):
 
     async def start(self, **grants: Any) -> Controller:
         registry = self.registry
-        registry.activated = True
         parent = self.ctx.deps
         runtime = self.Harness.Runtime if self.Harness else parent.runtime
         agent = await LocalController.start(runtime, parent, call_id=self.call_id, **grants)

@@ -13,6 +13,7 @@ from pydantic_ai import ModelRetry
 from xah.harness.controller.external import ExternalController
 from xah.server.acp.local import LocalRun
 from xah.toolsets.acp.toolset import Acp
+from xah.toolsets.base.exposure import Exposed
 from xah.toolsets.base.input import Input
 from xah.toolsets.base.output import Output
 from xah.toolsets.base.tool import Kinds
@@ -51,10 +52,10 @@ class LaunchInput(Input):
 
 
 class Launched(Output):
-    id: str
-    workspace: Path
-    log: Path
-    transcript: Path
+    id: Exposed[str]
+    workspace: Exposed[Path]
+    log: Exposed[Path]
+    transcript: Exposed[Path]
 
     @property
     def title(self) -> str:
@@ -100,7 +101,6 @@ class LaunchBase(AgentTool):
         except Exception as error:
             raise ModelRetry(f'{error!r}; see {run.log}') from error
         registry.agents.append(agent)
-        registry.activated = True
         return Launched(id=agent.id, workspace=workspace, log=run.log, transcript=run.transcript)
 
 
@@ -121,7 +121,7 @@ class Launch(LaunchBase[Acp], ExpressionInput):
     """
 
     Launch a trusted ACP stdio application. Supply each argument separately without
-    shell quoting. This is not a sandbox. Use Subagent-Inspect and Subagent-Send
+    shell quoting. This is not a sandbox. Use subagent.inspect and subagent.send
     with the returned ID. No prompt is sent at launch.
 
     """

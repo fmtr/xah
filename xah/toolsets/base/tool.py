@@ -9,7 +9,7 @@ from pydantic import ConfigDict, Field, InstanceOf, model_validator
 from pydantic.json_schema import SkipJsonSchema
 
 from pydantic_ai import RunContext
-from pydantic_ai.messages import InstructionPart, SystemPromptPart
+from pydantic_ai.messages import SystemPromptPart
 
 from corio import Path, dm, strings
 from corio.function import ccp, cp
@@ -96,6 +96,7 @@ class Validation(dm.Base):
 
     messages: Messages = Field(default_factory=Messages)
     approval: bool = False
+    requestable: bool = Field(default=False, exclude_if=lambda value: not value)
     abort: bool = False
 
     def __bool__(self) -> bool:
@@ -108,7 +109,6 @@ ToolsetT = TypeVar("ToolsetT", bound=ToolsetBase)
 
 class Tool(dm.Base, Generic[ToolsetT]):
     model_config = ConfigDict(arbitrary_types_allowed=True)
-    EXTERNALIZE_OUTPUT: ClassVar[bool] = True
     KIND: ClassVar[Kinds] = Kinds.OTHER
 
     ctx: SkipJsonSchema[InstanceOf[RunContext]] = Field(exclude=True)
@@ -164,7 +164,7 @@ class Tool(dm.Base, Generic[ToolsetT]):
         Tool name without its toolset prefix.
 
         """
-        return cls.NAME or cls.__name__
+        return strings.camel_to_snake(cls.NAME or cls.__name__)
 
     @cached_classproperty
     def description(cls) -> str | None:
@@ -182,13 +182,13 @@ class Tool(dm.Base, Generic[ToolsetT]):
         return None
 
     @classmethod
-    def get_instructions(cls, toolset: Toolset) -> list[InstructionPart]:
+    def usage(cls, toolset: type[Toolset]) -> str:
         """
 
-        Instructions this tool adds to the agent when its toolset is active.
+        Guidance for this registration in Code Mode discovery.
 
         """
-        return []
+        return ''
 
     @classes
     def Validators(cls) -> list[type[Tool]]:

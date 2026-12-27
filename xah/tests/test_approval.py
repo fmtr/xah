@@ -17,7 +17,6 @@ from xah.options import base as options
 from xah.toolsets.base.output import OutputString
 from xah.toolsets.base.tool import Tool
 from xah.toolsets.base.toolset import Toolset
-from xah.toolsets.web.request import Response
 
 
 class ApprovalTool(Tool):
@@ -91,7 +90,6 @@ def context(toolset, approved=False, tool_call_id="call-1"):
         approval_bridge=None,
         settings=settings,
         cwd_default=Path.cwd(),
-        artifacts_dir=Path.cwd() / settings.path.home.name / "artifacts",
     )
     return RunContext(
         deps=deps,
@@ -103,24 +101,18 @@ def context(toolset, approved=False, tool_call_id="call-1"):
     )
 
 
-def test_externalize_output_serializes_pydantic_response(tmp_path):
+def test_approved_large_output_remains_available_in_memory(tmp_path):
     toolset = ApprovalToolset()
-    ctx = context(toolset)
+    ctx = context(toolset, approved=True)
     ctx.deps.cwd_default = Path(tmp_path)
-    ctx.deps.artifacts_dir = Path(tmp_path) / ".agent" / "artifacts"
-    instance = ApprovalTool(ctx=ctx, toolset=toolset, value="result")
-    toolset.MAX_INLINE_OUTPUT_LENGTH = 0
-    result = Response(status_code=200, headers={}, body={"ok": True})
-    result.call_id = instance.call_id
-
-    externalized = toolset.externalize_output(result, instance)
-
-    artifact = Path(tmp_path) / ".agent" / "artifacts" / "call-1.json"
-    assert artifact.read_json() == result.model_dump(mode="json")
-    assert isinstance(externalized, OutputString)
-    assert externalized.call_id == result.call_id
-    assert externalized.request is result.request
-    assert str(artifact) in externalized.agent
+    tools = asyncio.run(toolset.get_tools(ctx))
+    name = toolset.get_name(ApprovalTool)
+    value = 'abc' * 100_000
+    result = asyncio.run(toolset.call_tool(name, {'value': value}, ctx, tools[name]))
+    assert isinstance(result, OutputString)
+    assert result.call_id == ctx.tool_call_id
+    assert result.output == value
+    assert not list(tmp_path.iterdir())
 
 
 def test_tool_feedback_enqueues_system_prompt():
@@ -133,7 +125,7 @@ def test_tool_feedback_enqueues_system_prompt():
 
     content = ctx.deps.feedback[0].content
     assert content.startswith(HARNESS_FEEDBACK)
-    assert "ApprovalToolset-ApprovalTool" in content
+    assert "approval_toolset.approval_tool" in content
     assert "call-1" in content
     assert feedback in content
 
@@ -223,7 +215,7 @@ def test_approved_call_reuses_tool_and_validator_instances():
     assert TrackingValidator.instances == [validator]
 
     ctx.tool_call_approved = True
-    assert asyncio.run(toolset.wrapper.call_tool(name, {"value": "result"}, ctx, tools[name])) == "result"
+    assert asyncio.run(toolset.wrapper.call_tool(name, {"value": "result"}, ctx, tools[name])).output == "result"
 
     assert TrackingValidator.approvals == [validator]
     assert toolset.instances == []
@@ -305,7 +297,7 @@ def test_toolset_indexes_instances_by_call_id_when_tool_has_domain_id():
         toolset.call_tool(name, {"value": "result"}, ctx, tools[name])
     )
 
-    assert result == "result"
+    assert result.output == "result"
     assert toolset.instances == []
 
 
@@ -340,7 +332,7 @@ def test_full_policy_runs_and_reports_warnings():
 
     result = asyncio.run(toolset.wrapper.call_tool(name, {"value": "result"}, ctx, tools[name]))
 
-    assert result == "result"
+    assert result.output == "result"
     assert len(ctx.deps.feedback) == 1
     content = ctx.deps.feedback[0].content
     assert "WARNING-ALPHA-47" in content

@@ -8,6 +8,7 @@ from pydantic_ai.usage import RunUsage
 
 from corio import Path, strings
 from corio.iterator import ilist
+from xah.toolsets.skills.list import List
 from xah.toolsets.skills.load import Load
 from xah.toolsets.skills.toolset import Skills
 
@@ -72,41 +73,43 @@ async def test_skill_load_preserves_model_request_prefix(skills_environment):
     agent = Agent(FunctionModel(respond), toolsets=[skills_environment.toolset])
     await agent.run('Review sample.', deps=deps)
     before, after = requests
-    assert 'python/style' in before[0]
+    assert not before[0]
     assert before[:2] == after[:2]
     assert before[2] == after[2][:len(before[2])]
-    assert 'STYLE-BODY-MARKER-61A4' in after[2][-1].parts[0].content
+    assert 'STYLE-BODY-MARKER-61A4' in after[2][-1].parts[0].content.output
 
 
 @pytest.mark.asyncio
-async def test_skills_instructions_and_load_output(skills_environment):
+async def test_skills_list_and_load_outputs(skills_environment):
     toolset = skills_environment.toolset
     ctx = skills_environment.ctx
 
     assert Skills.get_tool("List", None) is None
-    assert Skills.get_tool("Load") is Load
+    assert Skills.get_tool("list") is List
+    assert Skills.get_tool("load") is Load
 
-    instructions = await toolset.get_instructions(ctx)
-    assert len(instructions) == 1
-    available = instructions[0]
-    assert not available.dynamic
-    assert "python/style" in available.content
-    assert "Style summary." in available.content
-    assert "STYLE-BODY-MARKER-61A4" not in available.content
+    assert not await toolset.get_instructions(ctx)
+
+    listed = await List(ctx=ctx, toolset=toolset).run()
+    assert "python/style" in listed.output
+    assert "Style summary." in listed.output
+    assert "STYLE-BODY-MARKER-61A4" not in listed.output
 
     output = await Load(
         ctx=ctx,
         toolset=toolset,
         skill_ids=["python/style"],
     ).run()
-    assert 'STYLE-BODY-MARKER-61A4' in output.agent
-    assert 'TEST-BODY-MARKER-92BC' not in output.agent
+    assert 'STYLE-BODY-MARKER-61A4' in output.output
+    assert 'TEST-BODY-MARKER-92BC' not in output.output
     assert toolset.loaded_ids == {'python/style'}
-    assert await toolset.get_instructions(ctx) == instructions
-    assert "Test summary." in available.content
-    assert "TEST-BODY-MARKER-92BC" not in available.content
+    assert not await toolset.get_instructions(ctx)
 
-    tool_def = next(iter(toolset.tools.values())).tool_def
+    listed = await List(ctx=ctx, toolset=toolset).run()
+    assert "Test summary." in listed.output
+    assert "TEST-BODY-MARKER-92BC" not in listed.output
+
+    tool_def = toolset.tools[Skills.get_name(Load)].tool_def
     with pytest.raises(ModelRetry) as error:
         await toolset.validate(ctx, tool_def, {"skill_ids": ["python/style"]})
     assert "python/style" in str(error.value)
@@ -118,7 +121,7 @@ async def test_loaded_skill_duplicates_are_validation_errors(skills_environment)
     ctx = skills_environment.ctx
 
     await Load(ctx=ctx, toolset=toolset, skill_ids=["python/style"]).run()
-    tool_def = next(iter(toolset.tools.values())).tool_def
+    tool_def = toolset.tools[Skills.get_name(Load)].tool_def
     with pytest.raises(ModelRetry) as error:
         await toolset.validate(
             ctx,
@@ -132,16 +135,17 @@ async def test_loaded_skill_duplicates_are_validation_errors(skills_environment)
 
     await Load(ctx=ctx, toolset=toolset, skill_ids=['python/tests']).run()
     assert toolset.loaded_ids == {'python/style', 'python/tests'}
-    catalogue, = await toolset.get_instructions(ctx)
-    assert 'Test summary.' in catalogue.content
-    assert 'Style summary.' in catalogue.content
+
+    listed = await List(ctx=ctx, toolset=toolset).run()
+    assert 'Test summary.' in listed.output
+    assert 'Style summary.' in listed.output
 
 
 @pytest.mark.asyncio
 async def test_invalid_skill_ids_are_validation_errors(skills_environment):
     toolset = skills_environment.toolset
     ctx = skills_environment.ctx
-    tool_def = next(iter(toolset.tools.values())).tool_def
+    tool_def = toolset.tools[Skills.get_name(Load)].tool_def
 
     with pytest.raises(ModelRetry) as error:
         await toolset.validate(ctx, tool_def, {"skill_ids": ["missing/skill"]})
@@ -158,7 +162,7 @@ async def test_skills_can_be_reloaded_after_compaction(skills_environment):
     toolset.after_compress()
 
     assert not toolset.loaded_ids
-    tool_def = next(iter(toolset.tools.values())).tool_def
+    tool_def = toolset.tools[Skills.get_name(Load)].tool_def
     await toolset.validate(ctx, tool_def, {'skill_ids': ['python/style']})
 
 

@@ -16,17 +16,18 @@ Add a choice to the notebook toolset: show the fact for one person, or show the 
 --8<-- "xah/examples/m05/e01_options.py"
 ```
 
-1. Find the `Scope` option on this session’s toolset. Its `value` is the user’s current selection.
-2. For `one`, reuse the original lookup: it returns the fact for the requested person.
-3. For `everyone`, turn the saved facts into one line per person. This reads the notebook without changing it.
-4. Create a selector with two choices and start it at `one`. The toolset name gives the option its ACP identifier, `ScopedNotes/Scope`.
-5. Keep the inherited options, including the access policy, and add the new selector.
+1. `ScopedRecallOutput` is the structured result; only its `Exposed` fields are visible to the model.
+2. Find the `Scope` option on this session’s toolset. Its `value` is the user’s current selection.
+3. For `one`, reuse the original lookup: the result includes only the requested person’s fact, or nothing if there is none.
+4. For `everyone`, copy every saved fact into the result. This reads the notebook without changing it.
+5. Create a selector with two choices and start it at `one`. The toolset name gives the option its ACP identifier, `ScopedNotes/Scope`.
+6. Keep the inherited options, including the access policy, and add the new selector.
 
 `ScopedPeople` and `ScopedAdd` keep the `/people add` syntax but point it at `ScopedNotes` and `ScopedRecall`, so the command writes to the same notebook that the scoped lookup reads.
 
 Run `python -m xah.examples.m05.e01_options` and [connect an ACP client](../../acp.md). Save a fact with `/people add --name="Second" --fact="violet token"`. Ask the model to look up Quartz, a name that isn't in the notebook. Change `ScopedNotes/Scope` to `everyone` in the client and ask again in the same session. The notebook stays the same; only the lookup result changes. The same lookup returned these results in an ACP session:
 
-| Scope | Lookup result |
+| Scope | What the cell prints |
 |---|---|
-| `one` | `No fact recorded.` |
-| `everyone` | `Second: violet token` |
+| `one` | `ScopedRecallOutput(scope='one', facts={})` |
+| `everyone` | `ScopedRecallOutput(scope='everyone', facts={'Second': 'violet token'})` |

@@ -327,7 +327,7 @@ async def test_fetch_returns_successes_and_failures_together(web, monkeypatch):
 
 def test_research_harness_exposes_only_search_and_compact():
     names = {tools.get_name(tool) for tools in HarnessResearch.Toolsets for tool in tools.Tools}
-    assert names == {'Web-Search', 'Context-Compact'}
+    assert names == {'web.search', 'context.compact'}
 
 
 @pytest.mark.asyncio

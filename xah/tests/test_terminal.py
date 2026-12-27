@@ -12,7 +12,7 @@ from xah.toolsets.base.projection.output import ProjectionRequestOutput
 from xah.toolsets.base.tool import Tool, ValidationAbort
 from xah.toolsets.python.test import Test as PythonTest
 from xah.toolsets.shell.run import Run
-from xah.toolsets.terminal.base import TerminalOutput, TerminalStatuses, TerminalTool
+from xah.toolsets.terminal.base import TerminalOutput, TerminalTool
 from xah.toolsets.terminal.send import RunningTerminal, Send as SendTool
 from xah.toolsets.terminal.status import Status as StatusTool
 from xah.toolsets.base.threshold import Threshold
@@ -42,7 +42,7 @@ def test_output_directories_are_under_cwd_default(tmp_path):
     assert deps.terminals_dir == Path(tmp_path) / ".workspace" / "terminals"
 
 
-def test_terminal_statuses_format_paths_relative_to_cwd_default(tmp_path):
+def test_terminal_output_formats_path_relative_to_cwd_default(tmp_path):
     cwd_default = Path(tmp_path)
     output_path = cwd_default / ".workspace" / "terminals" / "terminal.log"
     output_path.parent.mkdir(parents=True)
@@ -55,28 +55,21 @@ def test_terminal_statuses_format_paths_relative_to_cwd_default(tmp_path):
         output_path=output_path,
     )
 
-    statuses = TerminalStatuses(terminals=[terminal], cwd_default=cwd_default)
+    output = TerminalOutput(terminal=terminal, cwd_default=cwd_default)
 
-    assert ".workspace/terminals/terminal.log" in statuses.agent[0]
+    assert str(output.path) == ".workspace/terminals/terminal.log"
 
 
 @pytest.mark.parametrize(
-    ("output_text", "status", "was_background", "shows_path"),
+    ("output_text", "status"),
     [
-        ("a" * Threshold.TERMINAL_INLINE_CHARS, TerminalStatus.COMPLETED, False, False),
-        ("é" * (Threshold.TERMINAL_INLINE_CHARS // 2 + 1), TerminalStatus.COMPLETED, False, False),
-        ("b" * (Threshold.TERMINAL_INLINE_CHARS + 1), TerminalStatus.COMPLETED, False, True),
-        ("small", TerminalStatus.COMPLETED, True, True),
-        ("small", TerminalStatus.RUNNING, False, True),
+        ("a" * Threshold.CELL_OUTPUT_CHARS, TerminalStatus.COMPLETED),
+        ("é" * (Threshold.CELL_OUTPUT_CHARS // 2 + 1), TerminalStatus.COMPLETED),
+        ("b" * (Threshold.CELL_OUTPUT_CHARS + 1), TerminalStatus.COMPLETED),
+        ("small", TerminalStatus.RUNNING),
     ],
 )
-def test_terminal_status_shows_tail_and_externalized_path(
-    tmp_path,
-    output_text,
-    status,
-    was_background,
-    shows_path,
-):
+def test_terminal_output_exposes_the_full_transcript(tmp_path, output_text, status):
     cwd_default = Path(tmp_path)
     output_path = cwd_default / ".workspace" / "terminals" / "sample.log"
     output_path.parent.mkdir(parents=True)
@@ -89,21 +82,13 @@ def test_terminal_status_shows_tail_and_externalized_path(
         output_path=output_path,
         output_size=len(output_text.encode()),
         status=status,
-        was_background=was_background,
     )
 
     output = TerminalOutput(terminal=terminal, cwd_default=cwd_default)
-    status_text = TerminalStatuses(
-        terminals=[terminal],
-        cwd_default=cwd_default,
-    ).agent[0]
-    relative_path = ".workspace/terminals/sample.log"
-    shown_tail = terminal.tail()
 
-    assert (relative_path in output.agent) is shows_path
-    assert (relative_path in status_text) is shows_path
-    assert shown_tail in output.agent
-    assert shown_tail in status_text
+    assert output.terminal.transcript == output_text
+    assert str(output.path) == ".workspace/terminals/sample.log"
+    assert output.terminal.output_size == len(output_text.encode())
 
 
 def test_terminal_output_path_treats_absolute_executable_as_a_filename(tmp_path):
@@ -247,7 +232,7 @@ async def test_terminal_send_tool_writes_input_to_stdin_and_log(tmp_path):
     await terminal.start()
     await asyncio.sleep(0.05)
     output = await tool.run()
-    assert 'received:synthetic command' in output.agent
+    assert 'received:synthetic command' in output.terminal.transcript
     final_tool = SendWithTerminalStore.model_construct(
         ctx=SimpleNamespace(deps=deps, tool_call_id="synthetic-call-final"),
         terminal_id=terminal.id,
@@ -271,8 +256,8 @@ async def test_terminal_send_tool_writes_input_to_stdin_and_log(tmp_path):
     assert log.index(input_log) < log.index(final_log)
     assert "[agent input]" not in log
     assert terminal.output_size == len(log.encode())
-    assert f"Sent input with ID {input_id} to terminal {terminal.id}" in output.agent
-    assert f"Sent input with ID {final_input_id} to terminal {terminal.id}" in final_output.agent
+    assert output.receipt == f"Sent input with ID {input_id} to terminal {terminal.id}."
+    assert final_output.receipt == f"Sent input with ID {final_input_id} to terminal {terminal.id}."
 
 
 @pytest.mark.asyncio
@@ -402,13 +387,12 @@ async def test_terminal_tool_can_remove_inherited_environment(tmp_path, monkeypa
 
     result = await tool.run()
 
-    assert result.show_full_output
-    assert result.displayed_output == "unset|forwarded"
+    assert result.terminal.transcript == "unset|forwarded"
     assert os.environ["XAH_SAMPLE_INHERITED"] == "ambient"
 
 
 @pytest.mark.asyncio
-async def test_terminal_output_formats_lifecycle_for_agent(tmp_path):
+async def test_terminal_output_tracks_lifecycle(tmp_path):
     terminal = Terminal(
         id="test",
         on_status=lambda: "notified",
@@ -421,11 +405,10 @@ async def test_terminal_output_formats_lifecycle_for_agent(tmp_path):
     await terminal.start()
     output = TerminalOutput(terminal=terminal, cwd_default=Path(tmp_path))
     assert output.path == Path("terminal.log")
-    assert "`test`" in output.agent
-    assert f"`{TerminalStatus.RUNNING}`" in output.agent
+    assert output.terminal.status == TerminalStatus.RUNNING
     await terminal.process
 
-    assert "completed" in output.agent
+    assert output.terminal.status == TerminalStatus.COMPLETED
     assert terminal.on_status is None
 
 
@@ -457,7 +440,6 @@ def test_terminal_output_projection_uses_absolute_location(tmp_path):
         terminal=terminal,
         cwd_default=cwd_default,
         request=request,
-        show_full_output=True,
     )
 
     assert output.path == Path(".workspace/terminals/terminal.log")

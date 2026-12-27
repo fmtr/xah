@@ -3,12 +3,15 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Annotated
 
 from pydantic import Field
+from pydantic_ai import ModelRetry
 
 from corio import Path
 from xah.class_collections import classes
+from xah.toolsets.base.exposure import Exposed
 from xah.toolsets.base.input import Input as InputBase
 from xah.toolsets.base.output import Output
 from xah.toolsets.base.tool import Kinds, Tool
+from xah.toolsets.fs.metadata import FileType
 from xah.toolsets.fs.permissions import Permissions
 from xah.toolsets.fs.toolset import Files
 
@@ -19,16 +22,16 @@ if TYPE_CHECKING:
 
 
 class RemoveOutput(Output):
-    path: Path
-    item_type: str
+    path: Exposed[Path]
+    item_type: Exposed[FileType]
 
     @property
-    def agent(self) -> str:
-        return f"{self.item_type} '{self.path}' successfully deleted."
+    def summary(self) -> str:
+        return f"{self.item_type.title()} '{self.path}' successfully deleted."
 
     @property
     def content(self) -> list[ProjectionContent]:
-        return [self.content_block(self.agent)]
+        return [self.content_block(self.summary)]
 
 
 class Input(InputBase):
@@ -55,13 +58,13 @@ class Remove(Tool[Files], Input):
     KIND = Kinds.DELETE
 
     async def run(self) -> RemoveOutput:
-        item_type = "Directory" if self.path.is_dir() else "File"
-        if self.path.is_symlink():
-            item_type = 'Symlink'
+        item_type = FileType.of(self.path)
+        if item_type is FileType.OTHER:
+            raise ModelRetry(f"Path '{self.path}' does not exist.")
+
+        if item_type is FileType.DIRECTORY:
+            self.path.rmtree()
+        else:
             self.path.unlink()
-        elif self.path.exists():
-            if self.path.is_dir():
-                self.path.rmtree()
-            else:
-                self.path.unlink()
+
         return RemoveOutput(path=self.path, item_type=item_type)

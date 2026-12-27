@@ -53,7 +53,7 @@ def test_message_boundaries():
 
 
 @pytest.mark.asyncio
-async def test_stdio_session(tmp_path):
+async def test_stdio_session(tmp_path, caplog):
     workspace = Path(tmp_path)
     deps = HarnessAgentDeps(cwd_default=workspace, toolsets_classes=[Subagent, Utils])
     registry = deps.toolsets.all.cls[Subagent]
@@ -68,6 +68,7 @@ async def test_stdio_session(tmp_path):
         assert first.output == 'one'
         second = await Send(**args, message='two').run()
         assert second.output == 'one|two'
+        assert not [record for record in caplog.records if record.exc_info and issubclass(record.exc_info[0], ValueError)]
         assert (await Result(**args, turn=1).run()).output == 'one'
         assert (await Inspect(**args).run()).total == 2
         (workspace / 'note.md').write_text('violet')

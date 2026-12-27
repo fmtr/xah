@@ -28,7 +28,7 @@ class Input(InputBase):
             Summarize the underlying work and state needed to continue.
 
             ## Session state
-            - Do not copy todo lists, skill texts or tool inventories. Activated tools persist.
+            - Do not copy todo lists, skill texts or tool inventories. Cell variables persist.
               The handoff adds the history path, a reminder to read the todo list for existing tasks and
               previously loaded skill IDs for optional reloading. Skill bodies may be discarded.
             - Preserve decisions and constraints needed to continue even without reloading.
@@ -63,6 +63,7 @@ class Input(InputBase):
 class Compaction:
     summary: str
     archive_path: Path
+    cell_id: str | None = None
 
 
 class Compact(Tool[Context], Input):
@@ -73,7 +74,6 @@ class Compact(Tool[Context], Input):
     """
 
     KIND = Kinds.THINK
-    EXTERNALIZE_OUTPUT = False
 
     async def run(self) -> OutputString:
         from xah.toolsets.skills.load import Load
@@ -90,7 +90,7 @@ class Compact(Tool[Context], Input):
             ## Full pre-compaction history
             Search or read `{archive}` for earlier conversation details.
         """]
-        for toolset in deps.toolsets.agent:
+        for toolset in deps.toolsets.permitted:
             if isinstance(toolset, Todo) and toolset.list.items:
                 read = toolset.get_name(Read)
                 sections.append(f'Call `{read}` to recover the current task list and IDs.')
@@ -100,5 +100,6 @@ class Compact(Tool[Context], Input):
                 sections.append(f'Previously loaded skills: {ids}. Reload as needed with `{load}`.')
 
         summary = strings.trim(*sections)
-        deps.context_manager.request_compaction(Compaction(summary, archive))
+        cell_id = self.ctx.tool_call_metadata['cell_id']
+        deps.context_manager.request_compaction(Compaction(summary, archive, cell_id))
         return OutputString(output=summary)

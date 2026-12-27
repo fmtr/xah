@@ -50,9 +50,6 @@ from pydantic_acp.projection import (
     build_tool_start_update,
     build_compaction_updates,
     compose_projection_maps,
-)
-
-from xah.server.acp.projection import (
     build_tool_progress_update,
     build_tool_updates,
 )
@@ -80,7 +77,6 @@ class PromptExecution(_PromptExecution):
         session: AcpSessionContext,
         output_type_override: object | None = None,
     ) -> PromptRunOutcome:
-        self.enable_output_capture(session)
         try:
             return await super().run_prompt(
                 agent=agent,
@@ -91,16 +87,6 @@ class PromptExecution(_PromptExecution):
         except Exception:
             logger.error("ACP prompt execution failed", _exc_info=True)
             raise
-
-    def enable_output_capture(self, session: AcpSessionContext) -> None:
-        """
-
-        Let every session toolset capture output for the prompt about to run.
-
-        """
-        runtime = self._runtime._owner._agent_source.get_runtime(session)
-        for toolset in runtime.deps.toolsets.all:
-            toolset.enable_output_capture()
 
     async def record_tool_updates(
         self,
@@ -116,7 +102,6 @@ class PromptExecution(_PromptExecution):
         if not self._runtime._owner._config.enable_generic_tool_projection:
             return
 
-        runtime = self._runtime._owner._agent_source.get_runtime(session)
         projection_map = compose_projection_maps(
             self._runtime._owner._config.projection_maps
         )
@@ -127,7 +112,6 @@ class PromptExecution(_PromptExecution):
             known_starts=self.known_tool_call_starts(session),
             projection_map=projection_map,
             serializer=self._runtime._owner._config.output_serializer,
-            toolsets=runtime.deps.toolsets,
         ):
             await self._runtime._record_update(session, update)
         for update in build_compaction_updates(
@@ -212,7 +196,6 @@ class PromptExecution(_PromptExecution):
                         continue
                 elif _is_output_tool(result_part.tool_name):
                     continue
-                runtime = self._runtime._owner._agent_source.get_runtime(session)
                 await self._runtime._record_update(
                     session,
                     build_tool_progress_update(
@@ -222,7 +205,6 @@ class PromptExecution(_PromptExecution):
                         known_start=known_starts.get(result_part.tool_call_id),
                         projection_map=projection_map,
                         serializer=self._runtime._owner._config.output_serializer,
-                        toolsets=runtime.deps.toolsets,
                     ),
                 )
                 continue

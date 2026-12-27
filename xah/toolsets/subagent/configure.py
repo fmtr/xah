@@ -1,4 +1,5 @@
 from xah.server.acp.client import Options
+from xah.toolsets.base.exposure import Exposed
 from xah.toolsets.base.output import Output
 from xah.toolsets.base.tool import Kinds
 from xah.toolsets.subagent.base import AgentInput, Managed
@@ -15,7 +16,7 @@ class Input(AgentInput):
 
 
 class Configuration(Output):
-    options: Options
+    options: Exposed[Options]
 
     @property
     def title(self) -> str:

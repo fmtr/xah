@@ -14,6 +14,7 @@ from corio.iterator import ilist
 from xah.harness.deps import Feedback
 from xah.options.path import PathCwd, PathRead, PathWrite
 from xah.toolsets.fs.edit import Edit
+from xah.toolsets.fs.metadata import FileType
 from xah.toolsets.fs.mkdir import Mkdir
 from xah.toolsets.fs.move import Move
 from xah.toolsets.fs.read import Read
@@ -324,46 +325,35 @@ def test_each_operation_enforces_its_read_or_write_root(
 
 
 @pytest.mark.parametrize(
-    ("offset", "limit", "expected"),
+    ("offset", "limit", "expected_numbers", "expected_records"),
     [
-        pytest.param(
-            0,
-            2,
-            strings.trim(f"""
-                1:{EVENT_LINES[0]}
-                2:{EVENT_LINES[1]}
-            """),
-            id="head",
-        ),
-        pytest.param(2, 1, f"3:{EVENT_LINES[2]}", id="middle"),
-        pytest.param(
-            -2,
-            2,
-            strings.trim(f"""
-                3:{EVENT_LINES[2]}
-                4:{EVENT_LINES[3]}
-            """),
-            id="tail",
-        ),
-        pytest.param(-50, 1, f"1:{EVENT_LINES[0]}", id="negative-offset-before-file"),
+        pytest.param(0, 2, [1, 2], EVENT_LINES[:2], id="head"),
+        pytest.param(2, 1, [3], [EVENT_LINES[2]], id="middle"),
+        pytest.param(-2, 2, [3, 4], EVENT_LINES[2:4], id="tail"),
+        pytest.param(-50, 1, [1], EVENT_LINES[:1], id="negative-offset-before-file"),
     ],
 )
 def test_read_windows_match_real_ndjson_records(
     filesystem_tree,
     offset,
     limit,
-    expected,
+    expected_numbers,
+    expected_records,
 ):
     ctx = context(filesystem_tree)
     tool = make(Read, ctx, path="data/events.ndjson", offset=offset, limit=limit)
+    result = asyncio.run(tool.run())
 
-    assert asyncio.run(tool.run()).agent == expected
+    assert [line.number for line in result.lines] == expected_numbers
+    assert result.text == "\n".join(expected_records)
 
 
 def test_reading_an_empty_file_at_offset_zero_returns_an_empty_result(filesystem_tree):
     tool = make(Read, context(filesystem_tree), path="data/empty.csv")
+    result = asyncio.run(tool.run())
 
-    assert asyncio.run(tool.run()).agent == ""
+    assert result.lines == []
+    assert result.text == ""
 
 
 def test_reading_an_empty_file_rejects_a_positive_offset(filesystem_tree):
@@ -544,8 +534,8 @@ def test_move_and_copy_preserve_content_and_expected_source_state(
 @pytest.mark.parametrize(
     ("relative_path", "expected_type"),
     [
-        pytest.param("reports/Q1 stock review.md", "File", id="remove-spaced-file"),
-        pytest.param("docs/archive", "Directory", id="remove-nested-tree"),
+        pytest.param("reports/Q1 stock review.md", FileType.FILE, id="remove-spaced-file"),
+        pytest.param("docs/archive", FileType.DIRECTORY, id="remove-nested-tree"),
     ],
 )
 def test_remove_deletes_only_the_selected_workspace_entry(filesystem_tree, relative_path, expected_type):

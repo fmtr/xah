@@ -37,7 +37,6 @@ async def test_launch(tmp_path, monkeypatch):
     try:
         async with asyncio.timeout(30):
             result = await launch.run()
-            assert registry.activated
             assert result.id == get_hash_readable(ctx.tool_call_id, length=4)
             assert result.workspace == deps.agents_dir / result.id / 'workspace'
             assert (result.workspace / '.brief/AGENTS.md').read_text() == 'violet'
@@ -48,12 +47,12 @@ async def test_launch(tmp_path, monkeypatch):
             assert answer.output == 'one'
             sent = registry.project_progress(
                 registry.get_name(Send), raw_input=dict(id=result.id, message='one'), raw_output=answer,
-                serialized_output=answer.agent, status='completed',
+                serialized_output=answer.serialized_text, status='completed',
             )
             assert [block.content.text for block in sent.content] == ['one', 'one']
             projection = tools.project_progress(
                 tools.get_name(Launch), raw_input=arguments, raw_output=result,
-                serialized_output=result.agent, status='completed',
+                serialized_output=result.serialized_text, status='completed',
             )
             assert result.id in projection.title
             assert str(result.workspace) in projection.content[0].content.text

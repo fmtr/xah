@@ -2,11 +2,8 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from pydantic_ai import RunContext
-from pydantic_ai.messages import InstructionPart
-
 from corio import Path, strings
-from corio.function import cp
+from corio.function import ccp, cp
 from corio.iterator import ilist
 from xah.class_collections import classes
 from xah.toolsets.base.tool import Tool
@@ -25,32 +22,30 @@ class Terminals(Toolset):
 
     """
 
-    def __init__(self, settings: Settings, cwd: Path, activated: bool = True) -> None:
+    def __init__(self, settings: Settings, cwd: Path) -> None:
         self.shell = settings.shell
-        super().__init__(settings=settings, cwd=cwd, activated=activated)
+        super().__init__(settings=settings, cwd=cwd)
 
-    async def get_instructions(self, ctx: RunContext) -> list[InstructionPart]:
-        from xah.toolsets.base.threshold import Threshold
+    @ccp
+    def usage(cls) -> str:
+        from xah.toolsets.fs.read import Read
+        from xah.toolsets.fs.search import Search
         from xah.toolsets.fs.toolset import Files
-        from xah.toolsets.terminal.status import Status
         from xah.toolsets.terminal.send import Send
+        from xah.toolsets.terminal.status import Status
+        from xah.toolsets.utils.sleep import Sleep
         from xah.toolsets.utils.toolset import Utils
 
-        text = strings.trim(f"""
-            # {self.name}
+        status = cls.get_name(Status)
+        return strings.trim(f"""
+            Use `tool.{status}()` without a terminal ID to list current statuses.
+            Pass `terminal_id=result.terminal.id` to refresh one process's status.
+            Read `result.terminal.transcript` for small logs. For large or background logs:
 
-            Use `{self.get_name(Status)}` without a terminal ID to list current statuses.
-
-            Completed output up to {Threshold.TERMINAL_INLINE_CHARS} characters is shown in full.
-            Larger output and background terminal runs use a log file and show a short tail.
-            Use the relevant tools to inspect output or manage a running process.
-
-
-            - `{Files.name}` tools monitor output tails, search output, and inspect log files.
-            - `{self.get_name(Send)}` to interact with a running terminal.
-            - `{Utils.name}` tools to wait for output. Do not spam the `{self.get_name(Status)}` tool repeatedly.
+            - Inspect `result.path` with `tool.{Files.get_name(Read)}` using a negative offset for the tail, or search with `tool.{Files.get_name(Search)}`.
+            - Use `tool.{cls.get_name(Send)}` to interact with a running terminal.
+            - Wait for completion feedback or use `tool.{Utils.get_name(Sleep)}`. Don't repeatedly poll `tool.{status}`.
         """)
-        return [InstructionPart(content=text)]
 
     @cp
     def terminals(self) -> ilist[Terminal]:

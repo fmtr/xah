@@ -17,6 +17,8 @@ class _Instance(ClassInstance):
                 return wrap(value)
             case list():
                 return [self.convert_value(name, item) for item in value]
+            case dict():
+                return {key: self.convert_value(name, item) for key, item in value.items()}
             case PurePath():
                 return str(value)
             case _:

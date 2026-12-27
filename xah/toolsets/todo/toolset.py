@@ -1,8 +1,6 @@
 from functools import cached_property
-from typing import Any
 
-from pydantic_ai import RunContext
-from pydantic_ai.messages import InstructionPart
+from corio.function import ccp
 
 from corio import strings
 from xah.class_collections import classes
@@ -20,17 +18,20 @@ class Todo(Toolset):
 
     @classes
     def Tools(cls) -> list[type[Tool]]:
+        from xah.toolsets.todo.create import Create
         from xah.toolsets.todo.read import Read
+        from xah.toolsets.todo.remove import Remove
         from xah.toolsets.todo.update_status import UpdateStatus
         from xah.toolsets.todo.write import Write
 
-        return [Read, Write, UpdateStatus]
+        return [Read, Write, Create, UpdateStatus, Remove]
 
     @cached_property
     def list(self) -> TodoList:
         return TodoList()
 
-    async def get_instructions(self, ctx: RunContext[Any]) -> list[InstructionPart]:
-        names = [self.get_name(tool) for tool in self.Tools]
-        tools = strings.join_natural(names, mask='`{}`')
-        return [InstructionPart(content=TODO_SYSTEM_PROMPT.format(tools=tools))]
+    @ccp
+    def usage(cls) -> str:
+        names = [cls.get_name(tool) for tool in cls.Tools]
+        tools = strings.join_natural(names, mask='`tool.{}`')
+        return TODO_SYSTEM_PROMPT.format(tools=tools)

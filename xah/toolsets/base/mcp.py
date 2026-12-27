@@ -22,7 +22,6 @@ class ToolsetMCP(ToolsetBase, MCPToolset):
 
     model_config = ConfigDict(ignored_types=(cached_classproperty,))
     POLICY: ClassVar[str] = options.Policies.FULL
-    SUPPORTS_REQUESTABLE: ClassVar[bool] = False
 
     URL: ClassVar[Any]
     ID: ClassVar[str | None] = None
@@ -37,7 +36,6 @@ class ToolsetMCP(ToolsetBase, MCPToolset):
         self,
         settings: Any = None,
         cwd: Path | None = None,
-        activated: bool = False,
     ) -> None:
         del cwd
         self.settings = settings
@@ -46,4 +44,3 @@ class ToolsetMCP(ToolsetBase, MCPToolset):
             id=self.name,
             **self.TOOLSET_OPTIONS,
         )
-        self.activated = activated

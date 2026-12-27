@@ -1,9 +1,7 @@
 import asyncio
 
 from corio import strings
-from corio.function import cp
-from pydantic_ai import RunContext
-from pydantic_ai.messages import InstructionPart
+from corio.function import ccp, cp
 from corio.iterator import ilist
 
 from xah.class_collections import classes
@@ -22,7 +20,8 @@ class Subagent(Toolset):
 
     Command = CancelAll
 
-    async def get_instructions(self, ctx: RunContext) -> list[InstructionPart]:
+    @ccp
+    def usage(cls) -> str:
         from xah.toolsets.subagent.approve import Approve
         from xah.toolsets.subagent.close import Close
         from xah.toolsets.subagent.inspect import Inspect
@@ -33,17 +32,17 @@ class Subagent(Toolset):
         from xah.toolsets.utils.toolset import Utils
 
         text = strings.trim(f"""
-            # {self.name}
+            # {cls.name}
 
             - Continue other work while waiting for completion feedback. Don't duplicate delegated work.
-            - Use `{Utils.get_name(Sleep)}` if there's nothing else to do. Don't repeatedly poll `{self.get_name(Status)}`.
-            - Use `{self.get_name(Result)}` for answers and `{self.get_name(Inspect)}` for activity or history.
-            - Discover advertised slash commands with `{self.get_name(Inspect)}` view=commands. Send `/name arguments` with `{self.get_name(Send)}`.
-            - Review permission requests with `{self.get_name(Inspect)}` view=pending and answer with `{self.get_name(Approve)}`.
-            - Keep the agent open for follow-ups. Use `{self.get_name(Send)}` with the same ID to retain context.
-            - Use `{self.get_name(Close)}` only when finished. A closed conversation cannot be resumed.
+            - Use `tool.{Utils.get_name(Sleep)}` if there's nothing else to do. Don't repeatedly poll `tool.{cls.get_name(Status)}`.
+            - Use `tool.{cls.get_name(Result)}` for answers and `tool.{cls.get_name(Inspect)}` for activity or history.
+            - Discover advertised slash commands with `tool.{cls.get_name(Inspect)}` view=commands. Send `/name arguments` with `tool.{cls.get_name(Send)}`.
+            - Review permission requests with `tool.{cls.get_name(Inspect)}` view=pending and answer with `tool.{cls.get_name(Approve)}`.
+            - Keep the agent open for follow-ups. Use `tool.{cls.get_name(Send)}` with the same ID to retain context.
+            - Use `tool.{cls.get_name(Close)}` only when finished. A closed conversation cannot be resumed.
         """)
-        return [InstructionPart(content=text)]
+        return text
 
     @cp
     def agents(self) -> ilist[Controller]:

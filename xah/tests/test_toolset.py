@@ -1,8 +1,6 @@
 from types import SimpleNamespace
 
 import pytest
-from corio import Path
-from corio.iterator import ilist
 from pydantic_ai import ModelRetry, RunContext, ToolFailed
 from pydantic_ai import Agent
 from pydantic_ai.messages import ModelResponse, SystemPromptPart, TextPart, ToolCallPart
@@ -15,9 +13,6 @@ from pydantic_ai.usage import RunUsage
 from xah.class_collections import classes
 from xah.toolsets.base.tool import Tool
 from xah.toolsets.base.toolset import Toolset
-from xah.toolsets.fs.toolset import Files
-from xah.toolsets.management.activate import Activate
-from xah.toolsets.management.toolset import Management
 
 
 @pytest.mark.asyncio
@@ -120,42 +115,6 @@ def test_tool_stacktrace_privacy_can_be_overridden():
     tool = ExposedTool(ctx=ctx, toolset=toolset)
 
     assert tool.is_stacktrace_private is False
-
-
-@pytest.mark.asyncio
-async def test_management_instructions_list_toolsets_individually(tmp_path):
-    settings = SimpleNamespace(path=SimpleNamespace(home=Path(".agent")))
-    management = Management(settings=settings, cwd=Path(tmp_path))
-    files = Files(settings=settings, cwd=Path(tmp_path), activated=True)
-
-    class InactiveFiles(Files):
-        pass
-
-    inactive = InactiveFiles(settings=settings, cwd=Path(tmp_path), activated=False)
-    ctx = RunContext(
-        deps=SimpleNamespace(
-            toolsets=SimpleNamespace(permitted=ilist([management, files, inactive]))
-        ),
-        model=TestModel(),
-        usage=RunUsage(),
-        tool_call_id="call-1",
-    )
-
-    instructions = await management.get_instructions(ctx)
-
-    assert Management.get_tool("List", None) is None
-    assert Management.get_tool("Activate") is Activate
-    activate_name = management.get_name(Activate)
-    available, = instructions
-    assert not available.dynamic
-    assert "Toolset ID: **Files**" in available.content
-    assert "Toolset ID: **InactiveFiles**" in available.content
-    assert "- `Read`" in available.content
-    assert "- `Write`" in available.content
-    assert activate_name in available.content
-    assert 'Toolset ID: **Management**' not in available.content
-    inactive.activated = True
-    assert await management.get_instructions(ctx) == instructions
 
 
 @pytest.mark.asyncio

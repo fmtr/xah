@@ -314,7 +314,6 @@ class Harness(HarnessBase[AgentDepsT], Generic[AgentDepsT]):
         from xah.toolsets.todo.toolset import Todo as TodoToolset
         from xah.toolsets.utils.toolset import Utils as UtilsToolset
         from xah.toolsets.web.toolset import Web as WebToolset
-        from xah.toolsets.management.toolset import Management as ManagementToolset
 
         class Catalogue:
             Acp = AcpToolset
@@ -329,7 +328,6 @@ class Harness(HarnessBase[AgentDepsT], Generic[AgentDepsT]):
             Todo = TodoToolset
             Utils = UtilsToolset
             Web = WebToolset
-            Management = ManagementToolset
 
         return Catalogue
 
@@ -345,7 +343,6 @@ class Harness(HarnessBase[AgentDepsT], Generic[AgentDepsT]):
             cls.TOOLSETS.Skills,
             cls.TOOLSETS.Todo,
             cls.TOOLSETS.Utils,
-            cls.TOOLSETS.Management,
         ]
 
     @classes
@@ -544,6 +541,7 @@ class HarnessAcp(Harness[DepsT], Generic[DepsT]):
             providers=self.providers,
             model=self.models.current.override if self.models.current else None,
             context_manager=self.context_manager,
+            session=self.session,
         )
 
     @cached_property
@@ -610,9 +608,9 @@ class HarnessAcp(Harness[DepsT], Generic[DepsT]):
 
     @cached_property
     def approval_bridge(self) -> ApprovalBridgeMetadata:
-        from xah.server.acp.server import ApprovalBridgeMetadata
+        from xah.toolsets.repl.approval import CellBridge
 
-        return ApprovalBridgeMetadata(
+        return CellBridge(
             enable_persistent_choices=True,
             source=self.agent_source,
         )
@@ -707,9 +705,21 @@ class HarnessAcp(Harness[DepsT], Generic[DepsT]):
         if local_run:
             local_run.prepare_instructions(self.settings.path.agents_dir)
         if self.settings.stdio:
-            from acp import run_agent
+            import os
+            import sys
+            from contextlib import redirect_stdout
 
-            return await run_agent(self.acp_agent)
+            from acp import run_agent
+            from acp.core import DEFAULT_STDIO_BUFFER_LIMIT_BYTES
+            from acp.stdio import stdio_streams
+
+            # Reserve the original pipe for JSON-RPC. Redirect even cached stdout
+            # handlers and child processes to stderr for this stdio process.
+            protocol = os.fdopen(os.dup(sys.stdout.fileno()), 'wb', buffering=0)
+            os.dup2(sys.stderr.fileno(), sys.stdout.fileno())
+            with redirect_stdout(protocol):
+                reader, writer = await stdio_streams(limit=DEFAULT_STDIO_BUFFER_LIMIT_BYTES)
+            return await run_agent(self.acp_agent, input_stream=writer, output_stream=reader)
 
         server = await serve_acp(
             self.agent_factory,

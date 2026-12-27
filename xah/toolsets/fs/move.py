@@ -7,6 +7,7 @@ from pydantic_ai import ModelRetry
 
 from corio import Path
 from xah.class_collections import classes
+from xah.toolsets.base.exposure import Exposed
 from xah.toolsets.base.input import Input as InputBase
 from xah.toolsets.base.output import Output
 from xah.toolsets.base.tool import Kinds, Tool
@@ -20,18 +21,18 @@ if TYPE_CHECKING:
 
 
 class MoveOutput(Output):
-    source: Path
-    target: Path
-    is_copy: bool
+    source: Exposed[Path]
+    target: Exposed[Path]
+    is_copy: Exposed[bool]
 
     @property
-    def agent(self) -> str:
+    def summary(self) -> str:
         action = "Copied" if self.is_copy else "Moved"
         return f"{action} '{self.source}' to '{self.target}'."
 
     @property
     def content(self) -> list[ProjectionContent]:
-        return [self.content_block(self.agent)]
+        return [self.content_block(self.summary)]
 
 
 class Input(InputBase):

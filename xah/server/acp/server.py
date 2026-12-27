@@ -99,8 +99,8 @@ class ApprovalBridgeMetadata(NativeApprovalBridge):
 
         """
         toolsets = self.source.get_runtime(session).deps.toolsets
-        toolset = toolsets.for_tool(tool_name)
-        await toolset.after_decline(tool_call_id)
+        if toolset := toolsets.for_tool(tool_name, default=None):
+            await toolset.after_decline(tool_call_id)
 
     async def resolve_deferred_approvals(
         self,
@@ -120,7 +120,10 @@ class ApprovalBridgeMetadata(NativeApprovalBridge):
         for tool_call in requests.approvals:
             raw_input = tool_call.args_as_dict()
             approval_policy_key = classifier.approval_policy_key(tool_call.tool_name, raw_input)
-            remembered_policy = self._get_remembered_policy(session, approval_policy_key)
+            metadata = Validation(**requests.metadata.get(tool_call.tool_call_id, {}))
+            remembered_policy = None
+            if not metadata.requestable:
+                remembered_policy = self._get_remembered_policy(session, approval_policy_key)
             if remembered_policy is not None:
                 selected_result = self._policy_to_result(remembered_policy)
                 if isinstance(selected_result, ToolDenied):
@@ -133,12 +136,15 @@ class ApprovalBridgeMetadata(NativeApprovalBridge):
                 deferred_results.approvals[tool_call.tool_call_id] = selected_result
                 continue
 
-            metadata = Validation(
-                **requests.metadata.get(tool_call.tool_call_id, {})
-            )
+            options = self._build_permission_options()
+            if metadata.requestable:
+                options = [option for option in options if option.option_id in {'allow_once', 'reject_once'}]
+                for option in options:
+                    if option.option_id == 'allow_once':
+                        option.name = 'Allow and switch this toolset to Auto'
 
             permission_response = await client.request_permission(
-                options=self._build_permission_options(),
+                options=options,
                 session_id=session.session_id,
                 tool_call=PermissionToolCallBuilderMetadata().build_tool_call_update(
                     PermissionRequestContextMetadata(
@@ -166,6 +172,8 @@ class ApprovalBridgeMetadata(NativeApprovalBridge):
                     cancelled_tool_call=tool_call,
                 )
 
+            if metadata.requestable and outcome.option_id not in {'allow_once', 'reject_once'}:
+                raise RequestError.invalid_request({'optionId': outcome.option_id})
             selected_result = self._selected_option_to_result(outcome.option_id)
             if selected_result is None:
                 raise RequestError.invalid_request({"optionId": outcome.option_id})
@@ -263,6 +271,7 @@ class SessionAgentSource(ilist[HarnessAcp[DepsT]], Generic[DepsT]):
         runtime = self.session_id.get(session.session_id)
         if runtime is None:
             return
+        await runtime.deps.toolsets.repl.close_session()
         for toolset in runtime.deps.toolsets.all:
             await toolset.close_session()
         self.remove(runtime)

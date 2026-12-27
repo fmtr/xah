@@ -9,6 +9,7 @@ from corio import strings
 from corio.db.search.document import Document
 from corio.db.search.embedder import EmbeddingBusyError
 from xah.class_collections import classes
+from xah.toolsets.base.exposure import Exposed
 from xah.toolsets.base.output import Output, OutputString
 from xah.toolsets.base.input import Input as InputBase
 from xah.toolsets.base.tool import Kinds, Tool
@@ -21,18 +22,12 @@ if TYPE_CHECKING:
 
 
 class DocumentHitsOutput(Output):
-    hits: list[Document]
-
-    @property
-    def agent(self) -> list[dict] | str:
-        if not self.hits:
-            return "The query returned no results."
-        return self.model_dump(mode="json")["hits"]
+    hits: Exposed[list[Document]]
 
     @property
     def content(self) -> list[ProjectionContent]:
         if not self.hits:
-            return [self.content_block(self.agent)]
+            return [self.content_block("The query returned no results.")]
         return super().content
 
 

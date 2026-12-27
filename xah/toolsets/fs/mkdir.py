@@ -6,6 +6,7 @@ from pydantic import Field
 
 from corio import Path
 from xah.class_collections import classes
+from xah.toolsets.base.exposure import Exposed
 from xah.toolsets.base.input import Input as InputBase
 from xah.toolsets.base.output import Output
 from xah.toolsets.base.tool import Kinds, Tool
@@ -19,15 +20,15 @@ if TYPE_CHECKING:
 
 
 class MkdirOutput(Output):
-    path: Path
+    path: Exposed[Path]
 
     @property
-    def agent(self) -> str:
+    def summary(self) -> str:
         return f"Created directory '{self.path}'."
 
     @property
     def content(self) -> list[ProjectionContent]:
-        return [self.content_block(self.agent)]
+        return [self.content_block(self.summary)]
 
 
 class Input(InputBase):

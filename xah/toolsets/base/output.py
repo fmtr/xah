@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from enum import StrEnum, auto
-from typing import Any, Self
+from typing import Any
 
 from acp.schema import ToolCallLocation, ToolCallStatus
 from pydantic import Field
@@ -33,10 +33,6 @@ class Output(InputOutputBase, dm.Base):
         default=None,
         exclude=True,
     )
-
-    @property
-    def agent(self) -> Self:
-        return self
 
     @property
     def output_repr(self) -> str:
@@ -78,10 +74,6 @@ class OutputString(Output):
     output: str
 
     @property
-    def agent(self) -> str:
-        return self.output
-
-    @property
     def serialized_text(self) -> str:
         return self.output
 
@@ -119,9 +111,6 @@ class InvalidInputOutput(Output):
     def status(self) -> ToolCallStatus | None:
         return None
 
-    @property
-    def agent(self) -> str:
-        return "[INVALID CALL]"
 
 
 class ProjectionErrorOutput(Output):

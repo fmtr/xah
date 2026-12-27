@@ -80,9 +80,15 @@ def test_file_listing_globs_are_root_relative(
     else:
         search_path = search_tree.resolve()
 
-    result = asyncio.run(
-        SearcherFiles(search_path, None, [glob] if glob else [], [], lambda message: None, cwd=search_tree.resolve()).run()
+    ctx = context(search_tree)
+    tool = Search(
+        ctx=ctx,
+        toolset=ctx.deps.toolsets.cls[Files],
+        path=search_path,
+        include=[glob] if glob else [],
     )
+
+    result = asyncio.run(SearcherFiles(tool).run())
 
     assert {str(file.path) for file in result.files} == expected_paths
 
@@ -106,10 +112,10 @@ def test_result_paths_feed_directly_into_read(tmp_path, regex, base):
     source.write_text('needle')
     search = Search(ctx=ctx, toolset=tools, path=base, include=['src/*.py'], regex=regex)
     result = asyncio.run(search.run())
-    path = result.agent.splitlines()[0]
-    assert path == str(expected)
+    path = result.paths[0]
+    assert path == expected
     read = Read(ctx=ctx, toolset=tools, path=path)
-    assert asyncio.run(read.run()).agent == '1:needle'
+    assert asyncio.run(read.run()).text == 'needle'
 
 
 def test_content_search_glob_is_root_relative(search_tree):

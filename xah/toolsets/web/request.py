@@ -11,6 +11,7 @@ import httpx
 from pydantic import Field
 
 from corio import Constants, dm, https
+from xah.toolsets.base.exposure import Exposed
 from xah.toolsets.base.output import Output
 from xah.toolsets.base.input import Input as InputBase
 from xah.toolsets.base.tool import Kinds
@@ -77,9 +78,9 @@ class Response(Output):
 
     """
 
-    status_code: int = Field(description="The HTTP response status code.")
-    headers: dict[str, str] = Field(description="The HTTP response headers.")
-    body: JsonValue = Field(description="The response body as text or JSON data.")
+    status_code: Exposed[int] = Field(description="The HTTP response status code.")
+    headers: Exposed[dict[str, str]] = Field(description="The HTTP response headers.")
+    body: Exposed[JsonValue] = Field(description="The response body as text or JSON data.")
 
     @property
     def title(self) -> str:

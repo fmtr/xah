@@ -17,14 +17,13 @@ The toy station exposes one thermometer that always reads 18°C. The station and
 1. Create the FastMCP server that owns the thermometer. Creating the object does not start a second HTTP server.
 2. Publish the Python function as an MCP tool. Its name and docstring tell the model what it can call and what reading to expect. This function takes no arguments and returns a number.
 3. Point `xah`’s toolset at the server. Despite its name, `URL` also accepts an in-process FastMCP server object. To connect to an existing HTTP MCP server instead, give it the server’s MCP endpoint URL.
-4. Register the whole toolset on the harness. `xah` discovers `station_temperature` from the server; there’s no `Tools` list to keep in sync. This exercise replaces the stock toolset list, so Management isn’t needed to activate the station.
+4. Register the whole toolset on the harness. `xah` discovers `station_temperature` from the server; there’s no `Tools` list to keep in sync. The model calls it from a cell as `tool.station_tools.station_temperature()`.
 
 Run `python -m xah.examples.m05.e03_mcp`, then [connect an ACP client](../../acp.md) to the printed address. Ask **What is the station temperature?** Here’s a shortened exchange:
 
 ```text
 You: What is the station temperature?
-Tool call: station_temperature()
-Tool result: 18
+Cell: tool.station_tools.station_temperature() -> 18
 Assistant: The station temperature is 18°C.
 ```
 
@@ -39,13 +38,13 @@ DeepWiki exposes documentation tools for public GitHub repositories. You don’t
 ```
 
 1. Set `URL` to the public MCP endpoint, not the website’s home page. `xah` connects to that endpoint and discovers the tools and their argument schemas.
-2. Register the MCP toolset. As with the station exercise, the harness leaves out Management, so the discovered tools are available without a separate activation step.
+2. Register the MCP toolset. As with the station exercise, the discovered tools are callable from the model's cells, here as `tool.deep_wiki_tools.<name>(...)`.
 
 Run `python -m xah.examples.m05.e07_deepwiki`, [connect an ACP client](../../acp.md), and ask **Use DeepWiki to list the documentation topics for `pallets/click`.** Here’s an excerpt from the public server’s response:
 
 ```text
-Tool call: read_wiki_structure(repoName="pallets/click")
-Tool result:
+Cell: tool.deep_wiki_tools.read_wiki_structure(repoName="pallets/click")
+Cell output:
 Available pages for pallets/click:
 
 - 1 Overview

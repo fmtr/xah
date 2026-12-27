@@ -13,7 +13,6 @@ Work through these exercises to build a harness with a custom tool. Start with a
 - [Add and remove tools](adding.md)
 - [Validating tool inputs](validators.md)
 - [Managing per-tool state](hooks.md)
-- [Toolset policy and activation](policy.md)
 - [Keep a tool’s state between calls](../commands/recall.md)
 - [Give a tool separate read and write directories](path-permissions.md)
 - [Adding user-configurable toolset options](options.md)

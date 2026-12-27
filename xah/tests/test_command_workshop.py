@@ -17,7 +17,7 @@ async def respond(messages, info):
         if isinstance(part, ToolReturnPart):
             yield str(part.content)
             return
-    yield {0: DeltaToolCall(name='NotebookTools-Recall', json_args='{"person":"Sample One"}')}
+    yield {0: DeltaToolCall(name='execute', json_args='{"code": "tool.notebook_tools.recall(person=\'Sample One\')"}')}
 
 
 class OfflineWorkshop(GalleryWorkshop, HarnessAcp):
@@ -49,7 +49,7 @@ async def test_workshop_dispatch_and_lookup(tmp_path, monkeypatch):
         print(prompt, reply, sep='\n')
         return reply
 
-    assert 'NotebookTools-Recall' in await send('/facts --limit 1')
+    assert 'notebook_tools.recall' in await send('/facts --limit 1')
     assert '--limit' in await send('/facts --help')
     assert 'banana' in await send('/facts --limit banana')
     assert '--fact' in await send('/people add --help')
@@ -57,4 +57,6 @@ async def test_workshop_dispatch_and_lookup(tmp_path, monkeypatch):
     assert 'silver token' in await send('Look up the recorded fact.')
     assert any(update.status == 'completed' for update in client.tool_updates(session_id=first.session_id))
     await client.new_session(cwd=str(tmp_path))
-    assert 'No fact recorded.' in await send('Look up the recorded fact.')
+    reply = await send('Look up the recorded fact.')
+    assert 'fact=None' in reply
+    assert 'silver token' not in reply

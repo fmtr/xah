@@ -28,7 +28,7 @@ class Input(InputBase):
 class Status(Input, TerminalManagementTool[Terminals]):
     """
 
-    Return the status and a short output tail of a background terminal.
+    Return the status and full transcript of a background terminal.
 
     """
 
@@ -40,11 +40,8 @@ class Status(Input, TerminalManagementTool[Terminals]):
 
     EVENT = "finished"
 
-    async def run(self) -> str | TerminalStatuses:
+    async def run(self) -> TerminalOutput | TerminalStatuses:
         if self.terminal_id is None:
-            return TerminalStatuses(
-                terminals=list(self.terminals),
-                cwd_default=self.ctx.deps.cwd_default,
-            )
+            return TerminalStatuses(terminals=list(self.terminals))
 
         return self.output

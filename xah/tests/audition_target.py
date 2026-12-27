@@ -12,7 +12,7 @@ async def respond(messages, info):
     if any(isinstance(part, ToolReturnPart) for part in messages[-1].parts):
         yield 'returned'
     elif prompts[-1] == 'read':
-        yield {0: DeltaToolCall(name='Files-Read', json_args='{"path":"note.md"}')}
+        yield {0: DeltaToolCall(name='execute', json_args='{"code": "tool.files.read(path=\'note.md\')"}')}
     elif prompts[-1] == 'pause':
         yield 'started'
         await asyncio.Event().wait()

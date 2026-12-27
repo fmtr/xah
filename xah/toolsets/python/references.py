@@ -8,6 +8,7 @@ from pydantic import Field
 
 from corio import Path
 from corio.function import ccp
+from xah.toolsets.base.exposure import Exposed
 from xah.toolsets.python.analysis import AnalysisOutput, AnalysisTool, SymbolInput, SymbolLocation
 
 if TYPE_CHECKING:
@@ -20,7 +21,10 @@ class Input(SymbolInput):
 
 class ReferencesOutput(AnalysisOutput):
     result_label = "reference"
-    definitions: list[SymbolLocation] = Field(default_factory=list)
+    definitions: Exposed[list[SymbolLocation]] = Field(
+        default_factory=list,
+        description="Declarations of the target symbol that the uses were searched from.",
+    )
 
     @property
     def content(self) -> list[ProjectionContent]:

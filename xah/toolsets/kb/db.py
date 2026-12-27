@@ -2,10 +2,14 @@ from contextlib import asynccontextmanager
 from collections.abc import AsyncIterator
 from typing import Annotated, ClassVar
 
+from pydantic import Field
+
 from corio.db.search.builder import Builder
 from corio.db.search.document import Document, Index, Point
 from corio.hash import get_hash_int
 from corio.function import ccp
+
+from xah.toolsets.base.exposure import Exposed
 
 
 class WebPage(Document):
@@ -15,9 +19,13 @@ class WebPage(Document):
 
     """
 
-    collection_id: Annotated[str, Index()]
-    title: Annotated[str, Index()]
-    url: Annotated[str, Index()]
+    # Inherited fields are redeclared to mark them exposed for the REPL.
+    id: Exposed[Annotated[str, Index()]] = Field()
+    text: Exposed[str]
+    chunk_idx: Exposed[Annotated[int | None, Index()]] = Field(default=None)
+    collection_id: Exposed[Annotated[str, Index()]]
+    title: Exposed[Annotated[str, Index()]]
+    url: Exposed[Annotated[str, Index()]]
     APPROVAL: ClassVar[bool] = False
     IS_MULTI = False
 

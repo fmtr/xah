@@ -31,7 +31,7 @@ class Toolsets:
     def __init__(self):
         self.declined = []
 
-    def for_tool(self, tool_name):
+    def for_tool(self, tool_name, default=None):
         return self
 
     async def after_decline(self, tool_call_id):

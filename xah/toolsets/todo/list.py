@@ -3,6 +3,7 @@ from pydantic import Field
 
 from corio import strings
 from corio.iterator import ilist
+from xah.toolsets.base.exposure import Exposed
 from xah.toolsets.base.output import Output
 from xah.toolsets.base.projection.base import ProjectionContent
 from xah.toolsets.base.tool import Tool
@@ -17,30 +18,29 @@ TODO_SYSTEM_PROMPT = strings.trim("""
 
 
 class TodoList(Output):
-    items: ilist[TodoItem] = Field(default_factory=ilist)
+    items: Exposed[ilist[TodoItem]] = Field(default_factory=ilist, description="Current todo items in order.")
 
     @property
-    def summary(self) -> str:
+    def summary(self) -> Exposed[str]:
+        """
+
+        Count of todos in each status.
+
+        """
         counts = Counter(todo.todo_status for todo in self.items)
         summary = strings.join((f"{counts[status]} {status}" for status in TodoStatus), sep=", ")
         return f"Summary: {summary}"
 
     @property
-    def all_completed(self) -> bool:
+    def all_completed(self) -> Exposed[bool]:
+        """
+
+        Whether the list has items and every one is completed.
+
+        """
         return bool(self.items) and all(
             todo.todo_status == TodoStatus.COMPLETED for todo in self.items
         )
-
-    @property
-    def agent(self) -> str:
-        if not self.items:
-            return "No todos in the list."
-
-        numbered_items = strings.join(
-            (f"{index}. {item.text}" for index, item in enumerate(self.items, 1)),
-            sep="\n",
-        )
-        return strings.trim("Current todos:", numbered_items, self.summary)
 
     @property
     def content(self) -> list[ProjectionContent]:

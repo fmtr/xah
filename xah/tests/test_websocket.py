@@ -64,7 +64,7 @@ def test_websocket_open_args_and_projection(ctx):
         Web.get_name(WebSocket),
         raw_input=args,
         raw_output=output,
-        serialized_output=output.agent,
+        serialized_output=output.serialized_text,
         status="completed",
     )
     assert terminal.id in projection.content[0].content.text
@@ -155,7 +155,7 @@ async def test_send_output_projection(ctx):
             Web.get_name(WebSocketSend),
             raw_input={"terminal_id": terminal.id, "message": "sample"},
             raw_output=output,
-            serialized_output=output.agent,
+            serialized_output=output.serialized_text,
             status="completed",
         )
         assert terminal.id in projection.title
@@ -176,7 +176,6 @@ async def test_websocket_round_trip_uses_terminal_transport(ctx, monkeypatch):
         await socket.send("sample-reply")
 
     monkeypatch.setattr(WebSocket, "QUICK_COMPLETION_TIMEOUT", 0.2)
-    monkeypatch.setattr(WebSocket, "activate_async_tools", lambda self: None)
     monkeypatch.setattr(WebSocket, "notify", lambda self: None)
     monkeypatch.setattr(WebSocket, "cwd", ctx.deps.cwd_default)
     class CustomWeb(Web):

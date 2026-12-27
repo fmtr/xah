@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import asyncio
-from collections.abc import Callable
 from functools import cached_property
 from typing import TYPE_CHECKING, Annotated, Any, ClassVar
 
@@ -41,13 +40,18 @@ class SearchMatchGroup(dm.Base):
 
 
 class SearchOutput(Output):
+    truncated: Exposed[bool] = Field(
+        default=False,
+        description="Whether the result cap cut off further results.",
+    )
+
     @property
-    def agent(self) -> str:
+    def summary(self) -> str:
         raise NotImplementedError
 
     @property
     def content(self) -> list[ProjectionContent]:
-        return [self.content_block(self.agent)]
+        return [self.content_block(self.summary)]
 
 
 class SearchFilesOutput(SearchOutput):
@@ -61,7 +65,7 @@ class SearchFilesOutput(SearchOutput):
         return f"{self.request.input.title} {Constants.ARROW_RIGHT} {count}"
 
     @property
-    def agent(self) -> str:
+    def summary(self) -> str:
         if not self.files:
             return f"No files found in {self.path}"
 
@@ -72,9 +76,19 @@ class SearchFilesOutput(SearchOutput):
 
     @property
     def paths(self) -> Exposed[list[Path]]:
+        """
+
+        Matching paths relative to the search root.
+
+        """
         return [file.path for file in self.files]
 
     def largest(self, n: int = 10) -> Exposed[list[SearchFile]]:
+        """
+
+        Return the n largest matching files, biggest first.
+
+        """
         return sorted(self.files, key=lambda file: file.size, reverse=True)[:n]
 
 
@@ -90,7 +104,7 @@ class SearchContentOutput(SearchOutput):
         return f"{self.request.input.title} {Constants.ARROW_RIGHT} {count}"
 
     @property
-    def agent(self) -> str:
+    def summary(self) -> str:
         if not self.groups:
             return f"No matches for '{self.pattern}'"
 
@@ -106,6 +120,11 @@ class SearchContentOutput(SearchOutput):
 
     @property
     def paths(self) -> Exposed[list[Path]]:
+        """
+
+        Paths with matches, relative to the search root.
+
+        """
         return [group.path for group in self.groups]
 
     @property
@@ -128,28 +147,14 @@ class SearcherBase:
     MAX_RESULTS: ClassVar[int] = 100
     SEARCH_TIMEOUT: ClassVar[int] = 30
 
-    def __init__(
-        self,
-        path: Path,
-        pattern: str | None,
-        include: list[str],
-        exclude: list[str],
-        feedback: Callable[[str], None],
-        *,
-        cwd: Path,
-    ) -> None:
-        self.cwd = cwd
-        self.path = path
-        self.pattern = pattern
-        self.include = include
-        self.exclude = exclude
-        self.feedback = feedback
+    def __init__(self, tool: Search) -> None:
+        self.tool = tool
 
     @cached_property
     def search_root(self) -> Path:
-        if self.path.is_dir():
-            return self.path
-        return self.path.parent
+        if self.tool.path.is_dir():
+            return self.tool.path
+        return self.tool.path.parent
 
     @cached_property
     def search_kwargs(self) -> dict[str, Any]:
@@ -157,7 +162,7 @@ class SearcherBase:
         root = self.search_root.resolve()
         roots = [root.as_posix().lstrip('/'), root.relative_to(Path.cwd(), walk_up=True).as_posix()]
         globs = []
-        for prefix, patterns in [('', self.include), ('!', self.exclude)]:
+        for prefix, patterns in [('', self.tool.include), ('!', self.tool.exclude)]:
             for pattern in patterns:
                 glob = pattern if '/' in pattern else f'**/{pattern}'
                 for base in roots:
@@ -168,7 +173,7 @@ class SearcherBase:
         return search_kwargs
 
     def report_result_cap(self) -> None:
-        self.feedback(strings.trim(f"""
+        self.tool.feedback(strings.trim(f"""
             Search hit the {self.MAX_RESULTS}-result cap; some results were omitted.
             Use a more precise search. Use exclude globs to reduce unwanted results.
         """))
@@ -198,32 +203,35 @@ class SearcherBase:
 class SearcherFiles(SearcherBase):
     @cached_property
     def search_method(self) -> Files:
-        return self.path.search.files
+        return self.tool.path.search.files
 
     @cached_property
     def search_args(self) -> dict[str, Any]:
         return {"max_count": self.MAX_RESULTS + 1, **self.search_kwargs}
 
     def output(self, entries: ilist[Path]) -> SearchFilesOutput:
-        root = self.cwd
+        root = self.tool.cwd
         files = [
             SearchFile(path=entry.resolve().relative_to(root, walk_up=True), size=entry.stat().st_size)
             for entry in entries[:self.MAX_RESULTS]
         ]
-        if len(entries) > self.MAX_RESULTS:
+
+        truncated = len(entries) > self.MAX_RESULTS
+        if truncated:
             self.report_result_cap()
-        return SearchFilesOutput(path=self.path, root=root, files=files)
+
+        return SearchFilesOutput(path=self.tool.path, root=root, files=files, truncated=truncated)
 
 
 class SearcherContent(SearcherBase):
     @cached_property
     def search_method(self) -> Contents:
-        return self.path.search.contents
+        return self.tool.path.search.contents
 
     @cached_property
     def search_args(self) -> dict[str, Any]:
         return {
-            "patterns": [self.pattern],
+            "patterns": [self.tool.regex],
             "max_total": self.MAX_RESULTS + 1,
             **self.search_kwargs,
         }
@@ -231,16 +239,17 @@ class SearcherContent(SearcherBase):
     def output(self, results: ilist[SearchResult]) -> SearchContentOutput:
         groups = []
         displayed = 0
+        truncated = False
         for result in results:
             remaining = self.MAX_RESULTS - displayed
             if remaining == 0:
-                self.report_result_cap()
+                truncated = True
                 break
 
             matches = result.matches[:remaining]
             groups.append(
                 SearchMatchGroup(
-                    path=result.path.resolve().relative_to(self.cwd, walk_up=True),
+                    path=result.path.resolve().relative_to(self.tool.cwd, walk_up=True),
                     matches=[
                         SearchMatch(
                             line_number=match.line_number,
@@ -252,13 +261,17 @@ class SearcherContent(SearcherBase):
             )
             displayed += len(matches)
             if len(result.matches) > remaining:
-                self.report_result_cap()
+                truncated = True
                 break
 
+        if truncated:
+            self.report_result_cap()
+
         return SearchContentOutput(
-            root=self.cwd,
-            pattern=self.pattern,
+            root=self.tool.cwd,
+            pattern=self.tool.regex,
             groups=groups,
+            truncated=truncated,
         )
 
 
@@ -329,5 +342,5 @@ class Search(Tool[FilesToolset], Input):
 
     async def run(self) -> SearchOutput:
         searcher_class = SearcherContent if self.regex else SearcherFiles
-        searcher = searcher_class(self.path, self.regex, self.include, self.exclude, self.feedback, cwd=self.cwd)
+        searcher = searcher_class(self)
         return await searcher.run()

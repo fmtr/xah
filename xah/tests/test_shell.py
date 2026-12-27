@@ -320,6 +320,6 @@ def test_terminal_adversary_exposes_only_file_review_tools():
     assert HarnessTerminalAdversary.Toolsets == [files]
 
     assert [tool.suffix for tool in files.Tools] == [
-        "Read",
-        "Search",
+        "read",
+        "search",
     ]

@@ -9,9 +9,9 @@ weight: 30
 ```
 
 1. Register the [user-facts toolset](../tools/toolset.md) from module 02. Don't copy the lookup into the harness.
-2. Ask the toolset for the name it exposes for each tool. This is the identifier to look for in a model's tool call.
+2. Ask the toolset for the name it exposes for each tool. This is how the model calls the tool from its cell.
 
-Run `python -m xah.examples.m03.e04_toolsets`. It prints `UserFactsToolset-AgeTool`. To see that tool called, follow the [lookup exercise](../tools/harness.md).
+Run `python -m xah.examples.m03.e04_toolsets`. It prints `user_facts_toolset.age_tool`. To see that tool called, follow the [lookup exercise](../tools/harness.md).
 
 To register a tool served over MCP instead, see [Connecting to MCP toolsets](../tools/mcp.md).
 

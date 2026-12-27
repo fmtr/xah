@@ -123,55 +123,24 @@ class AgentSummaryContextManager(ContextManagerCapability):
         self._compact_focus = None
         return request_context
 
-    @property
-    def _compact_tool_name(self) -> str:
-        return Context.get_name(Compact)
-
     def _without_compact_tool_exchange(
-        self,
-        messages: list[ModelMessage],
+        self, messages: list[ModelMessage], cell_id: str | None,
     ) -> list[ModelMessage]:
         """
 
-        Drop the compact tool call and result pair from the preserved history.
+        Remove the cell that requested compaction without dropping other execute calls.
 
         """
-        compact_tool_name = self._compact_tool_name
-        compact_call_ids = {
-            part.tool_call_id
-            for message in messages
-            if isinstance(message, ModelResponse)
-            for part in message.parts
-            if isinstance(part, ToolCallPart) and part.tool_name == compact_tool_name
-        }
-        if not compact_call_ids:
+        if cell_id is None:
             return messages
-
         compacted: list[ModelMessage] = []
         for message in messages:
-            if isinstance(message, ModelResponse):
-                parts = [
-                    part
-                    for part in message.parts
-                    if not (
-                        isinstance(part, ToolCallPart)
-                        and part.tool_name == compact_tool_name
-                        and part.tool_call_id in compact_call_ids
-                    )
-                ]
-            else:
-                parts = [
-                    part
-                    for part in message.parts
-                    if not (
-                        isinstance(part, ToolReturnPart)
-                        and part.tool_name == compact_tool_name
-                        and part.tool_call_id in compact_call_ids
-                    )
-                ]
-            if not parts:
-                continue
-            compacted.append(replace(message, parts=parts))
+            parts = [
+                part for part in message.parts
+                if not (isinstance(part, (ToolCallPart, ToolReturnPart)) and part.tool_call_id == cell_id)
+            ]
+            if parts:
+                compacted.append(replace(message, parts=parts))
 
         # Removing a final compact-tool result can leave its response dangling.
         if compacted and isinstance(compacted[-1], ModelResponse):
@@ -213,7 +182,7 @@ class AgentSummaryContextManager(ContextManagerCapability):
         continuation_part = UserPromptPart(
             content="The summary above is the current state. Continue the original task from here.",
         )
-        preserved_messages = self._without_compact_tool_exchange(plan.preserved_messages)
+        preserved_messages = self._without_compact_tool_exchange(plan.preserved_messages, compaction.cell_id)
         summary_message = ModelRequest(parts=[*plan.system_parts, summary_part, continuation_part])
         messages = [summary_message, *preserved_messages]
         self._compression_count += 1

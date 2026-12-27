@@ -11,12 +11,14 @@ from xah.toolsets.repl.toolset import Repl
 class Execute(Tool[Repl]):
     """
 
-    Run a Python cell in a persistent Monty REPL. Use tool.list() and tool.files.info()
-    for discovery. Calls are synchronous. Print or end with an expression to display data.
+    Run a Python cell in a persistent Monty REPL. Discover groups with tool.list(),
+    read tool.<group>.info() for usage guidance, then tool.<group>.<name>.info()
+    for arguments and result members.
+    Calls are synchronous. Save results and display only what you need with print
+    or a final expression. A declined call stops the cell and clears the REPL;
+    earlier changes are not rolled back.
 
     """
-
-    EXTERNALIZE_OUTPUT = False
 
     code: str = Field(
         description="Python source of the cell to run, retaining state from earlier cells.",
@@ -35,4 +37,5 @@ class Execute(Tool[Repl]):
         return output
 
     async def run(self) -> str:
+        await self.toolset.prepare(self.ctx)
         return await self.toolset.kernel.execute(self.code, self.invoke)

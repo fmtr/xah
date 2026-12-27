@@ -14,6 +14,7 @@ from pydantic.json_schema import SkipJsonSchema
 from corio import Path, dm
 from corio.function import cp
 from corio.shell.dsl.expression import Expression
+from xah.toolsets.base.exposure import Exposed
 
 if TYPE_CHECKING:
     from io import BufferedWriter
@@ -43,20 +44,31 @@ class Terminal(dm.Base):
 
     READ_CHUNK_SIZE: ClassVar[int] = 4096
     TAIL_LENGTH: ClassVar[int] = 256
-    id: str = Field(description="Identifier used by the terminal management tools.")
+    DIFF_BYTES: ClassVar[int] = 256 * 1024
+    TRANSCRIPT_CHARS: ClassVar[int] = 8 * 1024 * 1024
+    id: Exposed[str] = Field(description="Identifier used by the terminal management tools.")
     expression: InstanceOf[Expression] = Field(description="DSL expression being run.", exclude=True)
-    timeout: int | None = Field(default=None, description="Maximum execution time in seconds; None means no timeout.")
-    cwd: str = Field(description="Working directory used by the command.")
-    output_path: Path = Field(description="File receiving captured stdout, stderr, and logged input.")
+    timeout: Exposed[int | None] = Field(default=None, description="Maximum execution time in seconds; None means no timeout.")
+    cwd: Exposed[str] = Field(description="Working directory used by the command.")
+    output_path: Exposed[Path] = Field(description="File receiving captured stdout, stderr, and logged input.")
     env: dict[str, str] = Field(default_factory=os.environ.copy, exclude=True, repr=False)
     on_status: SkipJsonSchema[Callable[[], str] | None] = Field(default=None, exclude=True)
-    status: TerminalStatus = TerminalStatus.CREATED
-    output_size: int = Field(
+    status: Exposed[TerminalStatus] = Field(
+        default=TerminalStatus.CREATED,
+        description="Lifecycle state of the process.",
+    )
+    output_size: Exposed[int] = Field(
         default=0,
         description="Byte size of the terminal log, including captured output and sent input.",
     )
-    was_background: bool = False
-    exit_code: int | None = None
+    was_background: Exposed[bool] = Field(
+        default=False,
+        description="Whether the launching tool call returned before the process finished.",
+    )
+    exit_code: Exposed[int | None] = Field(
+        default=None,
+        description="Process exit code once the process has finished.",
+    )
 
     _started_at: float = 0
     _last_output_at: float = 0
@@ -85,7 +97,19 @@ class Terminal(dm.Base):
             output = file.read(length).decode(errors="replace")
         return output.strip()
 
-    def read_output(self, max_chars: int) -> str:
+    @property
+    def transcript(self) -> Exposed[str]:
+        """
+
+        Full terminal log up to 8 Mi characters. Use ranged file reads for larger logs.
+
+        """
+        text = self.read_output(self.TRANSCRIPT_CHARS + 1)
+        if len(text) > self.TRANSCRIPT_CHARS:
+            raise ValueError('Large terminal log. Use tool.files.read on output_path with offset and limit.')
+        return text
+
+    def read_output(self, max_chars: int | None = None) -> str:
         """
 
         Read up to a character limit from the terminal log.

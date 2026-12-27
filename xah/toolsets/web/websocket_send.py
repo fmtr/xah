@@ -5,6 +5,7 @@ from pydantic import Field
 from corio import jsn
 from corio.function import ccp
 from xah.class_collections import classes
+from xah.toolsets.base.exposure import Exposed
 from xah.toolsets.base.input import Input as InputBase
 from xah.toolsets.base.projection.base import ProjectionContent
 from xah.toolsets.base.tool import Tool, ValidationAbort
@@ -23,7 +24,12 @@ class RunningWebSocket(RunningTerminal[Web]):
 
 class WebSocketSendOutput(SendOutput):
     @property
-    def receipt(self) -> str:
+    def receipt(self) -> Exposed[str]:
+        """
+
+        Confirmation that the message was written to the WebSocket client.
+
+        """
         return f"Wrote input {self.input_id} to the WebSocket client in terminal {self.terminal.id}."
 
     @property

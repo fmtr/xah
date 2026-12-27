@@ -11,7 +11,6 @@ from corio.enums import MapEnum
 from corio.db.search.client import Client
 from corio.db.search.embedder import EmbeddingBusyError
 from pydantic import Field, field_validator
-from pydantic_ai.messages import InstructionPart
 from xah.toolsets.base.toolset import Toolset
 
 from corio.function import cp
@@ -20,6 +19,7 @@ from xah.class_collections import classes
 from xah.harness.base import Harness
 from xah.instructions.base import Instruction
 from xah.toolsets.base.common import ToolsetBase
+from xah.toolsets.base.exposure import Exposed
 from xah.toolsets.kb.db import WebPage
 from xah.toolsets.kb.history import ResearchHistory
 
@@ -41,12 +41,12 @@ if TYPE_CHECKING:
 class ResearchOutput(Output):
     MSG_HTTPS: ClassVar[str] = "Each URL must start with https://"
 
-    urls: list[str] = Field(description=f"Relevance-ranked URLs. {MSG_HTTPS}")
-    answer: str | None = Field(
+    urls: Exposed[list[str]] = Field(description=f"Relevance-ranked URLs. {MSG_HTTPS}")
+    answer: Exposed[str | None] = Field(
         default=None,
         description="A potential definitive answer to the research query based on the search results, if one exists.",
     )
-    desc: str = Field(description="Description in a short sentence of the research so far.")
+    desc: Exposed[str] = Field(description="Describe the research topic in one short sentence. Omit indexing and collection status.")
 
     @property
     def title(self) -> str:
@@ -74,7 +74,7 @@ class ResearchOutput(Output):
 
 
 class IndexedResearch(ResearchOutput):
-    collection_id: str
+    collection_id: Exposed[str]
 
 
 class Depth(MapEnum):
@@ -146,6 +146,8 @@ class HarnessResearch(Harness):
           
         ## Output
         
+        Describe the research topic in `desc`. The harness handles indexing after you
+        return, so do not report whether it is available or a collection was created.
         Return a relevance-ranked shortlist of URLs and, when supported by high-quality
         search material, a potential answer. Do not return search queries, explanations,
         titles, citations, or search-result objects.
@@ -227,7 +229,7 @@ class Research(SubagentTool[Web], WebTool[Web], Input):
     Harness = HarnessResearch
 
     @classmethod
-    def get_instructions(cls, toolset: Toolset) -> list[InstructionPart]:
+    def usage(cls, toolset: type[Toolset]) -> str:
         from xah.toolsets.kb.query import Query
         from xah.toolsets.kb.toolset import Knowledgebase
         from xah.toolsets.subagent.send import Send
@@ -236,12 +238,12 @@ class Research(SubagentTool[Web], WebTool[Web], Input):
         text = strings.trim(f"""
             # {toolset.name}
 
-            - Use `{toolset.get_name(cls)}` to start a new investigation.
+            - Use `tool.{toolset.get_name(cls)}` to start a new investigation.
             - Wait for research to finish. Don't try to bypass it with other web tools.
-            - Keep the researcher open and use `{Subagent.get_name(Send)}` with its agent ID for follow-ups.
-            - Not every investigation creates a collection. Only use `{Knowledgebase.get_name(Query)}` to search indexed sources if the result includes `collection_id`.
+            - Keep the researcher open and use `tool.{Subagent.get_name(Send)}` with its agent ID for follow-ups.
+            - Trust the result's `collection_id` field, not the researcher's description, for collection status. Only use `tool.{Knowledgebase.get_name(Query)}` to search indexed sources if the result includes `collection_id`.
         """)
-        return [InstructionPart(content=text)]
+        return text
 
     @property
     def model_id(self) -> str:

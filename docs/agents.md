@@ -70,7 +70,7 @@ Give `xah` **one** command from the tabs below. It passes the first word as `exe
 
 !!! warning "Approve only trusted programs"
 
-    `Acp-Launch` asks for approval to start a process with your OS privileges. A fresh workspace keeps the task files separate, **not** the process. It can still access files, credentials, and the network. Check which data you give each agent and provider.
+    `tool.acp.launch` asks for approval to start a process with your OS privileges. A fresh workspace keeps the task files separate, **not** the process. It can still access files, credentials, and the network. Check which data you give each agent and provider.
 
 ## Try it with Codex
 
@@ -82,13 +82,13 @@ You don't type tool calls into your editor. Here's what `xah` does for you, usin
 
 | Step | Tool and inputs | What happened |
 | --- | --- | --- |
-| Launch | `Acp-Launch` with `executable="npx"`, `args=["-y", "@agentclientprotocol/codex-acp"]` | Opened a session without sending a prompt. Each argument is a separate token, not a shell expression. |
-| Check settings | `Subagent-Inspect` with `view="config"` | Codex offered `read-only` as a choice for `mode`. |
-| Set the mode | `Subagent-Configure` with `options={"mode": "read-only"}` | Codex confirmed the new mode. |
-| Send the first prompt | `Subagent-Send` with the label and reply instructions | `READY` |
-| Follow up | `Subagent-Send` with the **same ID** and `message="Without tools, return just the label from my previous message."` | `lake-742` |
+| Launch | `tool.acp.launch` with `executable="npx"`, `args=["-y", "@agentclientprotocol/codex-acp"]` | Opened a session without sending a prompt. Each argument is a separate token, not a shell expression. |
+| Check settings | `tool.subagent.inspect` with `view="config"` | Codex offered `read-only` as a choice for `mode`. |
+| Set the mode | `tool.subagent.configure` with `options={"mode": "read-only"}` | Codex confirmed the new mode. |
+| Send the first prompt | `tool.subagent.send` with the label and reply instructions | `READY` |
+| Follow up | `tool.subagent.send` with the **same ID** and `message="Without tools, return just the label from my previous message."` | `lake-742` |
 
-The second answer demonstrates why the ID matters. Reuse it to continue the conversation. Launch again for an independent opinion. With `Subagent-Start` instead of `Acp-Launch`, the same controls manage an in-process agent that inherits the parent harness and permissions.
+The second answer demonstrates why the ID matters. Reuse it to continue the conversation. Launch again for an independent opinion. With `tool.subagent.start` instead of `tool.acp.launch`, the same controls manage an in-process agent that inherits the parent harness and permissions.
 
 ## Give each agent the right files
 
@@ -102,10 +102,10 @@ For a fresh workspace, a child `xah` harness copies its project instructions unl
 
 ## Manage the work from the same conversation
 
-**Use the agent's own commands.** Ask `xah` what the agent supports. `Subagent-Inspect` with `view="commands"` returns the latest advertised commands, descriptions, and argument hints. `Subagent-Send` sends a command as an ordinary message. For example, sending `/status` to Codex returned its model, directory, and approval settings. Commands and settings vary by agent.
+**Use the agent's own commands.** Ask `xah` what the agent supports. `tool.subagent.inspect` with `view="commands"` returns the latest advertised commands, descriptions, and argument hints. `tool.subagent.send` sends a command as an ordinary message. For example, sending `/status` to Codex returned its model, directory, and approval settings. Commands and settings vary by agent.
 
-**Handle permission requests.** When an agent asks to run a tool, `xah` gets a notification. `Subagent-Inspect` with `view="pending"` shows the proposed action and choices. `Subagent-Approve` takes the request ID and the agent's exact `option_id` for approval **or rejection**. Omitting the choice dismisses the request. In our Codex run, rejecting one write cancelled that turn without creating a file. Approving a different write once let Codex create the requested file in the same session.
+**Handle permission requests.** When an agent asks to run a tool, `xah` gets a notification. `tool.subagent.inspect` with `view="pending"` shows the proposed action and choices. `tool.subagent.approve` takes the request ID and the agent's exact `option_id` for approval **or rejection**. Omitting the choice dismisses the request. In our Codex run, rejecting one write cancelled that turn without creating a file. Approving a different write once let Codex create the requested file in the same session.
 
-**Work in parallel.** `Subagent-Send` with `wait=0` returns immediately. While one agent works, `xah` can start another or run its own checks. Completion feedback tells it when to collect each answer with `Subagent-Result`. Finish or cancel the current turn with `Subagent-Cancel` before sending another message to that agent.
+**Work in parallel.** `tool.subagent.send` with `wait=0` returns immediately. While one agent works, `xah` can start another or run its own checks. Completion feedback tells it when to collect each answer with `tool.subagent.result`. Finish or cancel the current turn with `tool.subagent.cancel` before sending another message to that agent.
 
-**Check the evidence.** `Subagent-Status` lists sessions. Inspect `history` for turns or `events` for tool activity, then verify the actual files. `Subagent-Close` ends the conversation and stops the process. The workspace, stderr log, and event transcript remain at the paths returned by `Acp-Launch`.
+**Check the evidence.** `tool.subagent.status` lists sessions. Inspect `history` for turns or `events` for tool activity, then verify the actual files. `tool.subagent.close` ends the conversation and stops the process. The workspace, stderr log, and event transcript remain at the paths returned by `tool.acp.launch`.

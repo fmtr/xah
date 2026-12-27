@@ -8,8 +8,10 @@ from uuid import uuid4
 from acp.schema import ToolCallProgress, ToolCallStart
 from corio import Path
 from pydantic_ai import ApprovalRequired, DeferredToolRequests, ToolApproved
-from pydantic_ai.messages import ToolCallPart
+from pydantic_ai.messages import ToolCallPart, ToolReturnPart
+from pydantic_ai import RunContext
 
+from xah.options.base import Policies, Policy
 from xah.toolsets.base.output import Output
 from xah.toolsets.repl.approval import CellDeclined
 
@@ -21,23 +23,79 @@ if TYPE_CHECKING:
 class Dispatcher:
     cell: Execute
 
-    async def call(self, name: str, args: dict) -> Output:
-        parameters = self.cell.toolset.catalog.parameters[name]
-        if args.keys() - parameters:
-            raise ValueError(f'Unexpected arguments for {name}')
+    async def approve(self, ctx: RunContext, args: dict, metadata: dict, policy: Policy) -> None:
+        session = self.cell.toolset.session
+        if session is None:
+            raise CellDeclined(f'{ctx.tool_name} requires an approval session')
+        requestable = policy.value == Policies.REQUESTABLE
+        metadata['requestable'] = requestable
+        request = DeferredToolRequests(
+            approvals=[ToolCallPart(ctx.tool_name, args, tool_call_id=ctx.tool_call_id)],
+            metadata={ctx.tool_call_id: metadata},
+        )
+        decision = await session.resolve_deferred_approvals(request)
+        if decision.cancelled:
+            raise CancelledError
+        approved = decision.deferred_tool_results.approvals[ctx.tool_call_id]
+        if not isinstance(approved, ToolApproved):
+            raise CellDeclined(f'{ctx.tool_name} {args!r}')
+        if requestable:
+            if policy.value != Policies.REQUESTABLE:
+                raise CellDeclined('Policy changed while awaiting approval')
+            policy.set_value(Policies.AUTO, ctx.deps)
+            await ctx.deps.update_config()
 
+    async def remote(self, ctx: RunContext, args: dict) -> str:
+        tool = self.cell.toolset.catalog.remote[ctx.tool_name]
+        owner = tool.toolset
+        if owner not in ctx.deps.toolsets.permitted:
+            raise PermissionError(ctx.tool_name)
+        session = self.cell.toolset.session
+        if session is not None:
+            await session.emit_update(ToolCallStart(
+                session_update='tool_call', tool_call_id=ctx.tool_call_id,
+                title=ctx.tool_name, kind='other', status='in_progress', raw_input=args,
+            ))
+        end = ToolCallProgress(session_update='tool_call_update', tool_call_id=ctx.tool_call_id, status='failed')
+        try:
+            inputs = tool.args_validator.validate_python(args)
+            if owner.options.cls[Policy].approval:
+                await self.approve(ctx, args, {}, owner.options.cls[Policy])
+                ctx = replace(ctx, tool_call_approved=True)
+            result = await owner.call_tool(tool.tool_def.name, inputs, ctx, tool)
+            text = ToolReturnPart(ctx.tool_name, result).model_response_str()
+            end.raw_output = text
+            end.status = 'completed'
+            return text
+        finally:
+            if session is not None:
+                await session.emit_update(end)
+
+    async def call(self, name: str, args: dict) -> Output | str:
         manager = self.cell.ctx.deps.toolsets
-        owner = manager.for_tool(name)
-        if owner not in manager.permitted:
-            raise PermissionError(f'{name} disabled')
+        catalog = self.cell.toolset.catalog
         session = self.cell.toolset.session
         call_id = f'{self.cell.call_id}:{uuid4().hex}'
         ctx = replace(
             self.cell.ctx, tool_name=name, tool_call_id=call_id,
-            tool_call_approved=False, tool_call_metadata=None,
+            tool_call_approved=False, tool_call_metadata={'cell_id': self.cell.call_id},
         )
+        if name in catalog.remote:
+            return await self.remote(ctx, args)
+        if args.keys() - catalog.parameters[name]:
+            raise ValueError(f'Unexpected arguments for {name}')
+        owner = manager.for_tool(name)
+        if owner not in manager.permitted:
+            raise PermissionError(f'{name} disabled')
         wrapper = owner.wrapper
         tool = (await wrapper.get_tools(ctx))[name]
+        if session is None:
+            try:
+                return await wrapper.call_tool(name, args, ctx, tool)
+            except ApprovalRequired as error:
+                await owner.after_decline(call_id)
+                raise CellDeclined(f'{name} requires an approval session') from error
+
         cwd = Path(session.cwd)
         projection = owner.project_start(name, cwd=cwd, raw_input=args)
         start = ToolCallStart(
@@ -52,17 +110,11 @@ class Dispatcher:
             try:
                 output = await wrapper.call_tool(name, args, ctx, tool)
             except ApprovalRequired as error:
-                request = DeferredToolRequests(
-                    approvals=[ToolCallPart(name, args, tool_call_id=call_id)],
-                    metadata={call_id: error.metadata},
-                )
-                decision = await session.resolve_deferred_approvals(request)
-                if decision.cancelled:
-                    raise CancelledError from error
-                approved = decision.deferred_tool_results.approvals[call_id]
-                if not isinstance(approved, ToolApproved):
+                try:
+                    await self.approve(ctx, args, error.metadata, owner.options.cls[Policy])
+                except CellDeclined:
                     end.title = f'Declined: {start.title}'
-                    raise CellDeclined(f'{name} {args!r}') from error
+                    raise
                 output = await wrapper.call_tool(name, args, replace(ctx, tool_call_approved=True), tool)
             result = owner.project_progress(
                 name, cwd=cwd, raw_input=args, raw_output=output,

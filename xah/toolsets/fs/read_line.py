@@ -1,18 +1,18 @@
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Annotated, ClassVar
+from typing import TYPE_CHECKING, Annotated
 
 from pydantic import Field
 from pydantic_ai import ModelRetry
 
 from corio import Path, strings
-from xah.class_collections import classes
 from xah.toolsets.base.exposure import Exposed
 from xah.toolsets.base.input import Input as InputBase
 from xah.toolsets.base.output import Output
 from xah.toolsets.base.threshold import Threshold
 from xah.toolsets.base.tool import Kinds
 from xah.toolsets.fs.file import FileTool
+from xah.toolsets.fs.lines import LineReader, LineSpan
 from xah.toolsets.fs.permissions import Permissions
 
 if TYPE_CHECKING:
@@ -23,15 +23,18 @@ if TYPE_CHECKING:
 
 class ReadLineOutput(Output):
     line_number: Exposed[int]
-    text: Exposed[str]
+    text: Exposed[str] = Field(description="The requested character range of the line.")
+    remaining: Exposed[int] = Field(
+        description="Characters after the returned range, or zero at the end of the line.",
+    )
 
     @property
-    def agent(self) -> str:
+    def summary(self) -> str:
         return f"{self.line_number}:{self.text}"
 
     @property
     def content(self) -> list[ProjectionContent]:
-        return [self.content_block(self.agent)]
+        return [self.content_block(self.summary)]
 
     @property
     def locations(self) -> list[ToolCallLocation]:
@@ -83,33 +86,16 @@ class ReadLine(FileTool, Input):
 
     KIND = Kinds.READ
 
-    EXTERNALIZE_OUTPUT: ClassVar[bool] = False
-
     async def run(self) -> ReadLineOutput:
-        number=0
-        with self.path.open(errors="replace") as file:
-            for number, raw_line in enumerate(file, 1):
-                if number != self.line_number:
-                    continue
+        reader = LineReader(self.path)
+        span = LineSpan(offset=self.offset, limit=self.limit)
+        line_range = reader.line_range(self.line_number, span)
+        if line_range is None:
+            line_count = strings.suffix_plural(reader.count(), "line")
+            raise ModelRetry(f"Line {self.line_number} does not exist in '{self.path}', which contains {line_count}.")
 
-                text = raw_line.rstrip("\r\n")
-
-                if len(text) < Threshold.READ_LINE_CHARS / 2:
-                    from xah.toolsets.fs.read import Read
-                    from xah.toolsets.fs.toolset import Files
-
-                    msg=strings.trim(f"""
-                        The selected line is {len(text)} chars long. 
-                        This tool is for reading extremely long lines.
-                        Use regular tools like {Files.get_name(Read)} instead.
-                    """)
-                    raise ModelRetry(msg)
-
-
-                result = text[self.offset:self.offset + self.limit]
-                remaining = len(text) - self.offset - len(result)
-                if remaining > 0:
-                    self.feedback(f"The line contains {remaining} characters beyond the displayed range.")
-                return ReadLineOutput(line_number=number, text=result)
-
-        raise ModelRetry(f"Line {self.line_number} does not exist in '{self.path}', which contains {number} lines.")
+        return ReadLineOutput(
+            line_number=self.line_number,
+            text=line_range.text,
+            remaining=line_range.remaining,
+        )

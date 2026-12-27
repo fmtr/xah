@@ -9,7 +9,6 @@ from xah.toolsets.subagent.configure import Configure
 from xah.class_collections import classes
 from xah.harness.deps import HarnessAgentDeps
 from xah.options.base import Policies, Policy
-from xah.toolsets.management.toolset import Management
 from xah.toolsets.utils.toolset import Utils
 from xah.tests.test_acp_structured import CountingHarness
 from corio.hash import get_hash_readable
@@ -42,7 +41,7 @@ def test_inherited_toolsets(tmp_path, monkeypatch):
     class Parent(CountingHarness):
         @classes
         def Toolsets(cls):
-            return [Management, Subagent, Utils, Todo]
+            return [Subagent, Utils, Todo]
 
     monkeypatch.setattr(sys, 'argv', [sys.argv[0]])
 
@@ -57,12 +56,11 @@ def test_inherited_toolsets(tmp_path, monkeypatch):
         await Start(ctx=ctx, toolset=registry).run()
         child = registry.agents[0]
         tools = child.harness.agent_source[0].deps.toolsets
-        assert [item.name for item in tools.permitted] == ['Management', 'Subagent', 'Utils']
-        assert tools.agent == [tools.all.cls[Management]]
+        assert [item.name for item in tools.permitted] == ['Subagent', 'Utils']
         assert tools.all.cls[Subagent] is not registry
         assert tools.all.cls[Utils].options.cls[Policy].value == Policies.APPROVAL
         args = dict(ctx=ctx, toolset=registry, id=child.id)
-        change = Configure(**args, options={'Utils/Policy': 'disabled', 'Management/Policy': 'disabled'})
+        change = Configure(**args, options={'Utils/Policy': 'disabled'})
         result = await change.run()
         assert result.options == change.options
         config = await Inspect(**args, view='config').run()
@@ -70,14 +68,13 @@ def test_inherited_toolsets(tmp_path, monkeypatch):
         assert 'approval' in config.choices['Utils/Policy']
         assert 'full' not in config.choices['Utils/Policy']
         assert Utils not in tools.permitted.cls
-        assert not tools.is_managed
         with pytest.raises(ModelRetry):
             await Configure(**args, options={'Utils/Policy': 'full'}).run()
         with pytest.raises(ModelRetry):
             await Configure(**args, options={'Todo/Policy': 'auto'}).run()
         await Configure(**args, options={'Utils/Policy': 'approval'}).run()
         assert Utils in tools.permitted.cls
-        assert deps.toolsets.permitted == deps.toolsets.all[:3]
+        assert deps.toolsets.permitted == deps.toolsets.all[:2]
         await child.close()
         await parent.close()
 
@@ -164,15 +161,12 @@ def test_background_and_followup(tmp_path, monkeypatch):
     notifications = []
     monkeypatch.setattr(Start, 'feedback', lambda self, message: notifications.append(message))
     deps = Parent(cwd_default=Path(tmp_path), settings=HarnessAgentDeps().settings, model=None).deps
-    utils = deps.toolsets.all.cls[Utils]
-    utils.activated = False
     ctx = RunContext(deps=deps, model=None, usage=RunUsage(), tool_call_id='sample-call')
     registry = deps.toolsets.all.name['Subagent']
 
     async def run():
         start = Start(ctx=ctx, toolset=registry, prompt='7', wait=0)
         response = await start.run()
-        assert utils.activated
         key = response.id
         args = dict(ctx=ctx, toolset=registry, id=key)
         assert key == get_hash_readable(ctx.tool_call_id, length=4)

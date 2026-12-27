@@ -5,11 +5,12 @@ import pwd
 from datetime import datetime, timezone
 from enum import StrEnum, auto
 from stat import filemode
-from typing import TYPE_CHECKING, Annotated
+from typing import TYPE_CHECKING, Annotated, Self
 
 from pydantic import Field
 
 from corio import Path, strings
+from xah.toolsets.base.exposure import Exposed
 from xah.toolsets.base.input import Input as InputBase
 from xah.toolsets.base.output import Output
 from xah.toolsets.base.tool import Kinds, Tool
@@ -28,19 +29,30 @@ class FileType(StrEnum):
     SYMLINK = auto()
     OTHER = auto()
 
+    @classmethod
+    def of(cls, path: Path) -> Self:
+        if path.is_symlink():
+            return cls.SYMLINK
+        if path.is_dir():
+            return cls.DIRECTORY
+        if path.is_file():
+            return cls.FILE
+        return cls.OTHER
+
 
 class MetadataOutput(Output):
-    file_type: FileType
-    size_bytes: int
-    owner: str
+    path: Exposed[Path] = Field(description="Path the metadata describes.")
+    file_type: Exposed[FileType] = Field(description="What kind of filesystem entry the path is.")
+    size_bytes: Exposed[int] = Field(description="Size in bytes.")
+    owner: Exposed[str] = Field(description="Owner name.")
     owner_id: int
-    group: str
+    group: Exposed[str] = Field(description="Group name.")
     group_id: int
-    permissions: str
-    modified_at: datetime
+    permissions: Exposed[str] = Field(description="Permission bits in rwx form.")
+    modified_at: Exposed[datetime] = Field(description="Last modification time.")
 
     @property
-    def agent(self) -> str:
+    def summary(self) -> str:
         return strings.trim(f"""
             Type: {self.file_type}
             Size: {self.size_bytes} bytes
@@ -52,7 +64,7 @@ class MetadataOutput(Output):
 
     @property
     def content(self) -> list[ProjectionContent]:
-        return [self.content_block(self.agent)]
+        return [self.content_block(self.summary)]
 
 
 class Input(InputBase):
@@ -80,13 +92,7 @@ class Metadata(Tool[Files], Input):
 
     @property
     def file_type(self) -> FileType:
-        if self.path.is_symlink():
-            return FileType.SYMLINK
-        if self.path.is_dir():
-            return FileType.DIRECTORY
-        if self.path.is_file():
-            return FileType.FILE
-        return FileType.OTHER
+        return FileType.of(self.path)
 
     async def run(self) -> MetadataOutput:
         metadata = self.path.lstat()
@@ -95,6 +101,7 @@ class Metadata(Tool[Files], Input):
         modified_at = datetime.fromtimestamp(metadata.st_mtime, tz=timezone.utc)
 
         return MetadataOutput(
+            path=self.path,
             file_type=self.file_type,
             size_bytes=metadata.st_size,
             owner=owner.pw_name,

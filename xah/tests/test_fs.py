@@ -10,12 +10,14 @@ from pydantic_ai.usage import RunUsage
 from corio import Path
 from corio.iterator import ilist
 from xah.options.path import PathCwd, PathRead, PathWrite
+from xah.toolsets.base.threshold import Threshold
 from xah.toolsets.base.tool import Messages, Tool, Validation, ValidationAbort
 from xah.toolsets.fs.edit import Edit, EditWarnings, ValidEdit
 from xah.toolsets.fs.metadata import FileType, Metadata
 from xah.toolsets.fs.move import Move
 from xah.toolsets.fs.write import FileWriteOutput
 from xah.toolsets.fs.read import Read
+from xah.toolsets.fs.remove import Remove
 from xah.toolsets.fs.search import Search
 from xah.toolsets.fs.permissions import Permissions
 from xah.toolsets.fs.toolset import Files
@@ -122,9 +124,11 @@ def test_write_validate_and_run(tmp_path):
     tool.validation = Validation()
     asyncio.run(tool.validate())
     assert tool.validation.messages == Messages()
-    asyncio.run(tool.run())
+    result = asyncio.run(tool.run())
 
     assert Path(tmp_path / "nested/note.txt").read_text() == "hello\n"
+    assert result.path == Path(tmp_path / "nested/note.txt").resolve()
+    assert result.line_count == 1
 
 
 def test_validation_abort_records_message_and_skips_remaining_validators(
@@ -205,6 +209,7 @@ def test_metadata_reads_file_and_directory_details(tmp_path):
     directory_metadata = asyncio.run(make(Metadata, ctx, path="folder").run())
 
     assert file_metadata.file_type is FileType.FILE
+    assert file_metadata.path == file_path.resolve()
     assert file_metadata.size_bytes == 5
     assert file_metadata.owner
     assert file_metadata.owner_id == file_path.stat().st_uid
@@ -272,52 +277,163 @@ def test_read_rejects_offset_beyond_file_length(tmp_path):
         asyncio.run(tool.run())
 
 
-def test_read_preserves_whitespace_without_truncation_feedback(tmp_path, monkeypatch):
+def test_remove_rejects_a_missing_path(tmp_path):
+    ctx = context(tmp_path)
+
+    with pytest.raises(ModelRetry):
+        asyncio.run(make(Remove, ctx, path="absent.txt").run())
+
+
+def test_read_preserves_whitespace(tmp_path):
     path = Path(tmp_path / "normal.txt")
     path.write_text("    indented\n\t tabbed\ntrailing spaces  \n")
     ctx = context(tmp_path)
-    tool = make(Read, ctx, path="normal.txt")
-    feedback = []
-    monkeypatch.setattr(Read, "feedback", lambda self, message: feedback.append(message))
 
-    result = asyncio.run(tool.run())
+    result = asyncio.run(make(Read, ctx, path="normal.txt").run())
 
-    assert result.agent == "1:    indented\n2:\t tabbed\n3:trailing spaces  "
-    assert feedback == []
+    assert result.text == "    indented\n\t tabbed\ntrailing spaces  "
+    assert [line.number for line in result.lines] == [1, 2, 3]
 
 
-def test_read_truncates_an_extremely_long_line_and_provides_feedback(tmp_path, monkeypatch):
+def test_read_rejects_lines_over_the_line_limit(tmp_path):
     path = Path(tmp_path / "massive.txt")
-    path.write_text("x" * (1024 * 1024))
+    path.write_text("x" * (Threshold.READ_LINE_CHARS + 1))
     ctx = context(tmp_path)
     tool = make(Read, ctx, path="massive.txt")
-    feedback = []
-    monkeypatch.setattr(Read, "feedback", lambda self, message: feedback.append(message))
 
-    result = asyncio.run(tool.run())
+    with pytest.raises(ModelRetry) as error:
+        asyncio.run(tool.run())
 
-    line = result.lines[0]
-
-    assert line.number == 1
-    assert Read.MAX_LINE_LENGTH - 10 < len(line.text) <= Read.MAX_LINE_LENGTH
-    assert line.text.startswith("x" * 100)
-    assert line.text.endswith("x" * 100)
-    assert "…" in line.text
-    assert len(feedback) == 1
+    assert "ReadLine" in str(error.value)
 
 
-def test_read_stops_after_many_long_lines_and_provides_feedback(tmp_path, monkeypatch):
-    line_count = 100
-    path = Path(tmp_path / "long-lines.txt")
-    path.write_text("\n".join("x" * 20_000 for _ in range(line_count)))
+def test_read_skips_oversized_lines_outside_the_window(tmp_path):
+    path = Path(tmp_path / "mixed.txt")
+    path.write_text(f"{'y' * (1024 * 1024)}\nsecond\nthird\n")
     ctx = context(tmp_path)
-    tool = make(Read, ctx, path="long-lines.txt")
-    feedback = []
-    monkeypatch.setattr(Read, "feedback", lambda self, message: feedback.append(message))
+
+    result = asyncio.run(make(Read, ctx, path="mixed.txt", offset=1, limit=1).run())
+
+    assert [line.number for line in result.lines] == [2]
+    assert result.text == "second"
+
+
+def test_read_negative_offsets_span_oversized_lines(tmp_path):
+    path = Path(tmp_path / "tail.txt")
+    path.write_text(f"{'z' * (1024 * 1024)}\none\ntwo\nthree\n")
+    ctx = context(tmp_path)
+
+    result = asyncio.run(make(Read, ctx, path="tail.txt", offset=-2, limit=2).run())
+
+    assert [line.number for line in result.lines] == [3, 4]
+    assert result.text == "two\nthree"
+
+
+def test_read_rejects_ranges_over_the_buffer_limit(tmp_path):
+    line = "w" * 400
+    path = Path(tmp_path / "wide.txt")
+    path.write_text("\n".join(line for _ in range(400)))
+    ctx = context(tmp_path)
+    tool = make(Read, ctx, path="wide.txt", limit=400)
+
+    with pytest.raises(ModelRetry) as error:
+        asyncio.run(tool.run())
+
+    assert "smaller limit" in str(error.value)
+
+
+def test_read_returns_ranges_within_the_buffer_limit(tmp_path):
+    line = "w" * 400
+    line_count = Threshold.READ_BUFFER_CHARS // len(line)
+    path = Path(tmp_path / "filled.txt")
+    path.write_text("\n".join(line for _ in range(line_count)))
+    ctx = context(tmp_path)
+
+    result = asyncio.run(make(Read, ctx, path="filled.txt", limit=line_count).run())
+
+    assert len(result.lines) == line_count
+
+
+def test_read_limit_bounds_the_returned_window(tmp_path):
+    lines = [f"line {number}" for number in range(1, 101)]
+    path = Path(tmp_path / "many.txt")
+    path.write_text("\n".join(lines))
+    ctx = context(tmp_path)
+
+    result = asyncio.run(make(Read, ctx, path="many.txt", offset=10, limit=3).run())
+
+    assert [line.number for line in result.lines] == [11, 12, 13]
+    assert result.text == "line 11\nline 12\nline 13"
+
+
+def test_read_numbers_align_to_the_widest_line_number(tmp_path):
+    lines = [f"row {number}" for number in range(1, 12)]
+    path = Path(tmp_path / "wide.txt")
+    path.write_text("\n".join(lines))
+    ctx = context(tmp_path)
+
+    result = asyncio.run(make(Read, ctx, path="wide.txt", offset=9, limit=2).run())
+
+    assert result.numbered == "10:row 10\n11:row 11"
+
+
+def test_edit_rejects_files_over_the_loaded_file_limit(tmp_path):
+    path = Path(tmp_path / "huge.txt")
+    path.write_text("a" * (Threshold.LOADED_FILE_BYTES + 1))
+    ctx = context(tmp_path)
+    tool = make(Edit, ctx, path="huge.txt", old_text="aaa", new_text="bbb")
+    tool.validation = Validation()
+
+    asyncio.run(tool.validate())
+
+    assert tool.validation.abort
+    assert "edit limit" in tool.validation.messages.errors[0]
+
+
+def test_edit_rechecks_byte_limit_after_validation(tmp_path):
+    path = Path(tmp_path / 'growing.txt')
+    path.write_text('abc')
+    tool = make(Edit, context(tmp_path), path='growing.txt', old_text='abc', new_text='xyz')
+    tool.validation = Validation()
+    asyncio.run(tool.validate())
+    assert not tool.validation.abort
+    grown = 'abc' + 'é' * (Threshold.LOADED_FILE_BYTES // 2)
+    path.write_text(grown)
+    with pytest.raises(ModelRetry):
+        asyncio.run(tool.run())
+    assert path.read_text() == grown
+
+
+def test_write_warnings_skip_files_over_the_loaded_file_limit(tmp_path):
+    body = "a" * (Threshold.LOADED_FILE_BYTES + 1)
+    path = Path(tmp_path / "huge.txt")
+    path.write_text(body)
+    ctx = context(tmp_path)
+    tool = make(Write, ctx, path="huge.txt", text=f"{body}extra")
+    tool.validation = Validation()
+
+    asyncio.run(tool.validate())
+
+    assert tool.validation.messages == Messages()
+
+
+def test_edit_output_projects_a_note_for_oversized_diffs(tmp_path):
+    path = Path(tmp_path / "note.txt")
+    path.write_text("old\n")
+    ctx = context(tmp_path)
+    tool = make(Edit, ctx, path="note.txt", old_text="old", new_text="n" * (Threshold.DIFF_CHARS + 1))
 
     result = asyncio.run(tool.run())
 
-    assert [line.number for line in result.lines] == [1, 2]
-    assert [line.text for line in result.lines] == ["x" * 20_000] * 2
-    assert len(result.agent.encode()) <= Read.MAX_OUTPUT_LENGTH
-    assert len(feedback) == 1
+    assert result.content[0].type == "content"
+    assert "projection limit" in result.content[0].content.text
+
+
+def test_write_output_projects_a_note_for_oversized_diffs(tmp_path):
+    ctx = context(tmp_path)
+    tool = make(Write, ctx, path="big.txt", text="m" * (Threshold.DIFF_CHARS + 1))
+
+    result = asyncio.run(tool.run())
+
+    assert result.content[0].type == "content"
+    assert "big.txt" in result.content[0].content.text

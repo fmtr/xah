@@ -43,7 +43,7 @@ def test_public_name_schema_and_dsl_expression(tmp_path):
     tool = make(Run, ctx, args=["script.py"])
     schema = Run.model_json_schema()
 
-    assert tool.name == "Python-Run"
+    assert tool.name == "python.run"
     assert Run.description
     assert "ctx" not in schema["properties"]
     assert schema["properties"]["args"]["description"]

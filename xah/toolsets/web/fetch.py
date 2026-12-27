@@ -1,11 +1,12 @@
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Annotated, Any
+from typing import TYPE_CHECKING, Annotated
 
 from pydantic import Field
 
 from corio import strings
 
+from xah.toolsets.base.exposure import Exposed
 from xah.toolsets.base.output import Output
 from xah.toolsets.base.input import Input as InputBase
 from xah.toolsets.base.tool import Kinds
@@ -17,11 +18,7 @@ if TYPE_CHECKING:
 
 
 class FetchOutput(Output):
-    results: list[FetchResult]
-
-    @property
-    def agent(self) -> list[dict[str, Any]]:
-        return self.model_dump(mode="json")["results"]
+    results: Exposed[list[FetchResult]]
 
     @property
     def content(self) -> list[ProjectionContent]:

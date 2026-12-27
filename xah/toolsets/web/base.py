@@ -15,27 +15,33 @@ from crawl4ai import (
     PruningContentFilterLXML,
 )
 from crawl4ai.antibot_detector import is_blocked
-from pydantic import BaseModel
+from corio import dm
 from pydantic_ai import ToolFailed
 from tavily import AsyncTavilyClient
 
+from xah.toolsets.base.exposure import Exposed
 from xah.toolsets.base.tool import Tool
 
 
-class FetchResult(BaseModel):
+class FetchResult(dm.Base):
     """
 
     The readable result or failure explanation for one URL.
 
     """
 
-    url: str
-    title: str | None = None
-    text: str | None = None
-    error: str | None = None
+    url: Exposed[str]
+    title: Exposed[str | None] = None
+    text: Exposed[str | None] = None
+    error: Exposed[str | None] = None
 
     @property
-    def succeeded(self) -> bool:
+    def succeeded(self) -> Exposed[bool]:
+        """
+
+        Whether the fetch produced readable text.
+
+        """
         return self.error is None
 
 

@@ -10,6 +10,7 @@ from corio import strings
 from corio.function import ccp, cp
 from corio.hash import get_hash_readable
 from xah.class_collections import classes
+from xah.toolsets.base.exposure import Exposed
 from xah.toolsets.base.input import Input as InputBase
 from xah.toolsets.base.tool import Tool, ValidationAbort
 from xah.toolsets.terminal.base import ExistingTerminal, TerminalManagementTool, TerminalOutput
@@ -21,14 +22,15 @@ if TYPE_CHECKING:
 
 
 class SendOutput(TerminalOutput):
-    input_id: str = Field(description="Identifier for the input sent to the terminal.")
+    input_id: Exposed[str] = Field(description="Identifier for the input sent to the terminal.")
 
     @property
-    def agent(self) -> str:
-        return strings.trim(self.receipt, self.message)
+    def receipt(self) -> Exposed[str]:
+        """
 
-    @property
-    def receipt(self) -> str:
+        Confirmation that the input was written to the terminal.
+
+        """
         return f"Sent input with ID {self.input_id} to terminal {self.terminal.id}."
 
 

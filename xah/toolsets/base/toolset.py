@@ -3,12 +3,12 @@ from __future__ import annotations
 import traceback
 from collections.abc import Awaitable, Callable
 from functools import cached_property
-from typing import Any, ClassVar, Generic
+from typing import Any, Generic
 
 from cached_classproperty import cached_classproperty
 from pydantic import ValidationError, ConfigDict
 from pydantic_ai import ModelRetry, RunContext, Tool as PydanticTool, ToolFailed
-from pydantic_ai.messages import InstructionPart, SystemPromptPart
+from pydantic_ai.messages import SystemPromptPart
 from pydantic_ai.toolsets import FunctionToolset, ToolsetTool
 from pydantic_ai.tools import ToolDefinition
 from pydantic_acp.projection import ToolProjection
@@ -20,11 +20,9 @@ from xah.obs import logger
 from xah.toolsets.base.approval import ApprovalRequiredToolsetMetadata
 from xah.toolsets.base.common import DepsT, ToolsetBase
 from xah.toolsets.base.common import ToolsetInfo as ToolsetInfo
-from xah.toolsets.base.threshold import Threshold
 from xah.toolsets.base.output import (
     InvalidInputOutput,
     Output,
-    OutputString,
     ProjectionErrorOutput,
 )
 from xah.toolsets.base.input import Input
@@ -42,8 +40,6 @@ class Toolset(ToolsetBase, FunctionToolset[DepsT], Generic[DepsT]):
 
     model_config = ConfigDict(ignored_types=(cached_classproperty,))
 
-    MAX_INLINE_OUTPUT_LENGTH: ClassVar[int] = Threshold.INLINE_OUTPUT_CHARS
-
     @property
     def tool_names(self) -> list[str]:
         """
@@ -52,14 +48,6 @@ class Toolset(ToolsetBase, FunctionToolset[DepsT], Generic[DepsT]):
 
         """
         return [tool_class.suffix for tool_class in self.Tools]
-
-    async def get_instructions(self, ctx: RunContext[DepsT]) -> list[InstructionPart]:
-        """
-
-        Collect the tool-level instructions contributed by this toolset's tools.
-
-        """
-        return [part for tool in self.Tools for part in tool.get_instructions(self)]
 
     @classmethod
     def project_start(
@@ -163,10 +151,8 @@ class Toolset(ToolsetBase, FunctionToolset[DepsT], Generic[DepsT]):
         except Exception as exception:
             return cls.projection_error(exception, request)
 
-    def __init__(self, activated: bool = True, **kwargs: Any) -> None:
+    def __init__(self, **kwargs: Any) -> None:
         del kwargs
-        self.activated = activated
-        self.structured_results = False
         super().__init__(id=self.name)
         for tool_class in self.Tools:
             self.register(tool_class)
@@ -257,24 +243,6 @@ class Toolset(ToolsetBase, FunctionToolset[DepsT], Generic[DepsT]):
 
         """
         return ilist()
-
-    @cached_property
-    def outputs(self) -> ilist[Output] | None:
-        """
-
-        Collect this toolset's outputs when output capture is enabled.
-
-        """
-        return None
-
-    def enable_output_capture(self) -> None:
-        """
-
-        Start recording this toolset's outputs for the current prompt.
-
-        """
-        if self.outputs is None:
-            self.outputs = ilist()
 
     @staticmethod
     def validation_error_message(error: ValidationError) -> str:
@@ -367,36 +335,6 @@ class Toolset(ToolsetBase, FunctionToolset[DepsT], Generic[DepsT]):
         finally:
             self.instances.remove(instance)
 
-    def externalize_output(self, output: Output, tool: Tool) -> Output:
-        """
-
-        Replace an oversized tool output with a reference to its artifact file.
-
-        """
-        if not tool.EXTERNALIZE_OUTPUT:
-            return output
-
-        serialized = output.serialized_text
-        if len(serialized) <= self.MAX_INLINE_OUTPUT_LENGTH:
-            return output
-
-        directory = tool.ctx.deps.artifacts_dir
-        directory.mkdirf()
-        suffix = "txt" if isinstance(output, OutputString) else "json"
-        artifact = directory / f"{tool.call_id}.{suffix}"
-        artifact.write_text(serialized)
-        from xah.toolsets.fs.toolset import Files
-
-        message = strings.trim(f"""
-            Tool completed successfully. Full output saved to: `{artifact}`
-            Use `{Files.name}` tools to inspect its output.
-        """)
-        return OutputString(
-            output=message,
-            call_id=output.call_id,
-            request=output.request,
-        )
-
     async def call_tool(
         self,
         name: str,
@@ -434,9 +372,4 @@ class Toolset(ToolsetBase, FunctionToolset[DepsT], Generic[DepsT]):
 
         output = Output.from_result(run_result)
         output.call_id = ctx.tool_call_id
-        if self.structured_results:
-            return output
-        output = self.externalize_output(output, instance)
-        if self.outputs is not None:
-            self.outputs.append(output)
-        return output.agent
+        return output

@@ -12,13 +12,13 @@ from xah.toolsets.repl.kernel import Kernel, MAX_OUTPUT, TRUNCATED
 
 class TestReset(IsolatedAsyncioTestCase):
     def setUp(self):
-        self.kernel = Kernel(Catalog([Files, Utils], [Read]))
+        self.kernel = Kernel(Catalog([Files, Utils]))
         self.addAsyncCleanup(self.kernel.aclose)
         self.notice = '<reset-marker>'
         self.enterContext(patch('xah.toolsets.repl.kernel.RESET_NOTICE', self.notice))
 
     async def dispatch(self, name, args):
-        assert name == 'Files-Read'
+        assert name == 'files.read'
         if args['path'] == 'blocked':
             raise CellDeclined('denial-marker')
         raise asyncio.CancelledError

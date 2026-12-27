@@ -1,15 +1,17 @@
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Annotated
+from typing import TYPE_CHECKING, Annotated, ClassVar
 
-from acp.schema import FileEditToolCallContent
 from pydantic import Field
 
 from corio import Path, strings
 from xah.class_collections import classes
+from xah.toolsets.base.exposure import Exposed
 from xah.toolsets.base.input import Input as InputBase
 from xah.toolsets.base.output import Output
+from xah.toolsets.base.threshold import Threshold
 from xah.toolsets.base.tool import Kinds, Tool
+from xah.toolsets.fs.diff import Diff
 from xah.toolsets.fs.permissions import Permissions
 from xah.toolsets.fs.similarity import SimilarityValidator
 from xah.toolsets.fs.toolset import Files
@@ -21,24 +23,27 @@ if TYPE_CHECKING:
 
 
 class FileWriteOutput(Output):
-    path: Path
+    path: Exposed[Path]
     text: str
 
     @property
-    def agent(self) -> str:
-        line_count = len(self.text.splitlines())
-        return f"Wrote {line_count} lines to {self.path}"
+    def line_count(self) -> Exposed[int]:
+        """
+
+        Number of lines written.
+
+        """
+        return len(self.text.splitlines())
+
+    @property
+    def summary(self) -> str:
+        line_count = strings.suffix_plural(self.line_count, "line")
+        return f"Wrote {line_count} to {self.path}"
 
     @property
     def content(self) -> list[ProjectionContent]:
-        return [
-            FileEditToolCallContent(
-                type="diff",
-                path=self.locations[0].path,
-                old_text="",
-                new_text=self.text,
-            ),
-        ]
+        diff = Diff(path=self.locations[0].path, old_text="", new_text=self.text)
+        return [diff.content]
 
     @property
     def locations(self) -> list[ToolCallLocation]:
@@ -59,11 +64,12 @@ class Input(InputBase):
     @property
     def content(self) -> list[ProjectionContent]:
         location = self.tool_location(self.path)
-        return [FileEditToolCallContent(type="diff", path=location.path, old_text="", new_text=self.text)]
+        return [Diff(path=location.path, old_text="", new_text=self.text).content]
 
     @property
     def locations(self) -> list[ToolCallLocation]:
         return [self.tool_location(self.path)]
+
 
 class Write(Tool[Files], Input):
     """
@@ -85,14 +91,16 @@ class Write(Tool[Files], Input):
 
 
 class WriteWarnings(SimilarityValidator, Write):
+    MESSAGE: ClassVar[str] = (
+        "You are overwriting a file with {similarity}% similar content. "
+        "Use partial reads and edits for small changes."
+    )
+
     async def validate(self) -> None:
         if not self.path.is_file():
             return
+        if self.path.stat().st_size > Threshold.LOADED_FILE_BYTES:
+            return
 
         current = self.path.read_text(errors="replace")
-        messages = self.similarity_warnings(
-            current,
-            self.text,
-            "You are overwriting a file with {similarity}% similar content. Use partial reads and edits for small changes.",
-        )
-        self.messages.extend(messages)
+        self.messages.extend(self.similarity_warnings(current, self.text))

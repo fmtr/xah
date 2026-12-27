@@ -3,9 +3,11 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, ClassVar, Self
 
 from jedi.api.classes import Name
+from pydantic import Field
 
 from corio import strings
 from corio.function import ccp
+from xah.toolsets.base.exposure import Exposed
 from xah.toolsets.base.tool import Kinds
 from xah.toolsets.python.analysis import AnalysisOutput, AnalysisTool, PythonObjectType, SymbolInput, SymbolLocation
 
@@ -18,11 +20,11 @@ class Input(SymbolInput):
 
 
 class Definition(SymbolLocation):
-    start_line: int | None
-    end_line: int | None
-    signatures: list[str]
-    documentation: str
-    members: list[str]
+    start_line: Exposed[int | None] = Field(description="One-based first line of the definition body, when known.")
+    end_line: Exposed[int | None] = Field(description="One-based last line of the definition body, when known.")
+    signatures: Exposed[list[str]] = Field(description="Call signatures of the symbol.")
+    documentation: Exposed[str] = Field(description="Docstring of the symbol.")
+    members: Exposed[list[str]] = Field(description="Public declarations inside the symbol.")
 
     @classmethod
     def from_definition(cls, name: Name) -> Self:
@@ -50,7 +52,7 @@ class Definition(SymbolLocation):
 
 class InspectOutput(AnalysisOutput):
     result_label = "definition"
-    matches: list[Definition]
+    matches: Exposed[list[Definition]] = Field(description="Definitions found for the target.")
 
     def match_content(self, match: Definition) -> ContentToolCallContent:
         sections = [match.summary]

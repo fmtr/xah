@@ -21,6 +21,7 @@ from pydantic import Field, field_validator
 from corio import Path, dm, strings
 from xah.class_collections import classes
 from xah.options.path import PathRead
+from xah.toolsets.base.exposure import Exposed
 from xah.toolsets.base.output import Output
 from xah.toolsets.base.tool import Kinds, Tool
 from xah.toolsets.python.project import EnsureVenv, ProjectInput
@@ -101,14 +102,14 @@ class PythonObjectType(StrEnum):
 
 
 class SymbolLocation(dm.Base):
-    name: str
-    qualified_name: str | None
-    kind: PythonObjectType
-    path: Path | None
-    line: int | None
-    column: int | None
-    is_stub: bool
-    excerpt: str = ""
+    name: Exposed[str] = Field(description="Simple name of the symbol.")
+    qualified_name: Exposed[str | None] = Field(description="Fully qualified dotted name of the symbol, when known.")
+    kind: Exposed[PythonObjectType] = Field(description="Kind of the Python object.")
+    path: Exposed[Path | None] = Field(description="File containing the declaration, when known.")
+    line: Exposed[int | None] = Field(description="One-based line of the declaration, when known.")
+    column: Exposed[int | None] = Field(description="Zero-based character column within the declaration line, when known.")
+    is_stub: Exposed[bool] = Field(description="Whether the declaration comes from a stub file.")
+    excerpt: Exposed[str] = Field(default="", description="Source line of the declaration, when an excerpt was requested.")
 
     @classmethod
     def from_name(cls, name: Name, *, excerpt: bool = False) -> Self:
@@ -145,13 +146,17 @@ class SymbolLocation(dm.Base):
 
 
 class AnalysisOutput(Output):
-    project: Path
-    target: str
-    roots: list[Path]
-    include_dependencies: bool
-    matches: list[SymbolLocation]
-    truncated: bool = False
-    empty_message: str | None = Field(default=None, exclude_if=lambda message: message is None)
+    project: Exposed[Path] = Field(description="Project root the analysis ran against.")
+    target: Exposed[str] = Field(description="Module or qualified symbol the analysis targeted.")
+    roots: Exposed[list[Path]] = Field(description="Directories scanned for the analysis.")
+    include_dependencies: Exposed[bool] = Field(description="Whether installed non-editable packages were in scope.")
+    matches: Exposed[list[SymbolLocation]] = Field(description="Locations found for the target.")
+    truncated: Exposed[bool] = Field(default=False, description="Whether the match list was cut at the result limit.")
+    empty_message: Exposed[str | None] = Field(
+        default=None,
+        description="Explanation shown when no matches were found.",
+        exclude_if=lambda message: message is None,
+    )
     result_label: ClassVar[str]
 
     @property

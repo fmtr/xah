@@ -3,6 +3,7 @@ from enum import StrEnum, auto
 from pydantic import Field, JsonValue
 from pydantic_core import to_jsonable_python
 
+from xah.toolsets.base.exposure import Exposed
 from xah.toolsets.base.output import Output
 from xah.toolsets.base.tool import Kinds
 from xah.toolsets.subagent.base import AgentInput, Managed
@@ -28,13 +29,13 @@ class Input(AgentInput):
 
 
 class AvailableOptions(Configuration):
-    choices: dict[str, list[str | bool]]
+    choices: Exposed[dict[str, list[str | bool]]]
 
 
 class Page(Output):
-    items: list[dict[str, JsonValue]]
-    cursor: int
-    total: int
+    items: Exposed[list[dict[str, JsonValue]]]
+    cursor: Exposed[int]
+    total: Exposed[int]
 
     @property
     def title(self) -> str:

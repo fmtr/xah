@@ -10,6 +10,7 @@ from xah.toolsets.base.toolset import Toolset
 if TYPE_CHECKING:
     from pydantic_acp import AcpSessionContext
 
+    from xah.harness.manager import ToolsetsManagerAgent
     from xah.toolsets.repl.catalog import Catalog
     from xah.toolsets.repl.kernel import Kernel
 
@@ -21,14 +22,44 @@ class Repl(Toolset):
 
     """
 
-    IS_MANAGEMENT = True
+    @classmethod
+    def get_name(cls, tool_class):
+        # Provider function names cannot contain dots.
+        return tool_class.suffix
+
     POLICY = options.Policy.Policies.AUTO
 
-    session: AcpSessionContext
+    session: AcpSessionContext | None
     """ACP session used to publish nested tool calls and resolve approvals."""
 
-    catalog: Catalog
-    """Cell-facing catalogue generated from the harness's declared nested tools."""
+    manager: ToolsetsManagerAgent
+
+    @cached_property
+    def catalog(self) -> Catalog:
+        from xah.toolsets.repl.catalog import Catalog
+
+        return Catalog([type(owner) for owner in self.manager.permitted])
+
+    _configured: tuple[type, ...] | None = None
+
+    async def prepare(self, ctx) -> None:
+        from xah.toolsets.repl.catalog import Catalog
+
+        permitted = self.manager.permitted
+        configured = tuple(type(owner) for owner in permitted)
+        if configured == self._configured:
+            return
+        catalog = Catalog(configured)
+        for owner in self.manager.mcp:
+            if owner in permitted:
+                catalog.add_remote(owner, await owner.get_tools(ctx))
+        self.catalog = catalog
+        self.kernel.catalog = catalog
+        self._configured = configured
+
+    async def call_tool(self, name, tool_args, ctx, tool) -> str:
+        result = await super().call_tool(name, tool_args, ctx, tool)
+        return result.output
 
     async def close_session(self) -> None:
         kernel = self.__dict__.pop('kernel', None)

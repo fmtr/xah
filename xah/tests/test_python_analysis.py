@@ -86,17 +86,17 @@ def test_inspect_projects_definition_and_observes_source_edits(workspace):
     result = analyze(workspace, Inspect, symbol=args['symbol'])
     match, = result.matches
     assert (match.path, match.line, match.documentation) == (workspace.source, 2, 'Coat the bowl.')
-    assert result.agent.model_dump(mode='json')['matches'][0]['kind'] == 'method'
+    assert result.model_dump(mode='json')['matches'][0]['kind'] == 'method'
     assert match.start_line == 2
     assert match.end_line == 4
     assert match.signatures == ['glaze(self, color: str)']
-    assert result.agent.model_dump()['matches'][0]['documentation'] == 'Coat the bowl.'
+    assert result.model_dump()['matches'][0]['documentation'] == 'Coat the bowl.'
 
-    start = Python.project_start('Python-Inspect', cwd=workspace.project.parent, raw_input=args)
+    start = Python.project_start('python.inspect', cwd=workspace.project.parent, raw_input=args)
     assert start.locations == []
     assert start.content
     end = Python.project_progress(
-        'Python-Inspect', cwd=workspace.project.parent, raw_input=args,
+        'python.inspect', cwd=workspace.project.parent, raw_input=args,
         raw_output=result, serialized_output=result.serialized_text, status='completed',
     )
     assert end.locations[0].line == 2
@@ -128,9 +128,9 @@ def test_definition_follows_import_at_project_relative_location(workspace):
     result = analyze(workspace, Definition, file='display.py', line=1, column=22)
     match, = result.matches
     assert (match.path, match.line) == (workspace.source, 1)
-    assert 'empty_message' not in result.agent.model_dump(mode='json')
+    assert result.empty_message is None
 
-    start = Python.project_start('Python-Definition', cwd=workspace.project.parent, raw_input={
+    start = Python.project_start('python.definition', cwd=workspace.project.parent, raw_input={
         'project': 'garden', 'file': 'display.py', 'line': 1, 'column': 22,
     })
     assert start.locations[0].path == str(workspace.project / 'display.py')
@@ -183,14 +183,14 @@ def test_installed_dependency_opt_in(workspace):
     (Symbols, 'glaze', 'missing_declaration'),
     (References, 'ceramics.Bowl.glaze', 'ceramics.Bowl.missing'),
 ])
-def test_empty_message_is_serialized_only_for_empty_results(workspace, tool, symbol, missing):
-    found = analyze(workspace, tool, symbol=symbol).agent.model_dump(mode='json')
-    assert found['matches']
-    assert 'empty_message' not in found
+def test_empty_message_is_set_only_for_empty_results(workspace, tool, symbol, missing):
+    found = analyze(workspace, tool, symbol=symbol)
+    assert found.matches
+    assert found.empty_message is None
 
-    empty = analyze(workspace, tool, symbol=missing).agent.model_dump(mode='json')
-    assert not empty['matches']
-    assert empty['empty_message']
+    empty = analyze(workspace, tool, symbol=missing)
+    assert not empty.matches
+    assert empty.empty_message
 
 
 def test_inspect_rejects_code_in_symbol(workspace):

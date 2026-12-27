@@ -12,7 +12,7 @@ Here’s a fictional session that starts with project instructions, discovers a 
 
 ### First request: instructions and available tools
 
-The `setup` block shows what the model can work with before it answers. `Static` is guidance from the harness; `Agent` contains text read from `AGENTS.md` (in this example, the project’s `.agents/AGENTS.md`). The Skills toolset contributes a summary of skills the model can load.
+The `setup` block shows what the model can work with before it answers. `Static` is guidance from the harness; `Agent` contains text read from `AGENTS.md` (in this example, the project’s `.agents/AGENTS.md`). The tool list stays short even when many toolsets are available: the model discovers them inside `execute`.
 
 ```yaml
 agent: Harness
@@ -26,20 +26,13 @@ instructions:
   content: |-
     # AGENTS.md
     For launch dates, check the project notes before answering.
-- content: |-
-    ## Available Skills
-    Summaries only. Use `Skills-Load` to read the full texts.
-    - release/notes: Find and interpret project release notes.
 tools:
-- Files-Read
-- Files-Search
-- Management-Activate
-- Skills-Load
+- execute
 ```
 
 ### After loading a skill: unchanged setup
 
-The user asks, “What does notes.txt say about the launch date?” The model calls `Skills-Load` for `release/notes`. The full guidance arrives in the tool result, so loading the skill alone generates no new setup entry. Activating another toolset, by contrast, changes the tool list and triggers a setup entry.
+The user asks, “What does notes.txt say about the launch date?” The model runs `tool.skills.load(skill_ids=['release/notes'])` in a cell. The guidance arrives in the cell result, so loading the skill generates no new setup entry.
 
 ### The lookup and reply
 
@@ -51,16 +44,18 @@ event: model-response
 model: openai:gpt-example
 messages:
 - kind: tool-call
-  tool_name: Files-Read
+  tool_name: execute
   args:
-    path: notes.txt
+    code: |-
+      notes = tool.files.read(path='notes.txt')
+      print(notes.text)
 
 agent: Harness
 event: tool-result
 kind: tool-return
-tool_name: Files-Read
+tool_name: execute
 outcome: success
-content: '01: Launch is planned for 12 May.'
+content: 'Launch is planned for 12 May.'
 
 agent: Harness
 event: model-response
@@ -73,7 +68,7 @@ messages:
 ## Why the log stays readable
 
 - **New activity, not the whole conversation.** The model may receive earlier turns again, but the log focuses on the current request. A tool result already shown on its own isn’t repeated in the next request.
-- **Setup only when it changes.** The first setup entry shows the instructions and tools available to the model. Later entries show changed instructions or an updated tool list, for example after a toolset is enabled. Unchanged setup stays out of the way.
+- **Setup only when it changes.** The first setup entry shows the instructions and tools available to the model. Later entries show changed instructions or an updated tool list. Changing which tools a cell can call doesn't add model-facing tools. Unchanged setup stays out of the way.
 - **One labeled block per event.** Agent names and event labels make it easier to scan for a prompt, tool result, or reply. Arguments are grouped together, and multiline text stays readable rather than appearing as a string full of escaped line breaks.
 
 The log can contain prompts and file contents returned by tools. Review it before sharing it.

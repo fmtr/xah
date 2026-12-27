@@ -27,7 +27,7 @@ class Policies(MapEnum):
         return name.lower()
 
     DISABLED = auto(), "The tool is unavailable."
-    REQUESTABLE = auto(), "The tool is available after an approval request."
+    REQUESTABLE = auto(), "Approve the first call to switch this toolset to Auto for this session."
     APPROVAL = auto(), "The tool is available with approval for every call."
     AUTO = auto(), "The tool is available, but warnings require approval."
     FULL = auto(), "The tool is available without approval."
@@ -88,7 +88,7 @@ class Select(SessionConfigOptionSelect):
 
     @property
     def approval(self) -> bool:
-        return self.current_value == Policies.APPROVAL
+        return self.current_value in (Policies.APPROVAL, Policies.REQUESTABLE)
 
     @classmethod
     def get_name(cls, name: str | None = None) -> str:

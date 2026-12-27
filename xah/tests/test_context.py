@@ -1,8 +1,10 @@
 import asyncio
 import math
-from dataclasses import dataclass
 from types import SimpleNamespace
-from typing import Any
+
+import pytest
+from corio import Path
+from xah.harness.deps import HarnessDeps
 
 from pydantic_ai import Agent, RunContext
 from pydantic_ai.messages import (
@@ -75,7 +77,8 @@ def test_compact_requests_context_manager_compaction(tmp_path):
     todo.list.items.append(TodoItem(content='task-marker'))
     ctx = RunContext(
         deps=SimpleNamespace(context_manager=context_manager, cwd_default=tmp_path,
-                             settings=settings, toolsets=SimpleNamespace(agent=[todo, skills])),
+                             settings=settings, toolsets=SimpleNamespace(permitted=[todo, skills])),
+        tool_call_metadata={'cell_id': 'task-cell'},
         model=None,
         usage=RunUsage(),
     )
@@ -85,12 +88,12 @@ def test_compact_requests_context_manager_compaction(tmp_path):
     result = asyncio.run(Compact(ctx=ctx, toolset=toolset, summary=summary).run())
 
     pending = context_manager._pending
-    assert pending.summary == result.agent
-    assert summary in result.agent
-    assert str(pending.archive_path) in result.agent
-    assert todo.get_name(Read) in result.agent and 'task-marker' not in result.agent
-    assert skills.get_name(Load) in result.agent
-    assert 'sample/a' in result.agent and 'sample/b' in result.agent
+    assert pending.summary == result.output
+    assert summary in result.output
+    assert str(pending.archive_path) in result.output
+    assert todo.get_name(Read) in result.output and 'task-marker' not in result.output
+    assert skills.get_name(Load) in result.output
+    assert 'sample/a' in result.output and 'sample/b' in result.output
     assert skills.loaded_ids == {'sample/a', 'sample/b'}
 
 
@@ -160,7 +163,7 @@ def test_compaction_removes_its_context_tool_exchange(tmp_path):
     context_manager = AgentSummaryContextManager(max_tokens=1000, compress_threshold=0.5)
     deps = SimpleNamespace(
         context_manager=context_manager,
-        toolsets=SimpleNamespace(agent=[]),
+        toolsets=SimpleNamespace(permitted=[]),
         cwd_default=tmp_path,
         settings=SimpleNamespace(
             path=SimpleNamespace(home=tmp_path / ".agent-profile"),
@@ -173,6 +176,7 @@ def test_compaction_removes_its_context_tool_exchange(tmp_path):
         model=None,
         usage=RunUsage(),
         conversation_id="session-synthetic-2",
+        tool_call_metadata={'cell_id': 'compact-call'},
     )
     toolset = Context()
     summary = "Synthetic continuation summary for the next step."
@@ -197,7 +201,7 @@ def test_compaction_removes_its_context_tool_exchange(tmp_path):
                 parts=[
                     ToolReturnPart(
                         tool_name=tool_name,
-                        content=tool_result.agent,
+                        content=tool_result.output,
                         tool_call_id=tool_call_id,
                     ),
                 ],
@@ -234,16 +238,8 @@ def test_compaction_removes_its_context_tool_exchange(tmp_path):
     )
 
 
-@dataclass
-class ContextManagerDeps:
-    context_manager: AgentSummaryContextManager
-    models: Any
-    toolsets: Any
-    cwd_default: Any
-    settings: Any
-
-
-def test_compaction_history_is_replaced_before_the_next_tool_round(tmp_path):
+@pytest.mark.asyncio
+async def test_compaction_history_is_replaced_before_the_next_tool_round(tmp_path):
     history = []
     for turn in range(12):
         task = f"Synthetic task update {turn}: inspect a module, preserve behavior, and continue. "
@@ -255,13 +251,12 @@ def test_compaction_history_is_replaced_before_the_next_tool_round(tmp_path):
     history.append(ModelRequest(parts=[UserPromptPart("Continue synthetic verification.")]))
 
     maximum = math.floor(count_tokens_approximately(history) / 0.78)
-    toolset = Context()
     context_manager = AgentSummaryContextManager(max_tokens=maximum, compress_threshold=0.5)
-    deps = ContextManagerDeps(
+    deps = HarnessDeps(
         context_manager=context_manager,
         models=SimpleNamespace(current=SimpleNamespace(CONTEXT_COMPACTION_THRESHOLD=0.75)),
-        toolsets=SimpleNamespace(agent=[toolset], all=SimpleNamespace(cls={Context: toolset})),
-        cwd_default=tmp_path,
+        toolsets_classes=[Context],
+        cwd_default=Path(tmp_path),
         settings=SimpleNamespace(
             path=SimpleNamespace(home=tmp_path / ".agent-profile"),
             is_stacktrace_private_default=True,
@@ -269,12 +264,11 @@ def test_compaction_history_is_replaced_before_the_next_tool_round(tmp_path):
     )
     summary = "Synthetic continuation summary preserving completed work and next verification. " * 60
     compact_tool_name = Context.get_name(Compact)
-    advance_tool_name = "advance_synthetic_step"
-    advance_tool_called = [False]
+    follow_up = []
     requests = []
 
     def respond(messages, _agent_info):
-        warning_received = any(
+        warning_received = sum(
             compact_tool_name in part.content
             for message in messages
             if isinstance(message, ModelRequest)
@@ -292,19 +286,19 @@ def test_compaction_history_is_replaced_before_the_next_tool_round(tmp_path):
             return ModelResponse(
                 parts=[
                     ToolCallPart(
-                        tool_name=compact_tool_name,
-                        args={"summary": summary},
+                        tool_name='execute',
+                        args={'code': f'saved = 42\ntool.context.compact(summary={summary!r})'},
                         tool_call_id=f"compact-{len(requests)}",
                     ),
                 ],
             )
-        if context_manager.compression_count == 1 and not advance_tool_called[0]:
-            advance_tool_called[0] = True
+        if context_manager.compression_count == 1 and not follow_up:
+            follow_up.append(messages)
             return ModelResponse(
                 parts=[
                     ToolCallPart(
-                        tool_name=advance_tool_name,
-                        args={},
+                        tool_name='execute',
+                        args={'code': 'saved'},
                         tool_call_id="advance-synthetic-step",
                     ),
                 ],
@@ -313,22 +307,28 @@ def test_compaction_history_is_replaced_before_the_next_tool_round(tmp_path):
 
     agent = Agent(
         FunctionModel(respond),
-        deps_type=ContextManagerDeps,
+        deps_type=HarnessDeps,
         capabilities=[context_manager],
-        toolsets=[toolset],
+        toolsets=[deps.toolsets.repl],
     )
 
-    @agent.tool_plain
-    async def advance_synthetic_step() -> str:
-        return "Small synthetic tool result; no production data."
-
-    asyncio.run(agent.run("Continue synthetic verification.", deps=deps, message_history=history))
+    try:
+        result = await agent.run('Continue synthetic verification.', deps=deps, message_history=history)
+    finally:
+        await deps.toolsets.repl.close_session()
+    returns = [part for msg in result.all_messages() for part in msg.parts if isinstance(part, ToolReturnPart)]
+    assert [part.content for part in returns] == ['42']
 
     assert requests[0][2] / maximum >= 0.75
     assert requests[1][2] / maximum < 0.75, requests
     assert context_manager.compression_count == 1, requests
     assert len(requests) == 3, requests
-    assert [request[1] for request in requests] == [True, False, False]
+    assert [request[1] for request in requests] == [1, 0, 0]
+    assert sum(
+        part.content.count(summary.strip())
+        for message in follow_up[0] if isinstance(message, ModelRequest)
+        for part in message.parts if isinstance(part, UserPromptPart)
+    ) == 1
     assert requests[1][0] < requests[0][0]
 
 

@@ -7,6 +7,7 @@ from functools import cached_property
 from typing import TYPE_CHECKING, Self, Sequence
 
 if TYPE_CHECKING:
+    from pydantic_acp import AcpSessionContext
     from pydantic_ai import RunContext
     from pydantic_ai.toolsets import CombinedToolset
 
@@ -186,6 +187,7 @@ class HarnessDeps(HarnessAgentDeps):
 
     """
 
+    session: AcpSessionContext | None = None
     models: ilist[AdapterModel] = field(default_factory=ilist)
     providers: ilist[Provider] = field(default_factory=ilist)
 

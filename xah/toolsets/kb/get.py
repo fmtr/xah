@@ -8,6 +8,7 @@ from qdrant_client.http import models
 from corio import strings
 from corio.db.search.document import Document
 from xah.class_collections import classes
+from xah.toolsets.base.exposure import Exposed
 from xah.toolsets.base.output import Output
 from xah.toolsets.base.input import Input as InputBase
 from xah.toolsets.base.tool import Kinds, Tool
@@ -20,18 +21,12 @@ if TYPE_CHECKING:
 
 
 class DocumentChunksOutput(Output):
-    chunks: list[Document]
-
-    @property
-    def agent(self) -> list[dict] | str:
-        if not self.chunks:
-            return "No chunks were found for the requested document."
-        return self.model_dump(mode="json")["chunks"]
+    chunks: Exposed[list[Document]]
 
     @property
     def content(self) -> list[ProjectionContent]:
         if not self.chunks:
-            return [self.content_block(self.agent)]
+            return [self.content_block("No chunks were found for the requested document.")]
         return super().content
 
 

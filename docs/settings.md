@@ -8,7 +8,7 @@ Server settings control how `xah` starts and where it stores its data. Use profi
 
 ## Profiles
 
-Set `profiles.default` to pin startup choices, for example `XAH__PROFILES__DEFAULT__SHELL_POLICY=requestable`. See [Profiles](profiles.md) for model selection, composition and the `/profile` command.
+Set `profiles.default` to pin startup choices, for example `XAH__PROFILES__DEFAULT__SHELL_POLICY=approval`. See [Profiles](profiles.md) for model selection, composition and the `/profile` command.
 
 ## Server settings
 

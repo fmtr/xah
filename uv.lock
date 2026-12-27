@@ -6001,22 +6001,17 @@ dependencies = [
     { name = "pydantic-acp" },
     { name = "pydantic-ai-slim", extra = ["logfire", "mcp", "openai"] },
     { name = "pydantic-deep", extra = ["all"] },
+    { name = "pydantic-monty" },
 ]
 
 [package.optional-dependencies]
 test = [
     { name = "corio", extra = ["db-search", "test"] },
     { name = "crawl4ai" },
-    { name = "pydantic-acp" },
-    { name = "pydantic-monty" },
     { name = "tavily-python" },
 ]
 tool-kb = [
     { name = "corio", extra = ["db-search"] },
-]
-tool-repl = [
-    { name = "pydantic-acp" },
-    { name = "pydantic-monty" },
 ]
 tool-web = [
     { name = "corio", extra = ["browsers"] },
@@ -6041,17 +6036,14 @@ requires-dist = [
     { name = "httpx2" },
     { name = "humanize" },
     { name = "jedi", specifier = ">=0.20.0,<0.21" },
-    { name = "pydantic-acp", specifier = ">=1.0.0,<2.0.0" },
-    { name = "pydantic-acp", marker = "extra == 'test'", specifier = ">=1.13,<2" },
-    { name = "pydantic-acp", marker = "extra == 'tool-repl'", specifier = ">=1.13,<2" },
+    { name = "pydantic-acp", specifier = ">=1.13,<2" },
     { name = "pydantic-ai-slim", extras = ["logfire", "mcp", "openai"] },
     { name = "pydantic-deep", extras = ["all"] },
-    { name = "pydantic-monty", marker = "extra == 'test'", specifier = "~=1.7.0" },
-    { name = "pydantic-monty", marker = "extra == 'tool-repl'", specifier = "~=1.7.0" },
+    { name = "pydantic-monty", specifier = "~=1.7.0" },
     { name = "tavily-python", marker = "extra == 'test'", specifier = ">=0.8.0" },
     { name = "tavily-python", marker = "extra == 'tool-web'", specifier = ">=0.8.0" },
 ]
-provides-extras = ["tool-repl", "test", "tool-kb", "tool-web"]
+provides-extras = ["test", "tool-kb", "tool-web"]
 
 [[package]]
 name = "xxhash"

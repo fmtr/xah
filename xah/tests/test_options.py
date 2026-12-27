@@ -22,7 +22,6 @@ def test_policy_select_exposes_all_values_and_defaults_to_approval():
     ("value", "enabled", "approval"),
     [
         (options.Policy.Policies.DISABLED, False, False),
-        (options.Policy.Policies.REQUESTABLE, True, False),
         (options.Policy.Policies.APPROVAL, True, True),
         (options.Policy.Policies.AUTO, True, False),
         (options.Policy.Policies.FULL, True, False),

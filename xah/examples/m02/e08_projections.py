@@ -1,7 +1,7 @@
 from acp.schema import FileEditToolCallContent
 from pydantic import Field
 
-from xah import Harness, Toolset, classes
+from xah import Exposed, Harness, Toolset, classes
 from xah.toolsets.base.input import Input
 from xah.toolsets.base.output import Output
 from xah.toolsets.base.tool import Tool
@@ -22,21 +22,21 @@ class PreviewInput(Input):
 
 
 class PreviewOutput(Output):
-    changed: bool
+    changed: Exposed[bool]  # (4)!
 
     @property
-    def agent(self):
+    def summary(self) -> Exposed[str]:
         if self.changed:
             return 'The preview differs from the original. No file was changed.'
-        return 'The preview matches the original. No file was changed.'  # (4)!
+        return 'The preview matches the original. No file was changed.'  # (5)!
 
     @property
     def title(self):
-        return f'{self.request.tool_name}: preview ready'  # (5)!
+        return f'{self.request.tool_name}: preview ready'  # (6)!
 
     @property
     def content(self):
-        proposed = self.request.input  # (6)!
+        proposed = self.request.input  # (7)!
         location = self.tool_location('release-notes.txt')
         diff = FileEditToolCallContent(
             type='diff',

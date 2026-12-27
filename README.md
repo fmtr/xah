@@ -7,7 +7,7 @@
 Prompts, configuration, and plugins have their place. `xah` also lets you change the code that handles a tool call, decide what happens before it runs, and control how its result is presented. Extend just the part you need without rebuilding the rest of the harness.
 
 - **Control what can run.** Give tools typed inputs and validate proposed calls in Python. A validator can warn the model, reject a call, or ask the user for permission in the client. Toolset policies and separate read and write directories let you set limits without relying on the prompt to enforce them.
-- **Compose tools and workflows.** Subclass existing tools, connect an MCP server, or let the model activate a toolset when it needs it. Tools can keep session state, and a tool can delegate a focused job to a child harness with its own instructions and tools.
+- **Compose tools and workflows.** Register tools and MCP servers in `Harness.Toolsets`. The model uses a single `execute` tool to call them from Python, filter structured results and reuse values across cells. See [Code Mode and built-in tools](docs/toolsets.md). Tools can keep session state, and a tool can delegate a focused job to a child harness with its own instructions and tools.
 - **Give users direct controls.** Expose session options and typed slash commands with flags, subcommands, and help. A command can update state that a tool reads later, without asking the model to interpret the command.
 - **Give the model and the user different views.** A tool can return a concise result to the model while showing the user a formatted preview or diff in the ACP client. The server log shows prompts, tool calls, and replies as they happen, without repeating the full conversation on every turn.
 

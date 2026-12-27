@@ -13,7 +13,7 @@ Add a `profiles` mapping to [Settings](settings.md). Each key names a preset; it
 ```yaml
 profiles:
   default:
-    Shell/Policy: requestable
+    Shell/Policy: approval
     PathRead: "."
     PathWrite: "."
   review:
@@ -24,7 +24,7 @@ profiles:
 
 Use `model` for the main model. `Shell/AdversaryModel` and `Web/ResearchModel` accept a model ID from the catalogue or `default` to follow the main model. Choose a `ThinkingEffort` supported by the final main model.
 
-Environment variables use snake case and the application prefix. For example, `XAH__PROFILES__DEFAULT__SHELL_POLICY=requestable` sets the first policy above. `XAH__PROFILES__DEFAULT__SHELL_ADVERSARY_MODEL=default` makes the adversary follow the main model.
+Environment variables use snake case and the application prefix. For example, `XAH__PROFILES__DEFAULT__SHELL_POLICY=approval` sets the first policy above. `XAH__PROFILES__DEFAULT__SHELL_ADVERSARY_MODEL=default` makes the adversary follow the main model.
 
 ## Apply and combine
 

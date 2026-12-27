@@ -13,7 +13,7 @@ async def test_blank_name_rejected_before_lookup():
     deps = HarnessDeps(toolsets_classes=CheckedHarness.Toolsets)
     group, = deps.toolsets.all
     ctx = RunContext(deps=deps, model=TestModel(), usage=RunUsage())
-    definition = ToolDefinition(name='CheckedFacts-CheckedAge')
+    definition = ToolDefinition(name='checked_facts.checked_age')
     with pytest.raises(ModelRetry):
         await group.validate(ctx, definition, {'user': ' '})
     result = await group.validate(ctx, definition, {'user': 'Sample Two'})

@@ -60,19 +60,22 @@ from xah.toolsets.utils.toolset import Utils
 SETTINGS = SimpleNamespace(port=8765, path=PathAgent())
 
 
-def test_toolset_activation_and_info():
+def test_toolset_info_lists_canonical_tool_names():
     toolset = ToolsetBase()
 
-    assert toolset.activated
     assert toolset.info == ToolsetInfo(
         name=toolset.name,
         desc=toolset.description,
         tools=[],
     )
 
-    toolset.activated = False
+    todo = Todo()
 
-    assert not toolset.activated
+    assert todo.info == ToolsetInfo(
+        name="Todo",
+        desc=Todo.description,
+        tools=["read", "write", "create", "update_status", "remove"],
+    )
 
 
 def test_instructions_load_agent_files(tmp_path):
@@ -136,8 +139,9 @@ def test_time_tool_is_registered_and_reports_local_time(monkeypatch):
 
     local_now = fixed_now.astimezone()
     expected_datetime = local_now.strftime("%A, %B %d, %Y %H:%M %Z")
-    assert expected_datetime in result
-    assert Utils.get_tool('Time') is Time
+    assert result.now == local_now
+    assert expected_datetime in result.summary
+    assert Utils.get_tool('time') is Time
     assert all(cls.__name__ != 'Time' for cls in Harness.Instructions)
 
 
@@ -156,33 +160,34 @@ def harness(cwd=None):
 
 
 def test_harness_ignores_non_progress_tools_in_stuck_loop_detection():
-    assert harness().stuck_loop_detection.ignore_tools == {"Files-Edit", "Utils-Sleep"}
+    assert harness().stuck_loop_detection.ignore_tools == {"files.edit", "utils.sleep"}
 
 
 def test_harness_tools_have_semantic_kinds():
     classifier = harness().adapter_config.tool_classifier
     expected_kinds = {
-        "Files-Read": "read",
-        "Files-ReadLine": "read",
-        "Files-Write": "move",
-        "Files-Edit": "edit",
-        "Files-Move": "move",
-        "Files-Search": "search",
-        "Files-Mkdir": "move",
-        "Files-Remove": "delete",
-        "Terminals-Status": "read",
-        "Terminals-Kill": "other",
-        "Shell-Run": "other",
-        "Python-Run": "other",
-        "Python-REPL": "other",
-        "Python-Test": "other",
-        "Skills-Load": "read",
-        "Todo-Read": "think",
-        "Todo-Write": "think",
-        "Todo-UpdateStatus": "think",
-        "Utils-Sleep": "other",
-        "Context-Compact": "think",
-        "Management-Activate": "switch_mode",
+        "files.read": "read",
+        "files.read_line": "read",
+        "files.write": "move",
+        "files.edit": "edit",
+        "files.move": "move",
+        "files.search": "search",
+        "files.mkdir": "move",
+        "files.remove": "delete",
+        "terminals.status": "read",
+        "terminals.kill": "other",
+        "shell.run": "other",
+        "python.run": "other",
+        "python.repl": "other",
+        "python.test": "other",
+        "skills.load": "read",
+        "todo.read": "think",
+        "todo.write": "think",
+        "todo.update_status": "think",
+        "todo.create": "think",
+        "todo.remove": "think",
+        "utils.sleep": "other",
+        "context.compact": "think",
     }
 
     for tool_name, expected_kind in expected_kinds.items():
@@ -233,13 +238,13 @@ def test_optional_toolsets_have_semantic_kinds():
         projection_maps=toolsets,
     )
     expected_kinds = {
-        "Knowledgebase-Query": "search",
-        "Knowledgebase-Get": "read",
-        "Knowledgebase-List": "read",
-        "Subagent-Start": "other",
-        "Web-Fetch": "fetch",
-        "Web-Research": "search",
-        "Web-Request": "fetch",
+        "knowledgebase.query": "search",
+        "knowledgebase.get": "read",
+        "knowledgebase.list": "read",
+        "subagent.start": "other",
+        "web.fetch": "fetch",
+        "web.research": "search",
+        "web.request": "fetch",
     }
 
     for tool_name, expected_kind in expected_kinds.items():
@@ -264,20 +269,20 @@ def test_toolset_name_suffix_and_lookup():
 
     tool_name = PreviewToolset.get_name(PreviewTool)
 
-    assert PreviewTool.suffix == "PreviewTool"
-    assert tool_name == "PreviewToolset-PreviewTool"
-    assert PreviewToolset.get_suffix("PreviewTool") == "PreviewTool"
-    assert PreviewToolset.get_suffix(tool_name) == "PreviewTool"
-    assert PreviewToolset.get_suffix("Foreign-PreviewTool") == "Foreign-PreviewTool"
-    assert PreviewToolset.get_tool("PreviewTool") is PreviewTool
+    assert PreviewTool.suffix == "preview_tool"
+    assert tool_name == "preview_toolset.preview_tool"
+    assert PreviewToolset.get_suffix("preview_tool") == "preview_tool"
+    assert PreviewToolset.get_suffix(tool_name) == "preview_tool"
+    assert PreviewToolset.get_suffix("foreign.preview_tool") == "foreign.preview_tool"
+    assert PreviewToolset.get_tool("preview_tool") is PreviewTool
     assert PreviewToolset.get_tool(tool_name) is PreviewTool
     default_value = []
-    assert PreviewToolset.get_tool("Missing", default=default_value) is default_value
-    assert PreviewToolset.get_tool("Foreign-PreviewTool", default=None) is None
+    assert PreviewToolset.get_tool("missing", default=default_value) is default_value
+    assert PreviewToolset.get_tool("foreign.preview_tool", default=None) is None
     with pytest.raises(KeyError):
-        PreviewToolset.get_tool("Missing")
+        PreviewToolset.get_tool("missing")
     with pytest.raises(KeyError):
-        PreviewToolset.get_tool("Foreign-PreviewTool")
+        PreviewToolset.get_tool("foreign.preview_tool")
 
 
 def test_invalid_input_returns_fallback_projection():
@@ -311,11 +316,11 @@ def test_harness_maps_are_available_without_deps_and_use_minimal_projections():
     assert Files in maps
     assert "deps" not in harness_instance.__dict__
     assert harness_instance.adapter_config.projection_maps == maps
-    assert harness_instance.adapter_config.tool_classifier.classify("Files-Write") == "move"
+    assert harness_instance.adapter_config.tool_classifier.classify("files.write") == "move"
 
     projection_map = compose_projection_maps(maps)
     write_projection = projection_map.project_start(
-        "Files-Write",
+        "files.write",
         raw_input={"path": "bad.py", "text": "bad"},
     )
     shell_projection = projection_map.project_start(
@@ -372,7 +377,7 @@ def test_terminal_run_appends_to_terminal_collection(tmp_path, monkeypatch):
 
     result = asyncio.run(tool.run())
 
-    assert result.displayed_output == "hello"
+    assert result.terminal.transcript == "hello"
     assert tool.terminals is terminals
     assert terminals[0].output_path.read_text() == "hello"
     assert terminals[0].output_size == 5
@@ -398,7 +403,8 @@ def test_policy_value_controls_toolset_visibility():
     shell.options.cls[options.Policy].current_value = options.Policies.FULL
 
     assert shell in deps.toolsets.permitted
-    assert shell.wrapper not in deps.toolsets.wrapped
+    shell.options.cls[options.Policy].current_value = options.Policies.DISABLED
+    assert shell not in deps.toolsets.permitted
 
 
 def test_todo_policy_controls_visibility():

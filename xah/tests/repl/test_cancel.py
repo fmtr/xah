@@ -11,7 +11,7 @@ from xah.toolsets.repl.kernel import Kernel
 
 @pytest.mark.asyncio
 async def test_cancel_stops_loop_and_next_cell_works():
-    kernel = Kernel(Catalog([Files, Utils], [Read]))
+    kernel = Kernel(Catalog([Files, Utils]))
     calls = []
 
     async def cancel(name, args):
@@ -20,7 +20,7 @@ async def test_cancel_stops_loop_and_next_cell_works():
 
     with pytest.raises(asyncio.CancelledError):
         await kernel.execute('for i in range(3): tool.files.read("note")', cancel)
-    assert calls == ['Files-Read']
+    assert calls == ['files.read']
     notice, result = (await kernel.execute('6 * 7', cancel)).rsplit('\n', 1)
     assert notice and result == '42'
     await kernel.aclose()

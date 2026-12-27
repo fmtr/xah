@@ -35,24 +35,23 @@ def test_todo_title_projection_shows_double_length_preview():
 async def test_instructions_are_independent_of_todo_items():
     ctx = context()
     toolset = ctx.deps.toolsets.cls[Todo]
-    instructions = await toolset.get_instructions(ctx)
     toolset.list.items.append(TodoItem(content="sample-marker"))
-
-    assert len(instructions) == 1
-    assert not instructions[0].dynamic
-    assert await toolset.get_instructions(ctx) == instructions
+    assert 'sample-marker' not in Todo.usage
+    assert all(Todo.get_name(tool) in Todo.usage for tool in Todo.Tools)
+    assert not await toolset.get_instructions(ctx)
 
 
 @pytest.mark.asyncio
-async def test_read_returns_structured_items_and_flattens_for_agent():
+async def test_read_returns_structured_items():
     ctx = context()
     toolset = ctx.deps.toolsets.cls[Todo]
     toolset.list.items.append(TodoItem(id="abc123", content="one"))
     output = await Read(ctx=ctx, toolset=toolset).run()
 
     assert output is toolset.list
-    assert "abc123" in output.agent
-    assert "one" in output.agent
+    assert [item.id for item in output.items] == ["abc123"]
+    assert "abc123" in output.items[0].text
+    assert "one" in output.items[0].text
     assert len(output.content) == 2
     assert "abc123" in output.content[0].content.text
     assert "one" in output.content[0].content.text

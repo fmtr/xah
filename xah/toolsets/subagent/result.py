@@ -3,6 +3,7 @@ from pydantic_ai import ModelRetry
 from pydantic_core import to_jsonable_python
 
 from xah.harness.controller.status import Status
+from xah.toolsets.base.exposure import Exposed
 from xah.toolsets.base.output import Output
 from xah.toolsets.subagent.base import AgentInput, Managed
 from xah.toolsets.subagent.toolset import Subagent
@@ -17,8 +18,8 @@ class Input(AgentInput):
 
 
 class ResultOutput(Output):
-    turn: int
-    output: JsonValue
+    turn: Exposed[int]
+    output: Exposed[JsonValue]
 
     @property
     def title(self) -> str:

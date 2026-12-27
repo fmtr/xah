@@ -2,8 +2,10 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from pydantic import BaseModel, Field
+from corio import dm
+from pydantic import Field
 
+from xah.toolsets.base.exposure import Exposed
 from xah.toolsets.base.output import Output
 from xah.toolsets.base.input import Input as InputBase
 from xah.toolsets.base.tool import Kinds
@@ -14,18 +16,18 @@ if TYPE_CHECKING:
     from xah.toolsets.base.projection.base import ProjectionContent
 
 
-class WebSearchResult(BaseModel):
-    title: str | None = None
-    url: str
-    content: str | None = None
-    score: float | None = None
-    raw_content: str | None = None
+class WebSearchResult(dm.Base):
+    title: Exposed[str | None] = None
+    url: Exposed[str]
+    content: Exposed[str | None] = None
+    score: Exposed[float | None] = None
+    raw_content: Exposed[str | None] = None
 
 
 class WebSearchOutput(Output):
-    query: str | None = None
-    answer: str | None = None
-    results: list[WebSearchResult]
+    query: Exposed[str | None] = None
+    answer: Exposed[str | None] = None
+    results: Exposed[list[WebSearchResult]]
 
 
 class Input(InputBase):

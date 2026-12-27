@@ -1,3 +1,4 @@
+from xah.toolsets.base.exposure import Exposed
 from xah.toolsets.base.input import Input as InputBase
 from xah.toolsets.base.output import Output
 from xah.toolsets.subagent.base import AgentTool, Summary
@@ -11,7 +12,7 @@ class Input(InputBase):
 
 
 class StatusOutput(Output):
-    agents: list[Summary]
+    agents: Exposed[list[Summary]]
 
     @property
     def title(self) -> str:

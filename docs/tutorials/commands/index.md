@@ -37,7 +37,7 @@ limit
   Input should be a valid integer, unable to parse string as an integer
 
 You: /facts --limit 1
-`xah`: UserFactsToolset-AgeTool
+`xah`: user_facts_toolset.age_tool
 ```
 
-Continue to [named options and subcommands](people.md), [read command data from a tool](recall.md), and [return rich ACP content](gallery.md). Then [open a toolset from a slash command](activation.md). For each lesson stop the previous server before starting the next module.
+Continue to [named options and subcommands](people.md), [read command data from a tool](recall.md), and [return rich ACP content](gallery.md). Then [change a toolset option from a slash command](scope.md). For each lesson stop the previous server before starting the next module.

@@ -15,7 +15,7 @@ from pydantic_ai.models.test import TestModel
 from xah.class_collections import classes
 from xah.harness.base import HarnessAcp
 from xah.toolsets.base.mcp import ToolsetMCP
-from xah.toolsets.management.toolset import Management
+from xah.options.base import Policies
 from xah.server.acp.usage import UsageReporterRegistry
 
 
@@ -91,7 +91,7 @@ def test_acp_session_emits_context_usage_update(tmp_path):
     assert usage_updates[0].size > usage_updates[0].used
 
 
-def test_acp_prompt_does_not_run_an_unactivated_mcp(tmp_path):
+def test_acp_prompt_does_not_run_a_disabled_mcp(tmp_path):
     server = FastMCP("synthetic-session-service")
     calls = []
 
@@ -102,6 +102,7 @@ def test_acp_prompt_does_not_run_an_unactivated_mcp(tmp_path):
 
     class SampleMCP(ToolsetMCP):
         URL = server
+        POLICY = Policies.DISABLED
 
     class TestAdapterModel(AdapterModel):
         CONTEXT_COMPACTION_THRESHOLD: ClassVar[float] = 0.8
@@ -113,7 +114,7 @@ def test_acp_prompt_does_not_run_an_unactivated_mcp(tmp_path):
 
         @classes
         def Toolsets(cls):
-            return [Management, SampleMCP]
+            return [SampleMCP]
 
         @cached_property
         def models(self):
@@ -139,7 +140,7 @@ def test_acp_prompt_does_not_run_an_unactivated_mcp(tmp_path):
         session = await agent.new_session(cwd=str(tmp_path), mcp_servers=[])
         runtime = harness.agent_source.get_runtime(session)
         mcp = runtime.deps.toolsets.all.name[SampleMCP.name]
-        assert not mcp.activated
+        assert mcp not in runtime.deps.toolsets.permitted
         assert mcp not in runtime.deps.toolsets.combined.toolsets
         return await agent.prompt(
             session.session_id,

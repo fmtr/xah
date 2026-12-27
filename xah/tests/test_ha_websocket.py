@@ -77,7 +77,6 @@ async def test_home_assistant_auth_writes_token_to_socket_not_transcript(ctx, mo
 
     monkeypatch.setattr(WebSocket, "cwd", ctx.deps.cwd_default)
     monkeypatch.setattr(WebSocket, "QUICK_COMPLETION_TIMEOUT", 0.2)
-    monkeypatch.setattr(WebSocket, "activate_async_tools", lambda self: None)
     monkeypatch.setattr(WebSocket, "notify", lambda self: None)
     async with serve(handler, "127.0.0.1", 0) as server:
         port = server.sockets[0].getsockname()[1]
@@ -102,10 +101,10 @@ async def test_home_assistant_auth_writes_token_to_socket_not_transcript(ctx, mo
             tool_name = HomeAssistant.get_name(Authenticate)
             start = HomeAssistant.project_start(tool_name, raw_input=args)
             finish = HomeAssistant.project_progress(
-                tool_name, raw_input=args, raw_output=output, serialized_output=output.agent, status="completed",
+                tool_name, raw_input=args, raw_output=output, serialized_output=output.serialized_text, status="completed",
             )
             assert set(Authenticate.input.model_fields) == {"terminal_id", "request"}
-            for text in (str(start), str(finish), output.agent, str(terminal.expression), terminal.output_path.read_text()):
+            for text in (str(start), str(finish), output.serialized_text, str(terminal.expression), terminal.output_path.read_text()):
                 assert token not in text
         finally:
             await terminal.kill()

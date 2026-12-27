@@ -1,14 +1,14 @@
 from functools import cached_property
 
 import pytest
+from corio import jsn
 from pydantic_acp import BlackBoxHarness, MemorySessionStore
 from pydantic_ai.messages import ToolReturnPart, UserPromptPart
 from pydantic_ai.models.function import DeltaToolCall, FunctionModel
-from pydantic_ai.models.test import TestModel
 
 from xah import classes
 from xah.examples.m02.e08_projections import PreviewWorkshop
-from xah.examples.m05.e02_activation import ActivationWorkshop
+from xah.examples.m05.e02_scope import ScopeChangeWorkshop
 from xah.examples.m05.e03_mcp import StationWorkshop
 from xah.examples.m05.e04_subharness import ReportWorkshop
 from xah.examples.m05.e05_instructions import GuidedNotes
@@ -17,15 +17,19 @@ from xah.harness.base import HarnessAcp
 from xah.server.acp.usage import UsageReporterRegistry
 
 
+def cell(code):
+    return {0: DeltaToolCall(name='execute', json_args=jsn.to_json({'code': code}))}
+
+
 async def lookup(messages, info):
     call = next((part for part in messages[-1].parts if isinstance(part, ToolReturnPart)), None)
     if call:
         yield str(call.content)
         return
-    yield {0: DeltaToolCall(name='ScopedNotes-ScopedRecall', json_args='{"person":"Quartz"}')}
+    yield cell("tool.scoped_notes.scoped_recall(person='Quartz')")
 
 
-async def connect(example, cwd, model=None):
+async def connect(example, cwd, model):
     class Runtime(example, HarnessAcp):
         @classes
         def Providers(cls):
@@ -33,7 +37,7 @@ async def connect(example, cwd, model=None):
 
         @property
         def stock_models(self):
-            return [model or TestModel()]
+            return [model]
 
         @cached_property
         def session_store(self):
@@ -46,11 +50,38 @@ async def connect(example, cwd, model=None):
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize('example', [StationWorkshop, ReportWorkshop])
-async def test_station_report_over_acp(example, tmp_path, monkeypatch):
+async def test_station_temperature_over_acp(tmp_path, monkeypatch):
     monkeypatch.setattr('sys.argv', ['workshop'])
-    client = await connect(example, tmp_path)
+
+    async def station(messages, info):
+        returns = [part for part in messages[-1].parts if isinstance(part, ToolReturnPart)]
+        if returns:
+            yield f'The station reads {returns[-1].content} degrees Celsius.'
+            return
+        yield cell('print(tool.station_tools.station_temperature())')
+
+    client = await connect(StationWorkshop, tmp_path, FunctionModel(stream_function=station))
     await client.prompt_text('Get a temperature reading.')
+    assert '18' in ''.join(client.agent_messages())
+
+
+@pytest.mark.asyncio
+async def test_subharness_report_over_acp(tmp_path, monkeypatch):
+    monkeypatch.setattr('sys.argv', ['workshop'])
+
+    async def report(messages, info):
+        returns = [part for part in messages[-1].parts if isinstance(part, ToolReturnPart)]
+        if returns:
+            yield f'The report says {returns[-1].content}.'
+            return
+        prompt = next(part.content for part in messages[-1].parts if isinstance(part, UserPromptPart))
+        if 'Celsius' in prompt:
+            yield cell('print(tool.station_tools.station_temperature())')
+            return
+        yield cell('tool.reports.station_report()')
+
+    client = await connect(ReportWorkshop, tmp_path, FunctionModel(stream_function=report))
+    await client.prompt_text('Get a temperature report.')
     assert '18' in ''.join(client.agent_messages())
 
 
@@ -67,8 +98,9 @@ async def test_notebook_option_changes_lookup(tmp_path, monkeypatch):
 
 
 @pytest.mark.asyncio
-async def test_activation_over_acp(tmp_path, monkeypatch):
+async def test_scope_command_changes_next_lookup(tmp_path, monkeypatch):
     monkeypatch.setattr('sys.argv', ['workshop'])
+
     async def record_then_read(messages, info):
         parts = messages[-1].parts
         for part in parts:
@@ -77,18 +109,18 @@ async def test_activation_over_acp(tmp_path, monkeypatch):
                 return
         prompt = next(part.content for part in parts if isinstance(part, UserPromptPart))
         if prompt == 'Record the sample fact.':
-            yield {0: DeltaToolCall(name='Samples-RecordSample', json_args='{}')}
+            yield cell('tool.samples.record_sample()')
             return
-        yield {0: DeltaToolCall(name='ScopedNotes-ScopedRecall', json_args='{"person":"Ari"}')}
+        yield cell("tool.scoped_notes.scoped_recall(person='Zed')")
 
-    client = await connect(ActivationWorkshop, tmp_path, FunctionModel(stream_function=record_then_read))
-    await client.prompt_text('/opennotebook')
-    assert 'Notebook enabled.' in client.agent_messages()[-1]
+    client = await connect(ScopeChangeWorkshop, tmp_path, FunctionModel(stream_function=record_then_read))
     await client.prompt_text('Record the sample fact.')
+    assert 'Ari' in client.agent_messages()[-1]
     await client.prompt_text('Read the recorded sample.')
-    replies = ''.join(client.agent_messages())
-    assert 'Sample saved.' in replies
-    assert 'collects postcards' in replies
+    assert 'collects postcards' not in client.agent_messages()[-1]
+    await client.prompt_text('/everyone')
+    await client.prompt_text('Read the recorded sample.')
+    assert 'collects postcards' in client.agent_messages()[-1]
 
 
 @pytest.mark.asyncio
@@ -103,12 +135,14 @@ async def test_projection_over_acp(tmp_path, monkeypatch):
                 yield 'Preview received.'
                 return
         tool, = info.function_tools
-        assert set(tool.parameters_json_schema['properties']) == {'before', 'after'}
-        yield {0: DeltaToolCall(name=tool.name, json_args='{"before":"Draft: June","after":"Draft: July"}')}
+        assert set(tool.parameters_json_schema['properties']) == {'code'}
+        yield cell("tool.release_notes.preview_edit(before='Draft: June', after='Draft: July')")
 
     client = await connect(PreviewWorkshop, tmp_path, FunctionModel(stream_function=preview))
     await client.prompt_text('Compare the two drafts.')
-    start, done = client.tool_updates()
+    updates = client.tool_updates()
+    start, = [u for u in updates if u.session_update == 'tool_call' and u.content]
+    done, = [u for u in updates if u.session_update == 'tool_call_update' and u.tool_call_id == start.tool_call_id]
     proposal, = start.content
     assert '```text\nDraft: July\n```' in proposal.content.text
     assert done.status == 'completed'
@@ -116,7 +150,7 @@ async def test_projection_over_acp(tmp_path, monkeypatch):
     assert note.type == 'content'
     assert (diff.type, diff.old_text, diff.new_text) == ('diff', 'Draft: June', 'Draft: July')
     assert diff.path == str(tmp_path / 'release-notes.txt')
-    assert len(results) == 1 and isinstance(results[0], str)
+    assert len(results) == 1 and 'changed=True' in results[0]
     assert not (tmp_path / 'release-notes.txt').exists()
 
 
@@ -128,9 +162,9 @@ async def wildcard(messages, info):
         yield 'Summary saved.'
         return
     if any(isinstance(part, UserPromptPart) and part.content == 'Summarize the conversation.' for part in messages[-1].parts):
-        yield {0: DeltaToolCall(name='Context-Compact', json_args='{"summary":"The lookup was allowed once and declined once."}')}
+        yield cell("tool.context.compact(summary='The lookup was allowed once and declined once.')")
         return
-    yield {0: DeltaToolCall(name='ObservedFacts-ObservedAge', json_args='{"user":"*"}')}
+    yield cell("tool.observed_facts.observed_age(user='*')")
 
 
 @pytest.mark.asyncio

@@ -19,7 +19,7 @@ The parent exposes a report tool. The child knows how to call the MCP thermomete
 1. `from_parent` borrows the parent's model, settings, and working directory. The child uses its own toolsets and does not open another ACP session.
 2. Give the child a narrow job. The parent tool returns the child's answer, not its conversation history.
 
-Run `python -m xah.examples.m05.e04_subharness`, [connect an ACP client](../../acp.md), and ask **Get me a station report.** The parent calls `Reports-StationReport`; the child uses the MCP thermometer from the preceding exercise. The report should contain 18°C.
+Run `python -m xah.examples.m05.e04_subharness`, [connect an ACP client](../../acp.md), and ask **Get me a station report.** The parent model runs a cell that calls `tool.reports.station_report()`; the child runs its own cell to call the MCP thermometer from the preceding exercise. The report should contain 18°C.
 
 ## Real-world example: Shell command review
 

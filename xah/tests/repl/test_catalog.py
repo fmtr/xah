@@ -61,7 +61,7 @@ class TestOrdinaryToolset(IsolatedAsyncioTestCase):
     """
 
     def setUp(self):
-        self.catalog = Catalog([Notes], [Note])
+        self.catalog = Catalog([Notes])
         self.kernel = Kernel(self.catalog)
         self.addAsyncCleanup(self.kernel.aclose)
         self.calls = []
@@ -74,15 +74,15 @@ class TestOrdinaryToolset(IsolatedAsyncioTestCase):
         return await self.kernel.execute(code, self.dispatch)
 
     async def test_agent_facing_names_are_unchanged(self):
-        assert Notes.get_name(Note) == 'Notes-Note'
-        assert Notes.get_suffix('Notes-Note') == 'Note'
-        assert self.catalog.names['_invoke_0'] == 'Notes-Note'
-        assert self.catalog.parameters['Notes-Note'] == {'key', 'count'}
+        assert Notes.get_name(Note) == 'notes.note'
+        assert Notes.get_suffix('notes.note') == 'note'
+        assert list(self.catalog.names.values()) == ['notes.note']
+        assert self.catalog.parameters['notes.note'] == {'key', 'count'}
 
     async def test_cells_call_the_tool_through_its_namespace(self):
         assert await self.execute('tool.list()') == "['notes']"
         assert await self.execute('tool.notes.note(key="k1").text') == 'note for k1'
-        assert self.calls == [('Notes-Note', {'key': 'k1', 'count': 1})]
+        assert self.calls == [('notes.note', {'key': 'k1', 'count': 1})]
 
     async def test_info_documents_the_dotted_name(self):
         info = await self.execute('tool.notes.info()')

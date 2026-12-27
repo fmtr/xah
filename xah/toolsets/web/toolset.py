@@ -1,6 +1,10 @@
-from functools import cached_property
+from __future__ import annotations
 
-from tavily import AsyncTavilyClient
+from functools import cached_property
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from tavily import AsyncTavilyClient
 
 from corio.iterator import ilist
 from xah.options import base as options
@@ -19,6 +23,8 @@ class Web(Toolset):
 
     @cached_property
     def client(self) -> AsyncTavilyClient:
+        from tavily import AsyncTavilyClient
+
         return AsyncTavilyClient()
 
     @classes

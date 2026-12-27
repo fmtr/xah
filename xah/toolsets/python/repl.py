@@ -1,6 +1,5 @@
 from functools import cached_property
 
-from pydantic_ai.messages import InstructionPart
 
 from corio import strings
 from corio.shell import arg, ex
@@ -29,19 +28,19 @@ class REPL(PythonProjectTool, Input):
     """
 
     @classmethod
-    def get_instructions(cls, toolset: Toolset) -> list[InstructionPart]:
+    def usage(cls, toolset: type[Toolset]) -> str:
         from xah.toolsets.terminal.send import Send
         from xah.toolsets.terminal.status import Status
         from xah.toolsets.terminal.toolset import Terminals
 
         text = strings.trim(f"""
-            After `{toolset.get_name(cls)}`, pass the returned terminal ID and Python code to
-            `{Terminals.get_name(Send)}`. End an indented block with a blank line.
+            After `tool.{toolset.get_name(cls)}`, pass the returned terminal ID and Python code to
+            `tool.{Terminals.get_name(Send)}`. End an indented block with a blank line.
             The input receipt and logged code confirm delivery, not execution. If the result
-            or next >>> prompt isn't visible, wait briefly and use `{Terminals.get_name(Status)}`
+            or next >>> prompt isn't visible, wait briefly and use `tool.{Terminals.get_name(Status)}`
             with the same ID rather than resending the code. Send exit() when finished.
         """)
-        return [InstructionPart(content=text)]
+        return text
 
     @property
     def launcher(self) -> Expression:

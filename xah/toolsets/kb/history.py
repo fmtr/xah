@@ -3,10 +3,12 @@ from typing import ClassVar
 from corio import dm
 from corio.function import ccp
 
+from xah.toolsets.base.exposure import Exposed
+
 
 class ResearchHistory(dm.Base):
-    id: str
-    desc: str
+    id: Exposed[str]
+    desc: Exposed[str]
 
 
 class ApprovalMixin(dm.Base):

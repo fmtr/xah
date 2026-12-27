@@ -10,7 +10,6 @@ from xah.toolsets.fs.edit import Edit, FileEditOutput
 from xah.toolsets.fs.read import FileReadOutput, Read, ReadLineData
 from xah.toolsets.fs.read_line import ReadLine, ReadLineOutput
 from xah.toolsets.fs.search import Search, SearchContentOutput, SearchFilesOutput, SearchMatch, SearchMatchGroup
-from xah.toolsets.management.activate import Activate
 from xah.toolsets.web.fetch import Fetch, FetchOutput
 from xah.toolsets.web.search import Search as WebSearch
 from xah.toolsets.web.research import Depth, Input as ResearchInput, ResearchOutput
@@ -34,17 +33,6 @@ def projection_request(input_model, tool_name, status="completed", cwd=None):
 
 def test_code_blocks_use_safe_fences_and_language_only_on_opening_fence():
     assert InputOutputBase.code_block("```", language="python") == "````python\n```\n````"
-
-def test_activate_projection_identifies_selected_toolsets():
-    reason = "Run and inspect code."
-    input_model = Activate.input.model_validate(
-        {"ids": ["Files", "Python"], "reason": reason}
-    )
-    content = input_model.content[0].content.text
-
-    assert all(toolset_id in input_model.title for toolset_id in ("Files", "Python"))
-    assert all(toolset_id in content for toolset_id in ("Files", "Python"))
-    assert reason in content
 
 
 def test_default_structured_output_projects_json():
@@ -84,11 +72,11 @@ def test_projection_filters_locations_by_byte_size(tmp_path):
 
     root = Path(tmp_path)
     target = root / "records.txt"
-    target.write_bytes(b"a" * (4 * Threshold.INLINE_OUTPUT_CHARS + 1))
+    target.write_bytes(b"a" * (Threshold.LOCATION_FILE_BYTES + 1))
     args = {"path": str(target)}
-    start = Files.project_start("Files-Metadata", cwd=root, raw_input=args)
+    start = Files.project_start("files.metadata", cwd=root, raw_input=args)
     end = Files.project_progress(
-        "Files-Metadata", cwd=root, raw_input=args, raw_output="sample",
+        "files.metadata", cwd=root, raw_input=args, raw_output="sample",
         serialized_output="sample", status="completed",
     )
     assert start.locations == []
@@ -99,7 +87,7 @@ def test_projection_filters_locations_by_byte_size(tmp_path):
 def test_search_retains_only_navigable_matches(tmp_path):
 
     root = Path(tmp_path)
-    limit = Threshold.INLINE_OUTPUT_CHARS * 4
+    limit = Threshold.LOCATION_FILE_BYTES
     (root / "small").write_bytes(b"a" * limit)
     (root / "large").write_bytes(b"a" * (limit + 1))
     model = Search.input.model_validate({"path": str(root), "regex": "a"})
@@ -108,7 +96,7 @@ def test_search_retains_only_navigable_matches(tmp_path):
         root=root, pattern="a",
         groups=[SearchMatchGroup(path=Path(name), matches=[match]) for name in ("large", "small")],
     )
-    output.request = projection_request(model, "Files-Search", cwd=root)
+    output.request = projection_request(model, "files.search", cwd=root)
     assert model.projection.locations == []
     assert [(loc.path, loc.line) for loc in output.projection.locations] == [(str(root / "small"), 2)]
 
@@ -117,7 +105,7 @@ def test_file_edit_output_projects_absolute_diff_and_location():
     input_model = Edit.input.model_validate(
         {"path": "file.txt", "old_text": "old", "new_text": "new"}
     )
-    request = projection_request(input_model, "Files-Edit", cwd="/tmp")
+    request = projection_request(input_model, "files.edit", cwd="/tmp")
     output = FileEditOutput(
         path=Path("file.txt"),
         old_text="old",
@@ -141,7 +129,7 @@ def test_file_edit_output_projects_absolute_diff_and_location():
 
 def test_file_read_output_projects_diff_and_zero_based_line_location():
     input_model = Read.input.model_validate({"path": "file.txt", "offset": 4})
-    request = projection_request(input_model, "Files-Read", cwd="/tmp")
+    request = projection_request(input_model, "files.read", cwd="/tmp")
     output = FileReadOutput(
         path=Path("file.txt"),
         lines=[ReadLineData(number=5, text="content")],
@@ -160,7 +148,7 @@ def test_file_read_output_projects_diff_and_zero_based_line_location():
 
 def test_empty_file_read_output_projects_without_a_line_location():
     input_model = Read.input.model_validate({"path": "empty.txt", "offset": -1})
-    request = projection_request(input_model, "Files-Read", cwd="/tmp")
+    request = projection_request(input_model, "files.read", cwd="/tmp")
     output = FileReadOutput(path=Path("empty.txt"), lines=[], number_width=1)
     output.request = request
 
@@ -174,9 +162,9 @@ def test_file_read_line_projects_file_path_and_line_location():
     input_model = ReadLine.input.model_validate(
         {"path": "long.py", "line_number": 8}
     )
-    request = projection_request(input_model, "Files-Read-Line", cwd="/tmp")
+    request = projection_request(input_model, "files.read_line", cwd="/tmp")
     input_projection = input_model.projection
-    output = ReadLineOutput(line_number=8, text="long line")
+    output = ReadLineOutput(line_number=8, text="long line", remaining=0)
     output.request = request
     output_projection = output.projection
 
@@ -185,7 +173,7 @@ def test_file_read_line_projects_file_path_and_line_location():
     assert output_projection.locations[0].line == 7
 def test_file_search_output_projects_match_line_locations():
     input_model = Search.input.model_validate({"path": "src", "regex": "class"})
-    request = projection_request(input_model, "Files-Search", cwd="/tmp")
+    request = projection_request(input_model, "files.search", cwd="/tmp")
     output = SearchContentOutput(
         root=Path("/tmp/src"),
         pattern="class",
@@ -217,7 +205,7 @@ def test_file_search_output_projects_match_line_locations():
 
 def test_empty_file_search_outputs_render_nonempty_content():
     input_model = Search.input.model_validate({"regex": "missing"})
-    request = projection_request(input_model, "Files-Search")
+    request = projection_request(input_model, "files.search")
     output = SearchContentOutput(root=Path("/tmp"), pattern="missing", groups=[])
     output.request = request
 
@@ -309,21 +297,20 @@ def test_terminal_output_projects_terminal_summary_and_status_title(tmp_path):
         exit_code=0,
     )
     input_model = REPL.input.model_validate({})
-    request = projection_request(input_model, "Python-REPL")
+    request = projection_request(input_model, "python.repl")
     output = TerminalOutput(terminal=terminal, cwd_default=Path(tmp_path))
     output.request = request
 
     result = output.projection
 
     assert REPL.Output is TerminalOutput
-    assert len(result.content) == 4
+    assert len(result.content) == 3
     assert result.content[0].type == "content"
     assert "Terminal `abcd`" in result.content[0].content.text
     assert result.content[1].content.text == "```bash\npython -iq\n```"
     assert result.content[2].type == "diff"
     assert result.content[2].path == str(output_path)
-    assert result.content[3].type == "content"
     assert result.content[2].new_text == "printed"
-    assert "printed" in output.agent
+    assert output.terminal.transcript == "printed"
     assert result.locations[0].path == str(output_path)
     assert result.status == "completed"

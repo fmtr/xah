@@ -1,10 +1,34 @@
 import asyncio
+from typing import TYPE_CHECKING
 
 import humanize
 from pydantic import Field
+
+from xah.toolsets.base.exposure import Exposed
 from xah.toolsets.base.input import Input as InputBase
+from xah.toolsets.base.output import Output
 from xah.toolsets.base.tool import Kinds, Tool
 from xah.toolsets.utils.toolset import Utils
+
+if TYPE_CHECKING:
+    from xah.toolsets.base.projection.base import ProjectionContent
+
+
+class SleepOutput(Output):
+    seconds: Exposed[float] = Field(description="Requested maximum duration in seconds.")
+    woke: Exposed[bool] = Field(description="Whether the wait ended early for harness feedback.")
+
+    @property
+    def summary(self) -> str:
+        if self.woke:
+            return "Woke for harness feedback."
+
+        duration = humanize.precisedelta(self.seconds, format="%0.1f")
+        return f"Slept for {duration}."
+
+    @property
+    def content(self) -> list[ProjectionContent]:
+        return [self.content_block(self.summary)]
 
 
 class Input(InputBase):
@@ -16,7 +40,6 @@ class Input(InputBase):
         return f"Sleeping for {duration}"
 
 
-
 class Sleep(Tool[Utils], Input):
     """
 
@@ -26,11 +49,12 @@ class Sleep(Tool[Utils], Input):
 
     KIND = Kinds.OTHER
 
-    async def run(self) -> str:
+    async def run(self) -> SleepOutput:
+        woke = True
         try:
             async with asyncio.timeout(self.seconds):
                 await self.ctx.deps.feedback.ready.wait()
         except TimeoutError:
-            duration = humanize.precisedelta(self.seconds, format="%0.1f")
-            return f"Slept for {duration}."
-        return 'Woke for harness feedback.'
+            woke = False
+
+        return SleepOutput(seconds=self.seconds, woke=woke)
