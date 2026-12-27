@@ -13,7 +13,8 @@ class Input(InputBase):
 
     @property
     def title(self) -> str:
-        return 'Load skills'
+        names = strings.join_natural(map(self.inline_code, self.skill_ids))
+        return f'Loading skills {names}'
 
     @property
     def content(self) -> list[ProjectionContent]:

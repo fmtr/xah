@@ -30,6 +30,7 @@ async def test_acp_projects_cell_source_and_skill_load_outcomes(tmp_path, monkey
         """))
 
     code = (
+        'catalog = tool.skills.list()\n'
         f'initial = tool.skills.load(skill_ids={[first]!r})\n'
         f'mixed = tool.skills.load(skill_ids={[first, second, second]!r})\n'
         f'repeated = tool.skills.load(skill_ids={[second]!r})\n'
@@ -38,7 +39,7 @@ async def test_acp_projects_cell_source_and_skill_load_outcomes(tmp_path, monkey
         '    print(mixed)\n'
         '\n'
         '    print(repeated)\n'
-        '    print("CELL-FINISHED-2C13")\n'
+        '    print("# CELL-FINISHED-2C13 **literal** ```")\n'
     )
 
     async def respond(messages, info):
@@ -82,19 +83,28 @@ async def test_acp_projects_cell_source_and_skill_load_outcomes(tmp_path, monkey
             update.tool_call_id: update for update in client.updates_of_type(ToolCallProgress)
             if update.status == 'completed'
         }
-        cell, = [start for start in starts if start.raw_input == {'code': code}]
         fenced = f'````python\n{code}\n````'
-        assert cell.content[0].content.text == fenced
-        assert completed[cell.tool_call_id].content[0].content.text == fenced
-        assert 'CELL-FINISHED-2C13' in completed[cell.tool_call_id].content[1].content.text
+        cell, = [start for start in starts if start.raw_input == {'code': code}]
+        assert 'catalog' in cell.title
+        assert '\n' not in cell.title
+        source, = cell.content
+        assert source.content.text == fenced
+        output, = completed[cell.tool_call_id].content
+        assert output.content.text == f'````text\n{reply}\n````'
+        assert "# CELL-FINISHED-2C13 **literal** ```" in reply
 
-        loads = [start for start in starts if start.kind == 'read']
+        listing, *loads = [start for start in starts if start.kind == 'read']
+        assert listing.raw_input == {}
+        assert listing.title and '{}' not in listing.title
+        assert '{}' not in completed[listing.tool_call_id].title
         assert [start.raw_input['skill_ids'] for start in loads] == [[first], [first, second, second], [second]]
         outcomes = [(first, None), (second, first), (None, second)]
         for start, (loaded, already_loaded) in zip(loads, outcomes, strict=True):
             requested, new, existing = [block.content.text for block in completed[start.tool_call_id].content]
             assert requested == start.content[0].content.text
             for key in start.raw_input['skill_ids']:
+                assert key in start.title
+                assert key in completed[start.tool_call_id].title
                 assert key in requested
             for key in (first, second):
                 assert (key in new) == (key == loaded)

@@ -151,10 +151,10 @@ async def test_projection_over_acp(tmp_path, monkeypatch):
     cell_done = progress[cell_start.tool_call_id]
     assert cell_done.status == 'completed'
     source, = cell_start.content
-    completed_source, output = cell_done.content
-    assert source.content.text == completed_source.content.text == f'```python\n{code}\n```'
+    assert source.content.text == f'```python\n{code}\n```'
+    output, = cell_done.content
     result, = results
-    assert output.content.text == result
+    assert output.content.text == f'```text\n{result}\n```'
     assert 'changed=True' in result
 
     preview_done = progress[preview_start.tool_call_id]

@@ -51,7 +51,7 @@ class Repl(Toolset):
 
         from xah.toolsets.repl.execute import ExecuteOutput
 
-        # Keep the model-facing result a string while ACP retains the submitted source.
+        # Keep the model-facing result a string while ACP displays literal text.
         return super().project_progress(
             tool_name, cwd=cwd, raw_input=raw_input,
             raw_output=ExecuteOutput(output=serialized_output),

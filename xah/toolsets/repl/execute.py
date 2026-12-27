@@ -17,7 +17,8 @@ class Input(InputBase):
 
     @property
     def title(self) -> str:
-        return 'Execute Python cell'
+        preview = self.preview(self.code, limit=20)
+        return f'Execute Python cell {self.inline_code(preview)}'
 
     @property
     def content(self) -> list[ProjectionContent]:
@@ -27,10 +28,9 @@ class Input(InputBase):
 class ExecuteOutput(OutputString):
     @property
     def content(self) -> list[ProjectionContent]:
-        source = self.request.input.content
         if not self.output:
-            return source
-        return [*source, *super().content]
+            return []
+        return [self.content_block(self.code_block(self.output, language='text'))]
 
 
 class Execute(Tool[Repl], Input):
