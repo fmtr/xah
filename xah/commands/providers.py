@@ -21,6 +21,11 @@ class Login(Command):
     """
 
     async def run(self) -> SlashCommandResult:
+        """
+
+        Start or resume the provider's browser sign-in.
+
+        """
         auth = self.component.Auth
         card = AuthCard(self.request.session, self.component.name)
         message = await auth.auth_flow.start(card, self.deps)
@@ -35,6 +40,11 @@ class Status(Command):
     """
 
     async def run(self) -> SlashCommandResult:
+        """
+
+        Report the provider's current sign-in state.
+
+        """
         message = await self.component.Auth.auth_flow.status()
         return SlashCommandResult(text=message)
 
@@ -50,6 +60,11 @@ class Auth(Login):
     status: CliSubCommand[Status]
 
     async def run(self) -> SlashCommandResult:
+        """
+
+        Run the login or status subcommand, defaulting to login.
+
+        """
         result = await self.run_subs()
         if result.ran:
             return result.result
@@ -57,7 +72,18 @@ class Auth(Login):
 
 
 class ServiceCommand(Command):
+    """
+
+    Slash-command group that delegates work to its subcommands.
+
+    """
+
     async def run(self) -> SlashCommandResult:
+        """
+
+        Delegate to a subcommand, or ask for --help when none is given.
+
+        """
         result = await self.run_subs()
         if result.ran:
             return result.result
@@ -72,13 +98,29 @@ class Models(Command):
     """
 
     async def run(self) -> SlashCommandResult:
+        """
+
+        Refresh this provider's model catalogue.
+
+        """
         await self.deps.refresh_models(self.component)
         return SlashCommandResult(text=f'Refreshed {self.component.name} models.')
 
 
 class ProviderCommand(ServiceCommand):
+    """
+
+    Manage one model provider and refresh its catalogue.
+
+    """
+
     models: CliSubCommand[Models]
 
     @property
     def component(self) -> Provider:
+        """
+
+        The provider named by this command.
+
+        """
         return self.deps.providers.name[self.command_name]

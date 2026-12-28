@@ -14,12 +14,28 @@ if TYPE_CHECKING:
 
 
 class Input(InputBase):
+    """
+
+    Marker input for reading the todo list.
+
+    """
+
     @property
     def title(self) -> str:
+        """
+
+        Fixed title for a list read.
+
+        """
         return "Reading todos"
 
     @property
     def content(self) -> list[ProjectionContent]:
+        """
+
+        Single line describing the read.
+
+        """
         return [self.content_block("Read current todo list")]
 
 
@@ -34,8 +50,18 @@ class Read(Tool[Todo], Input):
 
     @ccp
     def Output(cls) -> type[TodoList]:
+        """
+
+        Output class holding the current list.
+
+        """
         return TodoList
 
     async def run(self) -> TodoList:
+        """
+
+        Return the current list with state feedback.
+
+        """
         self.toolset.list.feedback_state(self)
         return self.toolset.list

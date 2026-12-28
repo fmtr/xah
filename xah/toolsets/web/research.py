@@ -39,6 +39,12 @@ if TYPE_CHECKING:
 
 
 class ResearchOutput(Output):
+    """
+
+    Ranked source URLs, an optional answer and a short topic description.
+
+    """
+
     MSG_HTTPS: ClassVar[str] = "Each URL must start with https://"
 
     urls: Exposed[list[str]] = Field(description=f"Relevance-ranked URLs. {MSG_HTTPS}")
@@ -50,11 +56,21 @@ class ResearchOutput(Output):
 
     @property
     def title(self) -> str:
+        """
+
+        Title showing the subagent status and source count.
+
+        """
         source_count = strings.suffix_plural(len(self.urls), "source")
         return f"{self.request.input.title} {Constants.ARROW_RIGHT} {self.inline_code(str(self.status))} {Constants.ARROW_RIGHT} {source_count}"
 
     @property
     def content(self) -> list[ProjectionContent]:
+        """
+
+        Topic description, optional answer and linked sources.
+
+        """
         content = [self.content_block(self.desc)]
         if self.answer:
             content.append(self.content_block(self.answer))
@@ -67,6 +83,11 @@ class ResearchOutput(Output):
     @field_validator("urls")
     @classmethod
     def urls_use_https(cls, urls: list[str]) -> list[str]:
+        """
+
+        Reject any source URL that is not served over HTTPS.
+
+        """
         for url in urls:
             if not url.startswith("https://"):
                 raise ValueError(cls.MSG_HTTPS)
@@ -74,10 +95,22 @@ class ResearchOutput(Output):
 
 
 class IndexedResearch(ResearchOutput):
+    """
+
+    Research result whose sources were stored in a knowledge collection.
+
+    """
+
     collection_id: Exposed[str]
 
 
 class Depth(MapEnum):
+    """
+
+    How much search effort the Research tool should spend.
+
+    """
+
     QUICK = auto(), "A quick, cursory review using 1 or 2 sets of terms."
     STANDARD = auto(), "A focused review using several sets of terms and a small set of sources."
     THOROUGH = auto(), "A detailed review using multiple refined searches and source pages."
@@ -165,38 +198,80 @@ class HarnessResearch(Harness):
 
     @cached_property
     def output(self) -> type[ResearchOutput]:
+        """
+
+        Output model the research subagent must return.
+
+        """
         return ResearchOutput
 
     @classes
     def Instructions(cls) -> list[type[Instruction]]:
+        """
+
+        Static instructions carrying the research process prompt.
+
+        """
         from xah.instructions.static import Static
 
         return [Static]
 
     @classes
     def Toolsets(cls) -> list[type[ToolsetBase]]:
+        """
+
+        Toolsets the research subagent may use.
+
+        """
         from xah.toolsets.context.toolset import Context
         from xah.toolsets.web.toolset import Web as WebBase
 
         class Web(WebBase):
+            """
+
+            Toolset exposing only Search to the research subagent.
+
+            """
+
             @classes
             def Tools(cls) -> list[type[Tool]]:
+                """
+
+                Only the search tool is exposed to the subagent.
+
+                """
                 return [Search]
 
         return [Web, Context]
 
 
 class Input(InputBase):
+    """
+
+    Research request, how deep to go and how long to wait for the subagent.
+
+    """
+
     wait: Wait = 5
     depth: Depth = Field(description=Depth.descriptions)
     prompt: str = Field(description="Research request, including detailed instructions for what to investigate.")
 
     @property
     def title(self) -> str:
+        """
+
+        Projected title naming the depth and previewing the request.
+
+        """
         return f"Research **{self.depth.name}** `{self.preview(self.prompt, limit=20)}`"
 
     @property
     def content(self) -> list[ProjectionContent]:
+        """
+
+        The depth line followed by the request.
+
+        """
         text = strings.trim(f"Depth: {self.depth}", self.prompt)
         return [self.content_block(text)]
 
@@ -214,22 +289,42 @@ class Research(SubagentTool[Web], WebTool[Web], Input):
 
     @cached_property
     def collection_id(self) -> str:
+        """
+
+        Identifier reserved for this investigation's collection.
+
+        """
         return get_hash_readable(str(uuid4()), length=4)
 
     @cached_property
     def knowledgebase(self) -> Knowledgebase:
+        """
+
+        Knowledgebase toolset used to store fetched pages.
+
+        """
         from xah.toolsets.kb.toolset import Knowledgebase
 
         return self.ctx.deps.toolsets.all.name[Knowledgebase.name]
 
     @cached_property
     def client(self) -> Client:
+        """
+
+        Search database client for the knowledgebase.
+
+        """
         return self.knowledgebase.client
 
     Harness = HarnessResearch
 
     @classmethod
     def usage(cls, toolset: type[Toolset]) -> str:
+        """
+
+        Code-mode guidance on starting and following up with a researcher.
+
+        """
         from xah.toolsets.kb.query import Query
         from xah.toolsets.kb.toolset import Knowledgebase
         from xah.toolsets.subagent.send import Send
@@ -247,6 +342,11 @@ class Research(SubagentTool[Web], WebTool[Web], Input):
 
     @property
     def model_id(self) -> str:
+        """
+
+        Model the researcher runs on, honouring the option override.
+
+        """
         selected = self.toolset.options.cls[ResearchModel].value
         if selected == ResearchModel.DEFAULT:
             return self.ctx.deps.models.current.model_id
@@ -254,15 +354,30 @@ class Research(SubagentTool[Web], WebTool[Web], Input):
 
     @cp
     def agent_request(self) -> str:
+        """
+
+        Subagent prompt stating the depth before the request.
+
+        """
         return strings.trim(f'# Requested Depth {self.depth}', self.depth.description, self.prompt)
 
     async def run(self) -> Summary:
+        """
+
+        Start the researcher, pin its model and submit the request.
+
+        """
         agent = await self.start()
         await agent.configure({'model': self.model_id})
         agent.process_result = self.process_result
         return await self.submit(agent, self.agent_request, self.wait)
 
     async def process_result(self, output: ResearchOutput) -> ResearchOutput:
+        """
+
+        Fetch and index deeper results, returning collection status.
+
+        """
         if self.depth in {Depth.QUICK, Depth.STANDARD}:
             return output
 
@@ -285,6 +400,11 @@ class Research(SubagentTool[Web], WebTool[Web], Input):
         return IndexedResearch(collection_id=self.collection_id, urls=output.urls, answer=output.answer, desc=output.desc)
 
     async def fetch(self, urls: list[str]) -> AsyncIterator[WebPage]:
+        """
+
+        Fetch pages and keep the readable ones as collection documents.
+
+        """
         async for result in super().fetch(urls):
             if not result.succeeded:
                 continue

@@ -22,6 +22,11 @@ class Subagent(Toolset):
 
     @ccp
     def usage(cls) -> str:
+        """
+
+        Shared guidance for delegating, waiting and answering permissions.
+
+        """
         from xah.toolsets.subagent.approve import Approve
         from xah.toolsets.subagent.close import Close
         from xah.toolsets.subagent.inspect import Inspect
@@ -47,13 +52,28 @@ class Subagent(Toolset):
 
     @cp
     def agents(self) -> ilist[Controller]:
+        """
+
+        Live subagent controllers keyed by agent ID.
+
+        """
         return ilist()
 
     @cp
     def cancellations(self) -> list[str]:
+        """
+
+        Pending cancellation notices queued for the parent agent.
+
+        """
         return []
 
     def cancellation_notice(self, agent: Controller) -> str:
+        """
+
+        Feedback text explaining a cancelled turn and how to continue.
+
+        """
         from xah.toolsets.subagent.send import Send
 
         turn = agent.turns[-1]
@@ -65,6 +85,11 @@ class Subagent(Toolset):
         return notice
 
     async def cancel_turns(self) -> None:
+        """
+
+        Cancel every running agent and queue its continuation notice.
+
+        """
         from xah.harness.controller.status import Status
 
         for agent in self.agents:
@@ -74,11 +99,21 @@ class Subagent(Toolset):
         await asyncio.gather(*(agent.cancel() for agent in self.agents))
 
     async def close_session(self) -> None:
+        """
+
+        Close all agents and empty the registry.
+
+        """
         await asyncio.gather(*(agent.close() for agent in self.agents))
         self.agents.clear()
 
     @classes
     def Tools(cls) -> list[type[Tool]]:
+        """
+
+        Subagent delegation tools exposed by this toolset.
+
+        """
         from xah.toolsets.subagent.cancel import Cancel
         from xah.toolsets.subagent.approve import Approve
         from xah.toolsets.subagent.close import Close

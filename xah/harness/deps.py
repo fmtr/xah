@@ -41,6 +41,11 @@ class Feedback(list[SystemPromptPart]):
     """
 
     def __init__(self) -> None:
+        """
+
+        Start empty with the ready event cleared.
+
+        """
         super().__init__()
         self.ready = asyncio.Event()
 
@@ -57,10 +62,20 @@ class Feedback(list[SystemPromptPart]):
             self.append(message)
 
     def append(self, message: SystemPromptPart) -> None:
+        """
+
+        Queue a part and signal that feedback is waiting.
+
+        """
         super().append(message)
         self.ready.set()
 
     def clear(self) -> None:
+        """
+
+        Drop queued parts and reset the ready event.
+
+        """
         super().clear()
         self.ready.clear()
 
@@ -86,28 +101,58 @@ class HarnessAgentDeps(DeepAgentDeps):
 
     @property
     def model_id(self) -> str | None:
+        """
+
+        The identifier of the currently selected model, if any.
+
+        """
         if self.model is not None:
             return self.model.model_id
 
     @cached_property
     def artifacts_dir(self) -> Path:
+        """
+
+        Directory for files the session produces.
+
+        """
         return self.cwd_default / self.settings.path.home.name / "artifacts"
 
     @cached_property
     def agents_dir(self) -> Path:
+        """
+
+        Directory holding agent instruction files.
+
+        """
         return self.cwd_default / self.settings.path.home.name / 'agents'
 
     @cached_property
     def terminals_dir(self) -> Path:
+        """
+
+        Directory receiving managed terminal logs.
+
+        """
         return self.cwd_default / self.settings.path.home.name / "terminals"
 
     async def update_config(self) -> None:
+        """
+
+        Push current option state to the client, when a hook exists.
+
+        """
         if self._config_update is None:
             return
         await self._config_update()
 
     @cached_property
     def toolsets(self) -> ToolsetsManagerAgent:
+        """
+
+        The toolset manager for this agent.
+
+        """
         return ToolsetsManagerAgent(self)
 
     def after_compress(self) -> None:
@@ -132,6 +177,11 @@ class HarnessAgentDeps(DeepAgentDeps):
 
     @property
     def options(self) -> ilist[Select]:
+        """
+
+        The session options available to this agent.
+
+        """
         return self.base_options
 
     @cached_property
@@ -167,6 +217,11 @@ class HarnessAgentDeps(DeepAgentDeps):
         return ilist(options)
 
     def set_config_value(self, config_id: str, value: str) -> None:
+        """
+
+        Apply a configuration value to the matching session option.
+
+        """
         self.options.id[config_id].set_value(value, self)
 
     @staticmethod
@@ -192,6 +247,11 @@ class HarnessDeps(HarnessAgentDeps):
     providers: ilist[Provider] = field(default_factory=ilist)
 
     def __post_init__(self) -> None:
+        """
+
+        Wire the initial model catalogue into the session options.
+
+        """
         self.on_models_changed()
         if self.models:
             self.on_model_selected(self.models.current)
@@ -260,18 +320,33 @@ class HarnessDeps(HarnessAgentDeps):
             options[key].set_value(value, self)
 
     def select_model(self, model: AdapterModel) -> None:
+        """
+
+        Make a model current and notify every toolset.
+
+        """
         self.models.current = model
         self.model = model.override
         self.on_model_selected(model)
 
     @property
     def model_id(self) -> str | None:
+        """
+
+        Prefer the catalogue's current model over the run-level model.
+
+        """
         if self.models.current:
             return self.models.current.model_id
         return super().model_id
 
     @property
     def thinking(self) -> ThinkingEffort | None:
+        """
+
+        The thinking-effort option for the current model, if any.
+
+        """
         return self.thinking_for(self.models.current)
 
     def thinking_for(self, model: AdapterModel | None) -> ThinkingEffort | None:
@@ -289,6 +364,11 @@ class HarnessDeps(HarnessAgentDeps):
 
     @property
     def options(self) -> ilist[Select]:
+        """
+
+        Session options plus the current model's thinking-effort option.
+
+        """
         options = ilist(super().options)
         if option := self.thinking:
             options.append(option)
@@ -296,6 +376,11 @@ class HarnessDeps(HarnessAgentDeps):
 
     @cached_property
     def toolsets(self) -> ToolsetsManager:
+        """
+
+        The session toolset manager wired to the ACP session.
+
+        """
         return ToolsetsManager(self)
 
     @staticmethod

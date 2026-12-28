@@ -152,6 +152,11 @@ class Toolset(ToolsetBase, FunctionToolset[DepsT], Generic[DepsT]):
             return cls.projection_error(exception, request)
 
     def __init__(self, **kwargs: Any) -> None:
+        """
+
+        Register every tool class with the framework toolset.
+
+        """
         del kwargs
         super().__init__(id=self.name)
         for tool_class in self.Tools:
@@ -198,6 +203,11 @@ class Toolset(ToolsetBase, FunctionToolset[DepsT], Generic[DepsT]):
             ctx: RunContext[DepsT],
             **tool_args: Any,
         ) -> Tool:
+            """
+
+            Resolve the validated instance retained for this call.
+
+            """
             return self.instances.call_id[ctx.tool_call_id]
 
         pydantic_tool = PydanticTool.from_schema(

@@ -19,14 +19,31 @@ if TYPE_CHECKING:
 
 
 class PythonRunOutput(TerminalOutput):
+    """
+
+    Projection of the terminal running Python.
+
+    """
+
     pass
 
 
 class Input(ProjectInput):
+    """
+
+    Arguments passed to the Python interpreter.
+
+    """
+
     args: list[str] = Field(description="Arguments to pass to Python as plain tokens.")
 
     @property
     def title(self) -> str:
+        """
+
+        Projected title previewing the interpreter arguments.
+
+        """
         if not self.args:
             return "Running Python"
         args = self.preview(strings.join(self.args, sep=" "), limit=20)
@@ -34,6 +51,11 @@ class Input(ProjectInput):
 
     @property
     def content(self) -> list[ProjectionContent]:
+        """
+
+        Show the Python command that will run.
+
+        """
         command = strings.join(("python", *self.args))
         return [self.content_block(self.code_block(command, language="bash"))]
 
@@ -47,19 +69,45 @@ class Run(PythonProjectTool, Input):
 
     @ccp
     def Output(cls) -> type[PythonRunOutput]:
+        """
+
+        Output model projecting the run terminal.
+
+        """
         return PythonRunOutput
 
     @classes
     def Validators(cls) -> list[type[Tool]]:
+        """
+
+        Project virtualenv and argument-shape validators.
+
+        """
         return [*super().Validators, ValidArguments]
 
     @cached_property
     def expression(self) -> Expression:
+        """
+
+        Shell expression invoking the project interpreter.
+
+        """
         return ex.python(*self.args)
 
 
 class ValidArguments(Run):
+    """
+
+    Validator rejecting argument lists the Python tool cannot run.
+
+    """
+
     async def validate(self) -> None:
+        """
+
+        Reject empty, self-invoking, or -c argument lists.
+
+        """
         if not self.args:
             raise ValidationAbort("No arguments provided.")
 

@@ -26,7 +26,18 @@ class ProjectInput(InputBase):
 
 
 class EnsureVenv(Tool[Python], ProjectInput):
+    """
+
+    Validator requiring a usable virtual environment for the selected project.
+
+    """
+
     async def validate(self) -> None:
+        """
+
+        Report a missing or malformed project virtualenv.
+
+        """
         venv = self.project / DEFAULT_VENV
         errors = self.validation.messages.errors
         if not venv.exists() and not venv.is_symlink():
@@ -45,8 +56,18 @@ class PythonProjectTool(TerminalTool[Python]):
 
     @classes
     def Validators(cls) -> list[type[Tool]]:
+        """
+
+        Validator requiring a usable project virtualenv.
+
+        """
         return [EnsureVenv]
 
     @property
     def cwd(self) -> Path:
+        """
+
+        Run from the selected project root.
+
+        """
         return self.project

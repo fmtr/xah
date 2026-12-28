@@ -26,10 +26,22 @@ Wait = Annotated[float, Field(ge=0, le=120, description='Seconds to wait before 
 
 
 class AgentInput(Input):
+    """
+
+    Identifier of the subagent a call addresses.
+
+    """
+
     id: str
 
 
 class Summary(Output):
+    """
+
+    Condensed state of one subagent and its latest turn.
+
+    """
+
     id: Exposed[str]
     state: Exposed[Status]
     turns: Exposed[int]
@@ -39,6 +51,11 @@ class Summary(Output):
 
     @property
     def title(self) -> str:
+        """
+
+        Input title extended with the addressed agent and status.
+
+        """
         title = self.request.input.title
         if not isinstance(self.request.input, AgentInput):
             title = f'{title} → agent `{self.id}`'
@@ -46,6 +63,11 @@ class Summary(Output):
 
     @property
     def content(self) -> list[ProjectionContent]:
+        """
+
+        Input blocks plus error, text output or structured fields.
+
+        """
         blocks: list[ProjectionContent] = list(self.request.input.content or [])
         if self.error:
             blocks.append(self.content_block(self.error))
@@ -57,12 +79,28 @@ class Summary(Output):
 
 
 class AgentTool(Tool):
+    """
+
+    Base for tools that drive or report on subagents.
+
+    """
+
     @property
     def registry(self) -> Subagent:
+        """
+
+        The configured subagent toolset holding all agents.
+
+        """
         return self.ctx.deps.toolsets.all.name[Subagent.name]
 
     @staticmethod
     def summary(agent: Controller) -> Summary:
+        """
+
+        Condense an agent's state and latest turn status.
+
+        """
         summary = Summary(id=agent.id, state=agent.status, turns=len(agent.turns))
         if agent.turns:
             turn = agent.turns[-1]
@@ -71,6 +109,11 @@ class AgentTool(Tool):
         return summary
 
     async def submit(self, agent: Controller, prompt: str, wait: float) -> Summary:
+        """
+
+        Send a turn, wait briefly, then wire permission and completion feedback.
+
+        """
         if agent.status != Status.READY:
             raise ModelRetry('Agent is busy; wait for completion or cancel the current turn.')
         agent.notify = None
@@ -79,6 +122,11 @@ class AgentTool(Tool):
         from xah.toolsets.subagent.inspect import Inspect
 
         def permission(request_id: int) -> None:
+            """
+
+            Stop waiting and tell the parent agent to review the request.
+
+            """
             from xah.toolsets.subagent.approve import Approve
 
             if not pending.done():
@@ -98,6 +146,11 @@ class AgentTool(Tool):
             from xah.toolsets.subagent.result import Result
 
             def notify(completed: Turn) -> None:
+                """
+
+                Queue follow-up feedback when the agent's turn finishes.
+
+                """
                 if completed.status == Status.CANCELLED:
                     self.feedback(self.registry.cancellation_notice(agent))
                     return
@@ -113,9 +166,20 @@ class AgentTool(Tool):
 
 
 class SubagentTool(AgentTool):
+    """
+
+    Base for tools that launch a subagent with a dedicated harness.
+
+    """
+
     Harness: ClassVar[type[Harness] | None] = None
 
     async def start(self, **grants: Any) -> Controller:
+        """
+
+        Launch the dedicated-harness controller and register it.
+
+        """
         registry = self.registry
         parent = self.ctx.deps
         runtime = self.Harness.Runtime if self.Harness else parent.runtime
@@ -125,8 +189,19 @@ class SubagentTool(AgentTool):
 
 
 class Managed(AgentTool):
+    """
+
+    Base resolving an existing subagent from its ID.
+
+    """
+
     @property
     def controller(self) -> Controller:
+        """
+
+        Resolve the addressed agent or retry with a listing hint.
+
+        """
         if self.id not in self.registry.agents.id:
             from xah.toolsets.subagent.status import Status as ListAgents
 

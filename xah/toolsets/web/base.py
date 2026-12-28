@@ -46,24 +46,50 @@ class FetchResult(dm.Base):
 
 
 class WebTool(Tool):
+    """
+
+    Base for tools sharing the web search client and browser configuration.
+
+    """
+
     FETCH_TIMEOUT: ClassVar[int] = 60
 
     @cached_property
     def client(self) -> AsyncTavilyClient:
+        """
+
+        Shared search client from the web toolset.
+
+        """
         return self.toolset.client
 
     @cached_property
     def browser(self) -> BrowserConfig:
+        """
+
+        Headless browser configuration used for fetching.
+
+        """
         return BrowserConfig(headless=True)
 
     @cached_property
     def generator(self) -> DefaultMarkdownGenerator:
+        """
+
+        Markdown generator pruning low-relevance page content.
+
+        """
         return DefaultMarkdownGenerator(
             content_filter=PruningContentFilterLXML(threshold=0.6)
         )
 
     @cached_property
     def config(self) -> CrawlerRunConfig:
+        """
+
+        Crawler run configuration applying the timeout and markdown generator.
+
+        """
         return CrawlerRunConfig(
             cache_mode=CacheMode.BYPASS,
             markdown_generator=self.generator,
@@ -73,6 +99,11 @@ class WebTool(Tool):
         )
 
     async def fetch_url(self, crawler: AsyncWebCrawler, url: str) -> FetchResult:
+        """
+
+        Fetch one page, converting failures and blocks into result errors.
+
+        """
         try:
             async with asyncio.timeout(self.FETCH_TIMEOUT):
                 result = await crawler.arun(url, config=self.config)
@@ -102,6 +133,11 @@ class WebTool(Tool):
         return FetchResult(url=url, title=title, text=text)
 
     async def fetch(self, urls: list[str]) -> AsyncIterator[FetchResult]:
+        """
+
+        Fetch every URL concurrently in one browser session.
+
+        """
         async with AsyncWebCrawler(config=self.browser) as crawler:
             results = await asyncio.gather(
                 *(self.fetch_url(crawler, url) for url in urls)
@@ -111,6 +147,11 @@ class WebTool(Tool):
             yield result
 
     def error_detail(self, error: Exception) -> str:
+        """
+
+        Readable exception name and message for a failure.
+
+        """
         name = type(error).__name__
         detail = str(error).strip()
         if detail:
@@ -120,6 +161,11 @@ class WebTool(Tool):
         return name
 
     def fail(self, error: Exception) -> Never:
+        """
+
+        Log the failure and abort the tool call with its detail.
+
+        """
         tool_name = self.toolset.get_name(type(self))
         detail = self.error_detail(error)
         message = f"{tool_name} failed: {detail}"

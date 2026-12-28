@@ -11,6 +11,12 @@ from xah.toolsets.todo.constants import TodoStatus
 
 
 class TodoItem(Output):
+    """
+
+    Single task tracked by the todo tools.
+
+    """
+
     id: Exposed[str] = Field(
         default_factory=lambda: hash.get_hash_readable(str(uuid4()), length=4),
         description=UpstreamTodoItem.model_fields["id"].description,
@@ -36,9 +42,19 @@ class TodoItem(Output):
 
     @property
     def title(self) -> str:
+        """
+
+        Projected title naming the todo and its new status.
+
+        """
         content_preview = self.preview(self.todo_content, limit=40)
         return f"Updated todo `{content_preview}` to `{self.todo_status}`"
 
     @property
     def content(self) -> list[ProjectionContent]:
+        """
+
+        The todo rendered on one line.
+
+        """
         return [self.content_block(self.text)]

@@ -40,6 +40,11 @@ class Controller[T](InteractiveClient):
     """
 
     def __init__(self) -> None:
+        """
+
+        Start with empty turn and event records.
+
+        """
         super().__init__()
         self.id: str
         self.turns: list[Turn[T]] = []
@@ -51,6 +56,11 @@ class Controller[T](InteractiveClient):
         self.closed = False
 
     async def open_session(self, workspace: Path, call_id: str | None = None) -> None:
+        """
+
+        Open the ACP session and derive a short controller id.
+
+        """
         await super().open_session(workspace)
         self.id = get_hash_readable(call_id or self.session_id, length=4)
 
@@ -93,6 +103,11 @@ class Controller[T](InteractiveClient):
             await self._apply_options(options)
 
     async def _apply_options(self, options: Options) -> None:
+        """
+
+        Validate option ids and values against the advertised config.
+
+        """
         advertised = {option.id: option for option in self.config}
         for key, value in options.items():
             option = advertised.get(key)
@@ -123,9 +138,20 @@ class Controller[T](InteractiveClient):
 
     @property
     @abstractmethod
-    def output(self) -> T: ...
+    def output(self) -> T:
+        """
+
+        The accumulated result of the current turn.
+
+        """
+        ...
 
     async def _run(self, turn: Turn[T]) -> None:
+        """
+
+        Prompt the agent and record the turn's outcome.
+
+        """
         response = await self.prompt(turn.message)
         if response.stop_reason == 'cancelled':
             turn.status = Status.CANCELLED
@@ -141,6 +167,11 @@ class Controller[T](InteractiveClient):
         turn.status = Status.COMPLETED
 
     def _finished(self, turn: Turn[T], worker: asyncio.Task) -> None:
+        """
+
+        Finalize the turn after its worker ends and notify watchers.
+
+        """
         if worker.cancelled():
             turn.status = Status.CANCELLED
         elif error := worker.exception():
@@ -150,10 +181,22 @@ class Controller[T](InteractiveClient):
             self.notify(turn)
 
     @abstractmethod
-    async def cancel(self) -> None: ...
+    async def cancel(self) -> None:
+        """
+
+        Stop the running turn, if any.
+
+        """
+        ...
 
     @abstractmethod
-    async def disconnect(self) -> None: ...
+    async def disconnect(self) -> None:
+        """
+
+        End the underlying ACP connection.
+
+        """
+        ...
 
     async def close(self) -> None:
         """

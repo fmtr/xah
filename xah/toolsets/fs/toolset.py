@@ -16,6 +16,11 @@ class Files(Toolset):
 
     @classes
     def Tools(cls) -> list[type[Tool]]:
+        """
+
+        Filesystem tools exposed by this toolset.
+
+        """
         from xah.toolsets.fs.edit import Edit
         from xah.toolsets.fs.metadata import Metadata
         from xah.toolsets.fs.mkdir import Mkdir

@@ -14,6 +14,11 @@ class Reset(Command):
     """
 
     async def run(self) -> SlashCommandResult:
+        """
+
+        Restore every toolset's default policy.
+
+        """
         for toolset in self.deps.toolsets.all:
             policy = toolset.options.cls[options.Policy]
             policy.current_value = toolset.POLICY
@@ -33,6 +38,11 @@ class Policy(Command):
     value: options.Policies | None = None
 
     async def run(self) -> SlashCommandResult:
+        """
+
+        Show or set one toolset's policy, or list all policies.
+
+        """
         result = await self.run_subs()
         if result.ran:
             return result.result

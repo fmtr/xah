@@ -23,6 +23,8 @@ from xah.toolsets.fs.permissions import Permissions
 if TYPE_CHECKING:
     from pydantic_acp.runtime.prompts import PromptRunOutcome
 
+    from xah.commands.base import Command
+
 
 class Execution(PromptExecution):
     """
@@ -32,6 +34,11 @@ class Execution(PromptExecution):
     """
 
     async def run_prompt(self, **kwargs: Any) -> PromptRunOutcome:
+        """
+
+        Run the prompt, capturing the final output for the controller.
+
+        """
         self.output = None
         outcome = await super().run_prompt(**kwargs)
         self.output = outcome.result.output
@@ -63,20 +70,46 @@ class LocalController[T](Controller[T]):
             roots[permission.__name__] = Permissions(permission).resolve(parent, target)
 
         class Child(runtime):
+            """
+
+            Runtime variant inheriting the parent's settings and limits.
+
+            """
+
             @cached_property
             def settings(self) -> Settings:
+                """
+
+                Reuse the parent's settings instance.
+
+                """
                 return parent.settings
 
             @cached_property
             def session_store(self) -> MemorySessionStore:
+                """
+
+                Keep child transcripts in memory only.
+
+                """
                 return MemorySessionStore()
 
             @cached_property
-            def command_types(self) -> ilist:
+            def command_types(self) -> ilist[type[Command]]:
+                """
+
+                Advertise no slash commands to the child session.
+
+                """
                 return ilist()
 
             @cached_property
             def deps(self) -> HarnessDeps:
+                """
+
+                Apply policy ceilings and delegated path grants to the child deps.
+
+                """
                 deps = super().deps
                 deps.runtime = runtime
                 for toolset in deps.toolsets.all:
@@ -92,6 +125,11 @@ class LocalController[T](Controller[T]):
                 return deps
 
             async def start_session(self) -> None:
+                """
+
+                Start providers without letting profiles override delegated grants.
+
+                """
                 # No user profile or restored session may override the delegated grants.
                 await asyncio.gather(*(provider.startup(self.deps) for provider in self.providers))
                 self.deps.notify_options()
@@ -114,6 +152,11 @@ class LocalController[T](Controller[T]):
 
     @property
     def output(self) -> T:
+        """
+
+        The final output captured by the execution wrapper.
+
+        """
         return self.execution.output
 
     async def request_permission(self, **kwargs: Any) -> RequestPermissionResponse:
@@ -125,10 +168,20 @@ class LocalController[T](Controller[T]):
         return RequestPermissionResponse(outcome=DeniedOutcome(outcome='cancelled'))
 
     async def cancel(self) -> None:
+        """
+
+        Cancel the running turn and any descendant sessions.
+
+        """
         if self.status == Status.RUNNING:
             self.worker.cancel()
             await asyncio.gather(self.worker, return_exceptions=True)
         await self.connection.cancel_descendants(self.session_id)
 
     async def disconnect(self) -> None:
+        """
+
+        Close the in-process child session.
+
+        """
         await self.connection.close_session(session_id=self.session_id)

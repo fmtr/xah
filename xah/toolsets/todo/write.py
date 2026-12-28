@@ -19,17 +19,34 @@ if TYPE_CHECKING:
 
 
 class Input(InputBase):
+    """
+
+    Complete replacement list for the todo list.
+
+    """
+
     todos: list[TodoItem] = Field(description="Complete replacement todo list.")
 
     @property
     def title(self) -> str:
+        """
+
+        Projected title counting the replacement todos.
+
+        """
         item_count = strings.suffix_plural(len(self.todos), "todo")
         return f"Replacing todo list with {item_count}"
 
     @property
     def content(self) -> list[ProjectionContent]:
+        """
+
+        One line describing the replacement size.
+
+        """
         item_count = strings.suffix_plural(len(self.todos), "item")
         return [self.content_block(f"Replace todo list with {item_count}")]
+
 
 class Write(Tool[Todo], Input):
     """
@@ -42,10 +59,20 @@ class Write(Tool[Todo], Input):
 
     @ccp
     def Output(cls) -> type[TodoList]:
+        """
+
+        Output class holding the replaced list.
+
+        """
         return TodoList
 
     @classmethod
     def usage(cls, toolset: type[Toolset]) -> str:
+        """
+
+        Code-mode guidance on the alias difference between input and output keys.
+
+        """
         write = f'tool.{toolset.get_name(cls)}'
         return strings.trim(f"""
             Use `content` and `status` as input keys. Read `todo_content` and
@@ -59,6 +86,11 @@ class Write(Tool[Todo], Input):
             """)
 
     async def run(self) -> TodoList:
+        """
+
+        Replace the list and return it with state feedback.
+
+        """
         self.toolset.list.items = ilist(self.todos)
         self.toolset.list.feedback_state(self)
         return self.toolset.list

@@ -25,6 +25,12 @@ if TYPE_CHECKING:
 
 
 class FileEditOutput(Output):
+    """
+
+    Result of one exact-string file edit.
+
+    """
+
     path: Exposed[Path]
     old_text: str
     new_text: str
@@ -33,20 +39,41 @@ class FileEditOutput(Output):
 
     @property
     def summary(self) -> str:
+        """
+
+        One-line description of the replacement.
+
+        """
         count = strings.suffix_plural(self.occurrence_count, "occurrence")
         return f"Edited {self.path}: replaced {count}"
 
     @property
     def content(self) -> list[ProjectionContent]:
+        """
+
+        Project the applied edit as a diff.
+
+        """
         diff = Diff(path=self.locations[0].path, old_text=self.old_text, new_text=self.new_text)
         return [diff.content]
 
     @property
     def locations(self) -> list[ToolCallLocation]:
+        """
+
+        Location of the edited region.
+
+        """
         return [self.tool_location(self.path, line=self.location_line)]
 
 
 class Input(InputBase):
+    """
+
+    File and exact strings for one replacement.
+
+    """
+
     path: Annotated[Path, Permissions(Permissions.Write)] = Field(
         description="File path relative to the working directory.",
     )
@@ -56,16 +83,31 @@ class Input(InputBase):
 
     @property
     def title(self) -> str:
+        """
+
+        Projected title for the pending edit.
+
+        """
         return f"Editing `{self.path.name}`"
 
     @property
     def content(self) -> list[ProjectionContent]:
+        """
+
+        Project the requested edit as a diff.
+
+        """
         location = self.tool_location(self.path)
         diff = Diff(path=location.path, old_text=self.old_text, new_text=self.new_text)
         return [diff.content]
 
     @property
     def locations(self) -> list[ToolCallLocation]:
+        """
+
+        Location of the file being edited.
+
+        """
         return [self.tool_location(self.path)]
 
 
@@ -80,10 +122,20 @@ class Edit(Tool[Files], Input):
 
     @classes
     def Validators(cls) -> list[type[Tool]]:
+        """
+
+        Validators that reject bad edits and warn on near-identical ones.
+
+        """
         return [ValidEdit, EditWarnings]
 
     @cached_property
     def current(self) -> str:
+        """
+
+        File text with newline normalization, within the size limit.
+
+        """
         limit = Threshold.LOADED_FILE_BYTES
         with self.path.open('rb') as source:
             data = source.read(limit + 1)
@@ -93,10 +145,20 @@ class Edit(Tool[Files], Input):
 
     @cached_property
     def updated(self) -> str:
+        """
+
+        File text with the replacement applied.
+
+        """
         count = -1 if self.replace_all else 1
         return self.current.replace(self.old_text, self.new_text, count)
 
     async def run(self) -> FileEditOutput:
+        """
+
+        Write the updated text and report the edit.
+
+        """
         occurrences = self.current.count(self.old_text)
         location_line = self.current[:self.current.index(self.old_text)].count("\n")
         self.path.write_text(self.updated)
@@ -111,7 +173,18 @@ class Edit(Tool[Files], Input):
 
 
 class ValidEdit(Edit):
+    """
+
+    Rejects edits whose target file or string cannot be applied.
+
+    """
+
     async def validate(self) -> None:
+        """
+
+        Abort when the file or target string cannot be edited.
+
+        """
         if not self.path.is_file():
             raise ValidationAbort(f'Path "{self.path}" does not exist.')
         if self.path.stat().st_size > Threshold.LOADED_FILE_BYTES:
@@ -132,8 +205,19 @@ class ValidEdit(Edit):
 
 
 class EditWarnings(SimilarityValidator, Edit):
+    """
+
+    Warns when the edit strings are too similar to each other.
+
+    """
+
     MESSAGE: ClassVar[str] = "Your old and new strings are {similarity}% similar. Replace only the smallest substring that changes."
 
     async def validate(self) -> None:
+        """
+
+        Record similarity warnings for the edit strings.
+
+        """
         messages = self.similarity_warnings(self.old_text, self.new_text)
         self.messages.extend(messages)

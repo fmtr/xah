@@ -9,8 +9,19 @@ from xah.toolsets.python.project import ProjectInput, PythonProjectTool
 
 
 class Input(ProjectInput):
+    """
+
+    Project whose environment starts the REPL.
+
+    """
+
     @property
     def title(self) -> str:
+        """
+
+        Projected title for the REPL start.
+
+        """
         return "Starting Python REPL"
 
 
@@ -29,6 +40,11 @@ class REPL(PythonProjectTool, Input):
 
     @classmethod
     def usage(cls, toolset: type[Toolset]) -> str:
+        """
+
+        Explain how to drive the REPL through the terminal tools.
+
+        """
         from xah.toolsets.terminal.send import Send
         from xah.toolsets.terminal.status import Status
         from xah.toolsets.terminal.toolset import Terminals
@@ -44,8 +60,18 @@ class REPL(PythonProjectTool, Input):
 
     @property
     def launcher(self) -> Expression:
+        """
+
+        Interpreter expression used to start the session.
+
+        """
         return ex.python
 
     @cached_property
     def expression(self) -> Expression:
+        """
+
+        Quiet interactive expression that starts the REPL.
+
+        """
         return self.launcher(-arg.iq)

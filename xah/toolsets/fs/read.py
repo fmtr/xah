@@ -23,11 +23,23 @@ if TYPE_CHECKING:
 
 
 class ReadLineData(dm.Base):
+    """
+
+    One line of the file with its number.
+
+    """
+
     number: Exposed[int] = Field(description='One-based line number in the original file.')
     text: Exposed[str] = Field(description='Line content without the line ending.')
 
 
 class FileReadOutput(Output):
+    """
+
+    The requested range of lines from one file.
+
+    """
+
     path: Exposed[Path] = Field(description='Absolute path of the file read.')
     lines: Exposed[list[ReadLineData]] = Field(description='Requested range in file order, not the entire file.')
 
@@ -42,6 +54,11 @@ class FileReadOutput(Output):
 
     @property
     def numbered(self) -> str:
+        """
+
+        Read lines rendered with aligned line numbers.
+
+        """
         if not self.lines:
             return ""
 
@@ -50,37 +67,78 @@ class FileReadOutput(Output):
 
     @property
     def title(self) -> str:
+        """
+
+        Projected title previewing the read result and status.
+
+        """
         preview = self.inline_code(self.preview(self.numbered, limit=20))
         return f"{self.request.input.title} {Constants.ARROW_RIGHT} {preview} {Constants.ARROW_RIGHT} {self.inline_code(str(self.status))}"
 
     @property
     def content(self) -> list[ProjectionContent]:
+        """
+
+        Project the numbered lines as an added-text diff.
+
+        """
         diff = Diff(path=self.locations[0].path, old_text="", new_text=self.numbered)
         return [diff.content]
 
     @property
     def locations(self) -> list[ToolCallLocation]:
+        """
+
+        Location of the first read line.
+
+        """
         return [self.tool_location(self.path, line=self.first_line)]
 
     @property
     def first_line(self) -> int | None:
+        """
+
+        Zero-based offset of the first read line.
+
+        """
         if self.lines:
             return self.lines[0].number - 1
         return None
 
 
 class Input(InputBase):
+    """
+
+    File and line range to read.
+
+    """
+
     @property
     def title(self) -> str:
+        """
+
+        Projected title naming the file and requested line count.
+
+        """
         line_count = strings.suffix_plural(self.limit, "line")
         return f"Reading {line_count} from `{self.path.name}`"
 
     @property
     def location_line(self) -> int | None:
+        """
+
+        Line to highlight, omitted for tail reads.
+
+        """
         return self.offset if self.offset >= 0 else None
 
     @property
     def locations(self) -> list[ToolCallLocation]:
+        """
+
+        Location of the file being read.
+
+        """
         return [self.tool_location(self.path, line=self.location_line)]
 
     path: Annotated[Path, Permissions(Permissions.Read)] = Field(
@@ -108,6 +166,11 @@ class Read(FileTool, Input):
     KIND = Kinds.READ
 
     async def run(self) -> FileReadOutput:
+        """
+
+        Read the requested line window with limit checks.
+
+        """
         reader = LineReader(self.path)
         total_line_count = reader.count()
 
@@ -133,6 +196,11 @@ class Read(FileTool, Input):
 
     @staticmethod
     def oversized_message(numbers: list[int]) -> str:
+        """
+
+        Retry message for lines over the line-length limit.
+
+        """
         listed = ", ".join(str(number) for number in numbers)
         return (
             f"Lines {listed} exceed the {Threshold.READ_LINE_CHARS:,} character line limit. "
@@ -141,6 +209,11 @@ class Read(FileTool, Input):
 
     @staticmethod
     def buffer_message(last_number: int) -> str:
+        """
+
+        Retry message for ranges over the read buffer limit.
+
+        """
         return (
             f"The requested range exceeds the {Threshold.READ_BUFFER_CHARS:,} character read limit, "
             f"which fits through line {last_number}. Retry with a smaller limit or offset."

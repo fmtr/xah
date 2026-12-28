@@ -24,14 +24,29 @@ class Diff(dm.Base):
 
     @property
     def size(self) -> int:
+        """
+
+        Combined length of the old and new text.
+
+        """
         return len(self.old_text) + len(self.new_text)
 
     @property
     def is_oversized(self) -> bool:
+        """
+
+        Whether the diff exceeds the projection limit.
+
+        """
         return self.size > Threshold.DIFF_CHARS
 
     @property
     def content(self) -> ProjectionContent:
+        """
+
+        Project the diff, or a note when it is too large.
+
+        """
         if not self.is_oversized:
             return FileEditToolCallContent(
                 type="diff",
@@ -44,10 +59,20 @@ class Diff(dm.Base):
 
     @property
     def note_block(self) -> ProjectionContent:
+        """
+
+        Project the oversize note as a text block.
+
+        """
         return ContentToolCallContent(type="content", content=TextContentBlock(type="text", text=self.note))
 
     @property
     def note(self) -> str:
+        """
+
+        Text explaining why the diff was skipped.
+
+        """
         return (
             f"Skipped a {self.size:,} character diff for {self.path}, "
             f"which exceeds the {Threshold.DIFF_CHARS:,} character projection limit."

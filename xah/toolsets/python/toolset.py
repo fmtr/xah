@@ -26,14 +26,29 @@ class Python(Toolset):
 
     @cached_property
     def environments(self) -> ilist[AnalysisEnvironment]:
+        """
+
+        Jedi environments cached per virtualenv.
+
+        """
         return ilist()
 
     def venv_error(self, venv: Path, *, missing: bool) -> str:
+        """
+
+        Message for a missing or broken project environment.
+
+        """
         if missing:
             return f'Missing environment at {venv}. Create it before retrying.'
         return f'Broken environment at {venv}. Remove it and recreate it.'
 
     def analysis_environment(self, project: Path) -> AnalysisEnvironment:
+        """
+
+        Cached Jedi environment for the project's virtualenv.
+
+        """
         from xah.toolsets.python.analysis import AnalysisEnvironment
 
         venv = project / DEFAULT_VENV
@@ -45,6 +60,11 @@ class Python(Toolset):
 
     @classes
     def Tools(cls) -> list[type[Tool]]:
+        """
+
+        Python tools exposed by this toolset.
+
+        """
         from xah.toolsets.python.definition import Definition
         from xah.toolsets.python.inspect import Inspect
         from xah.toolsets.python.references import References

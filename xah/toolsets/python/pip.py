@@ -18,14 +18,31 @@ if TYPE_CHECKING:
 
 
 class PipOutput(TerminalOutput):
+    """
+
+    Projection of the terminal running pip.
+
+    """
+
     pass
 
 
 class Input(InputBase):
+    """
+
+    Arguments passed to pip without shell syntax.
+
+    """
+
     args: list[str] = Field(description="Arguments to pass to pip as plain tokens without shell syntax.")
 
     @property
     def title(self) -> str:
+        """
+
+        Projected title previewing the pip arguments.
+
+        """
         if not self.args:
             return "Running pip"
         args = self.preview(strings.join(self.args, sep=" "), limit=20)
@@ -33,6 +50,11 @@ class Input(InputBase):
 
     @property
     def content(self) -> list[ProjectionContent]:
+        """
+
+        Show the pip command that will run.
+
+        """
         command = strings.join(("python", "-m", "pip", *self.args))
         return [self.content_block(self.code_block(command, language="bash"))]
 
@@ -46,8 +68,18 @@ class Pip(TerminalTool[Python], Input):
 
     @ccp
     def Output(cls) -> type[PipOutput]:
+        """
+
+        Output model projecting the pip terminal.
+
+        """
         return PipOutput
 
     @cached_property
     def expression(self) -> Expression:
+        """
+
+        Shell expression invoking pip as a module.
+
+        """
         return ex.python(-arg.m + "pip", *self.args)

@@ -15,11 +15,22 @@ if TYPE_CHECKING:
 
 
 class SleepOutput(Output):
+    """
+
+    Requested wait and whether harness feedback ended it early.
+
+    """
+
     seconds: Exposed[float] = Field(description="Requested maximum duration in seconds.")
     woke: Exposed[bool] = Field(description="Whether the wait ended early for harness feedback.")
 
     @property
     def summary(self) -> str:
+        """
+
+        Human-readable result of the pause.
+
+        """
         if self.woke:
             return "Woke for harness feedback."
 
@@ -28,14 +39,30 @@ class SleepOutput(Output):
 
     @property
     def content(self) -> list[ProjectionContent]:
+        """
+
+        Summary as a text block.
+
+        """
         return [self.content_block(self.summary)]
 
 
 class Input(InputBase):
+    """
+
+    Maximum number of seconds to pause.
+
+    """
+
     seconds: float = Field(default=10, ge=0, description="Number of seconds to wait.")
 
     @property
     def title(self) -> str:
+        """
+
+        Projected title naming the requested duration.
+
+        """
         duration = humanize.precisedelta(self.seconds, format="%0.1f")
         return f"Sleeping for {duration}"
 
@@ -50,6 +77,11 @@ class Sleep(Tool[Utils], Input):
     KIND = Kinds.OTHER
 
     async def run(self) -> SleepOutput:
+        """
+
+        Wait for harness feedback until the requested timeout.
+
+        """
         woke = True
         try:
             async with asyncio.timeout(self.seconds):

@@ -32,6 +32,12 @@ if TYPE_CHECKING:
 
 
 class Command(sets.BaseCLI, cli_implicit_flags=True):
+    """
+
+    One slash command, parsed from the request's argument text.
+
+    """
+
     _request: SlashCommandRequest = PrivateAttr(default=None)
     _deps: HarnessDeps = PrivateAttr(default=None)
 
@@ -42,6 +48,11 @@ class Command(sets.BaseCLI, cli_implicit_flags=True):
         deps: HarnessDeps | None = None,
         **data: Any,
     ) -> None:
+        """
+
+        Parse the slash command's argument text into this command.
+
+        """
         if request is not None:
             cli_args = shlex.split(request.argument or "")
             super().__init__(
@@ -61,6 +72,11 @@ class Command(sets.BaseCLI, cli_implicit_flags=True):
         settings_cls: type[BaseSettings],
         init_settings: PydanticBaseSettingsSource,
     ) -> PydanticBaseSettingsSource:
+        """
+
+        Keep init values as the first settings source.
+
+        """
         return init_settings
 
     @classmethod
@@ -68,6 +84,11 @@ class Command(sets.BaseCLI, cli_implicit_flags=True):
         cls,
         settings_cls: type[BaseSettings],
     ) -> CliSettingsSource:
+        """
+
+        Build the CLI source named for this slash command.
+
+        """
         return CliSettingsSource(
             settings_cls,
             cli_parse_args=settings_cls.model_config.get("cli_parse_args", False),
@@ -77,20 +98,40 @@ class Command(sets.BaseCLI, cli_implicit_flags=True):
 
     @cp
     def request(self) -> SlashCommandRequest:
+        """
+
+        The slash command request that produced this command.
+
+        """
         return self._request
 
     @cp
     def deps(self) -> HarnessDeps:
+        """
+
+        The harness dependencies for the session.
+
+        """
         return self._deps
 
     NAME: ClassVar[str | None] = None
 
     @ccp
     def command_name(cls) -> str:
+        """
+
+        The slash name for this command, lowercased by default.
+
+        """
         return cls.NAME or cls.__name__.lower()
 
     @ccp
     def description(cls) -> str | None:
+        """
+
+        The first docstring found up the class hierarchy.
+
+        """
         for base in cls.__mro__:
             if description := get_docstring(base):
                 return description
@@ -100,6 +141,11 @@ class Command(sets.BaseCLI, cli_implicit_flags=True):
 
     @ccp
     def available_command(cls) -> AvailableCommand:
+        """
+
+        The ACP advertisement for this command.
+
+        """
         return AvailableCommand(
             name=cls.command_name,
             description=cls.description or cls.command_name,
@@ -109,9 +155,19 @@ class Command(sets.BaseCLI, cli_implicit_flags=True):
 
     @property
     def component(self) -> Provider | None:
+        """
+
+        The provider component this command is bound to, if any.
+
+        """
         return self._component
 
     async def run_subs(self) -> sets.SubcommandResult:
+        """
+
+        Pass request and deps into the selected subcommand before running it.
+
+        """
         child = get_subcommand(self, is_required=False)
         if child is not None:
             child._deps = self.deps
@@ -120,6 +176,11 @@ class Command(sets.BaseCLI, cli_implicit_flags=True):
         return await super().run_subs()
 
     def exit(self, result: Any) -> Any:
+        """
+
+        Return the parsed result instead of exiting the process.
+
+        """
         return result
 
 
@@ -133,21 +194,41 @@ class CommandsProvider:
     def __init__(
         self, agent_source: SessionAgentSource, command_types: Sequence[type[Command]]
     ) -> None:
+        """
+
+        Bind the command list to a session agent source.
+
+        """
         self.agent_source = agent_source
         self.Commands = ilist(command_types)
 
     async def available_commands(
         self, session: AcpSessionContext, agent: Any
     ) -> list[AvailableCommand]:
+        """
+
+        Advertise every registered slash command.
+
+        """
         del session, agent
         return [command_type.available_command for command_type in self.Commands]
 
     @staticmethod
     def _message_result(message: str) -> SlashCommandResult:
+        """
+
+        Wrap a plain message as a fenced text result.
+
+        """
         text = strings.trim("```text", message, "```")
         return SlashCommandResult(text=text)
 
     async def handle_command(self, request: SlashCommandRequest) -> SlashCommandResult:
+        """
+
+        Parse, run, and report one slash command, converting failures to text.
+
+        """
         try:
             command_type = self.Commands.command_name[request.name]
         except KeyError:

@@ -5,11 +5,22 @@ from xah.toolsets.subagent.toolset import Subagent
 
 
 class Input(AgentInput):
+    """
+
+    Permission request to answer and the option chosen for it.
+
+    """
+
     request_id: int = Field(ge=1)
     option_id: str | None = None
 
     @property
     def title(self) -> str:
+        """
+
+        Projected title naming the request and agent.
+
+        """
         return f'Answer permission #{self.request_id} for agent `{self.id}`'
 
 
@@ -22,6 +33,11 @@ class Approve(Managed[Subagent], Input):
     """
 
     async def run(self) -> Summary:
+        """
+
+        Answer the pending permission and summarize the agent.
+
+        """
         agent = self.controller
         agent.respond(self.request_id, self.option_id)
         return self.summary(agent)

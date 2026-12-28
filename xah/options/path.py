@@ -80,6 +80,11 @@ class SelectPath(options.Select):
 
     @property
     def value(self) -> Path:
+        """
+
+        The selected directory, checked against any delegated grant.
+
+        """
         root = (self.cwd / self.current_value).resolve()
         if self.delegation is None:
             return root
@@ -89,13 +94,29 @@ class SelectPath(options.Select):
         return root
 
     def notify(self, deps: HarnessAgentDeps) -> None:
+        """
+
+        Announce the directory permission to the model.
+
+        """
         deps.feedback.notify(strings.trim(self.PERMISSION.format(value=self.value)))
 
     def after_compress(self, deps: HarnessAgentDeps) -> None:
+        """
+
+        Re-announce the permission after compaction dropped it.
+
+        """
         self.notify(deps)
 
 
 class PathCwd(SelectPath):
+    """
+
+    The session's working directory option.
+
+    """
+
     VISIBLE = False
     PERMISSION = """
         ## Working Directory
@@ -104,6 +125,12 @@ class PathCwd(SelectPath):
 
 
 class PathRead(SelectPath):
+    """
+
+    The directory the session may read.
+
+    """
+
     PERMISSION = """
         ## Read Access
         You have read access to "{value}".
@@ -111,12 +138,23 @@ class PathRead(SelectPath):
 
 
 class PathWrite(SelectPath):
+    """
+
+    The directory the session may write.
+
+    """
+
     PERMISSION = """
         ## Write Access
         You have write access to "{value}".
     """
 
     def set_value(self, value: str, deps: HarnessAgentDeps) -> bool:
+        """
+
+        Set the write root, narrowing the read root to match when it is contained.
+
+        """
         if not super().set_value(value, deps):
             return False
         read = deps.options.cls[deps.PathRead]

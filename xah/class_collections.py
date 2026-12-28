@@ -12,6 +12,11 @@ def classes(function: Callable[[type], Sequence[type]]) -> ccp:
     """
     @ccp
     def declaration(cls) -> ilist[type]:
+        """
+
+        Cached list of classes derived for this class.
+
+        """
         return ilist(function(cls))
 
     return declaration

@@ -17,6 +17,11 @@ class ProfileCommand(Command):
     names: CliPositionalArg[list[str]] = []
 
     async def run(self) -> SlashCommandResult:
+        """
+
+        List configured profiles or merge and apply the named ones.
+
+        """
         profiles = self.deps.settings.profiles.name
         if not self.names:
             return SlashCommandResult(text=join_natural(profiles) or 'No profiles configured.')

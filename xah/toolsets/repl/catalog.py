@@ -24,7 +24,12 @@ class Catalog:
 
     """
 
-    def __init__(self, toolsets: Sequence[type[ToolsetBase]]):
+    def __init__(self, toolsets: Sequence[type[ToolsetBase]]) -> None:
+        """
+
+        Register the given toolsets as dispatch and namespace groups.
+
+        """
         self.remote: dict[str, ToolsetTool] = {}
         self.names: dict[str, str] = {}
         self.parameters: dict[str, set[str]] = {}
@@ -37,6 +42,11 @@ class Catalog:
                 self.add_group(toolset, tools)
 
     def add_group(self, toolset: type[ToolsetBase], tools: list[type[Tool]]) -> None:
+        """
+
+        Add one toolset as a REPL namespace with generated call classes.
+
+        """
         index = len(self.toolsets)
         namespace = strings.camel_to_snake(toolset.name)
         self.toolsets.append(toolset)
@@ -63,6 +73,11 @@ class Catalog:
         self.source.append(f'tool.{namespace} = _Group{index}({description!r})')
 
     def call(self, registered: str, info: ToolInfo) -> str:
+        """
+
+        Emit a callable wrapper class for one tool and return its class name.
+
+        """
         alias = self.register(registered)
         self.parameters[registered] = {param.name for param in info.parameters}
         signature = ', '.join(param.declaration for param in info.parameters)
@@ -73,6 +88,11 @@ class Catalog:
         return ref
 
     def register(self, name: str) -> str:
+        """
+
+        Map a tool name to a stable hex alias for the cell namespace.
+
+        """
         # A saved reference must never bind to a different tool after a policy change.
         alias = '_invoke_' + name.encode().hex()
         if alias in self.names:
@@ -82,6 +102,11 @@ class Catalog:
 
     @staticmethod
     def requested_namespaces(code: str) -> set[str]:
+        """
+
+        Find tool namespaces the cell code touches through ``tool``.
+
+        """
         try:
             tree = ast.parse(code)
         except (SyntaxError, RecursionError):
@@ -92,6 +117,11 @@ class Catalog:
         }
 
     def add_remote(self, owner: ToolsetMCP, tools: dict[str, ToolsetTool] | None) -> None:
+        """
+
+        Add a namespace for one MCP toolset's discovered tools.
+
+        """
         namespace = owner.prefix.removesuffix(".")
         index = len(self.namespaces)
         self.namespaces.append(namespace)
@@ -123,5 +153,10 @@ class Catalog:
 
     @property
     def bootstrap(self) -> str:
+        """
+
+        Full cell preamble: bootstrap classes, catalog wiring and wrappers.
+
+        """
         catalog = f'tool = _Catalog({self.namespaces!r})'
         return strings.join([_BOOTSTRAP, catalog, *self.source], sep='\n')

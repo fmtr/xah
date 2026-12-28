@@ -45,6 +45,11 @@ class GoogleWorkspaceOAuth(NonInteractiveOAuth):
         callback_timeout: float,
         token_storage: MemoryStore | FernetEncryptionWrapper,
     ) -> None:
+        """
+
+        Configure the OAuth flow and remember the requested scope.
+
+        """
         self.requested_scope = " ".join(scopes)
         super().__init__(
             client_name=client_name,
@@ -57,6 +62,11 @@ class GoogleWorkspaceOAuth(NonInteractiveOAuth):
         )
 
     async def redirect_handler(self, authorization_url: str) -> None:
+        """
+
+        Show the sign-in URL only during an explicit login flow.
+
+        """
         if self.show_url is None:
             # Re-read token storage on the next request after an explicit sign-in.
             self._initialized = False
@@ -78,17 +88,37 @@ class GmailAuth(AuthTarget):
     """
 
     def __init__(self, client: Client) -> None:
+        """
+
+        Track sign-in state for the Gmail MCP client.
+
+        """
         self.client = client
 
     async def on_connected(self, deps: HarnessDeps) -> str:
+        """
+
+        Invalidate the REPL catalog once sign-in completes.
+
+        """
         deps.toolsets.repl.invalidate_catalog()
         return "Connected."
 
     async def connected(self) -> bool:
+        """
+
+        Whether a stored OAuth token already exists.
+
+        """
         storage = self.client.transport.auth.token_storage_adapter
         return await storage.get_tokens() is not None
 
     async def login(self, show_url: Callable[[str], None]) -> None:
+        """
+
+        Drive the browser sign-in and verify a token was saved.
+
+        """
         auth = self.client.transport.auth
         auth.show_url = show_url
         try:
@@ -113,6 +143,11 @@ class GmailCommand(ServiceCommand):
 
     @property
     def component(self) -> Gmail:
+        """
+
+        The Gmail toolset this command manages.
+
+        """
         return self.deps.toolsets.all.cls[Gmail]
 
 
@@ -128,18 +163,33 @@ class Gmail(ToolsetMCP):
 
     @cp
     def google_workspace_dir(self) -> Path:
+        """
+
+        Existing state directory for Google Workspace integrations.
+
+        """
         directory = self.settings.path.home / "google_workspace"
         directory.mkdir(parents=True, exist_ok=True)
         return directory
 
     @cp
     def gmail_dir(self) -> Path:
+        """
+
+        Existing state directory for the Gmail toolset.
+
+        """
         directory = self.google_workspace_dir / "gmail"
         directory.mkdir(parents=True, exist_ok=True)
         return directory
 
     @cp
     def token_storage(self) -> MemoryStore | FernetEncryptionWrapper:
+        """
+
+        Token store, encrypted on disk when a key is configured.
+
+        """
         token_key = self.settings.google_workspace.token_encryption_key
         if token_key is None:
             return MemoryStore()
@@ -160,18 +210,38 @@ class Gmail(ToolsetMCP):
 
     @cp
     def Auth(self) -> GmailAuth:
+        """
+
+        Sign-in state for a fresh Gmail MCP client.
+
+        """
         return GmailAuth(self.create_client())
 
     async def list_tools(self) -> list[Tool]:
+        """
+
+        Expose tools only while signed in.
+
+        """
         if not await self.Auth.connected():
             return []
         return await super().list_tools()
 
     @cp
     def client(self) -> Client:
+        """
+
+        Authenticated Gmail MCP client.
+
+        """
         return self.create_client()
 
     def create_client(self) -> Client:
+        """
+
+        Build the Gmail MCP client with its OAuth configuration.
+
+        """
         settings = self.settings.google_workspace
         client_id = settings.client_id
         client_secret = settings.client_secret

@@ -11,7 +11,18 @@ from xah.toolsets.base.exposure import EXPOSED as _MARKER, Exposed
 
 
 class _Instance(ClassInstance):
+    """
+
+    Monty wrapper that exposes only a model's marked surface.
+
+    """
+
     def convert_value(self, name: str, value: object) -> object:
+        """
+
+        Wrap nested models, lists and dicts; render paths as text.
+
+        """
         match value:
             case dm.Base():
                 return wrap(value)
@@ -26,7 +37,12 @@ class _Instance(ClassInstance):
 
 
 @cache
-def _policy(cls: type[dm.Base]):
+def _policy(cls: type[dm.Base]) -> tuple[list[str], list[str], list[str]]:
+    """
+
+    Split a model into exposed fields, properties and methods.
+
+    """
     fields = [name for name, field in cls.model_fields.items() if _MARKER in field.metadata]
     properties = []
     methods = []
@@ -49,5 +65,10 @@ def _policy(cls: type[dm.Base]):
 
 
 def wrap(model: dm.Base) -> ClassInstance:
+    """
+
+    Wrap one model instance with its exposed surface.
+
+    """
     fields, properties, methods = _policy(type(model))
     return _Instance(model, eager_attrs=fields, lazy_attrs=properties, allowed_methods=methods)

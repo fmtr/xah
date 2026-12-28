@@ -15,23 +15,50 @@ if TYPE_CHECKING:
 
 
 class TimeOutput(Output):
+    """
+
+    Local date and time at the moment of the call.
+
+    """
+
     now: Exposed[datetime] = Field(
         description="Current local date and time, including the time zone.",
     )
 
     @property
     def summary(self) -> str:
+        """
+
+        Formatted local date and time.
+
+        """
         formatted = self.now.strftime("%A, %B %d, %Y %H:%M %Z")
         return f"Current local time: {formatted}."
 
     @property
     def content(self) -> list[ProjectionContent]:
+        """
+
+        Summary as a text block.
+
+        """
         return [self.content_block(self.summary)]
 
 
 class Input(InputBase):
+    """
+
+    Marker input for reading the local clock.
+
+    """
+
     @property
     def title(self) -> str:
+        """
+
+        Projected title for the clock read.
+
+        """
         return "Checking local time"
 
 
@@ -45,4 +72,9 @@ class Time(Tool[Utils], Input):
     KIND = Kinds.READ
 
     async def run(self) -> TimeOutput:
+        """
+
+        Read the local clock with its time zone.
+
+        """
         return TimeOutput(now=dt.now().astimezone())

@@ -24,6 +24,11 @@ class NonInteractiveOAuth(OAuth):
     """Allow stored credentials and refresh, but never open a sign-in prompt."""
 
     async def redirect_handler(self, authorization_url: str) -> None:
+        """
+
+        Refuse interactive sign-in instead of opening a browser.
+
+        """
         raise RuntimeError("Interactive MCP sign-in is not supported during tool use.")
 
 
@@ -44,6 +49,11 @@ class ToolsetMCP(ToolsetBase, MCPToolset):
 
     @cp
     def client(self) -> Client:
+        """
+
+        Build the MCP client for this server's URL and options.
+
+        """
         options = self.CLIENT_OPTIONS.copy()
         if options.get("auth") == "oauth":
             options["auth"] = NonInteractiveOAuth()
@@ -51,9 +61,19 @@ class ToolsetMCP(ToolsetBase, MCPToolset):
 
     @cp
     def discovery_lock(self) -> Lock:
+        """
+
+        Serialize tool discovery for this server.
+
+        """
         return Lock()
 
     async def discover_tools(self, ctx: RunContext) -> dict[str, ToolsetTool]:
+        """
+
+        Fetch the server's tools, tolerating transport failures.
+
+        """
         try:
             async with timeout(5), self.discovery_lock:
                 return await self.get_tools(ctx)
@@ -67,6 +87,11 @@ class ToolsetMCP(ToolsetBase, MCPToolset):
         settings: Any = None,
         cwd: Path | None = None,
     ) -> None:
+        """
+
+        Wrap the configured MCP client as a toolset.
+
+        """
         del cwd
         self.settings = settings
         super().__init__(

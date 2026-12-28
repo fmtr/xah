@@ -1,3 +1,5 @@
+from typing import ClassVar
+
 from corio import strings
 from xah.class_collections import classes
 
@@ -21,6 +23,11 @@ class Context(Toolset):
 
     @classes
     def Tools(cls) -> list[type[Tool]]:
+        """
+
+        Context management tools exposed by this toolset.
+
+        """
         from xah.toolsets.context.compact import Compact
 
         return [Compact]

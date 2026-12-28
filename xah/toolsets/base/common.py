@@ -75,10 +75,20 @@ class ToolsetBase:
 
     @cached_classproperty
     def name(cls) -> str:
+        """
+
+        Toolset identifier used for naming and options.
+
+        """
         return cls.ID or cls.__name__
 
     @cached_classproperty
     def description(cls) -> str | None:
+        """
+
+        Agent-facing description from the explicit field or class docstring.
+
+        """
         if cls.DESCRIPTION:
             return cls.DESCRIPTION
 
@@ -90,10 +100,20 @@ class ToolsetBase:
 
     @classes
     def Tools(cls) -> ilist[type[Tool]]:
+        """
+
+        Tool classes registered by this toolset.
+
+        """
         return []
 
     @ccp
     def prefix(cls) -> str:
+        """
+
+        Name prefix applied to this toolset's tools.
+
+        """
         return f'{strings.camel_to_snake(cls.name)}.'
 
     @classmethod
@@ -176,6 +196,11 @@ class ToolsetBase:
         cwd: Path | None = None,
         raw_input: Any = None,
     ) -> ToolProjection | None:
+        """
+
+        Project a tool-call start, unprojected by default.
+
+        """
         return None
 
     @classmethod
@@ -189,10 +214,20 @@ class ToolsetBase:
         serialized_output: str,
         status: ToolCallStatus,
     ) -> ToolProjection | None:
+        """
+
+        Project a tool-call result, unprojected by default.
+
+        """
         return None
 
     @cp
     def info(self) -> ToolsetInfo:
+        """
+
+        Summary of the toolset and its tool names.
+
+        """
         return ToolsetInfo(
             name=self.name,
             desc=self.description,
@@ -201,10 +236,20 @@ class ToolsetBase:
 
     @property
     def tool_names(self) -> list[str]:
+        """
+
+        Registered names of the toolset's tools.
+
+        """
         return []
 
     @cached_property
     def options(self) -> ilist[options.Select]:
+        """
+
+        Configuration options contributed by this toolset.
+
+        """
         return ilist([
             options.Policy.from_value(
                 name=self.name,
@@ -214,15 +259,35 @@ class ToolsetBase:
         ])
 
     def on_models_changed(self, models: ilist) -> None:
+        """
+
+        Forward a model-list change to the toolset's options.
+
+        """
         for option in self.options:
             option.on_models_changed(models)
 
     def on_model_selected(self, model: AdapterModel) -> None:
+        """
+
+        Forward a model selection to the toolset's options.
+
+        """
         for option in self.options:
             option.on_model_selected(model)
 
     def after_compress(self) -> None:
+        """
+
+        Rebuild anything compaction dropped from the conversation.
+
+        """
         pass
 
     def as_acp_toolset(self) -> Any:
+        """
+
+        Adapt the toolset for the ACP runtime, identity by default.
+
+        """
         return self

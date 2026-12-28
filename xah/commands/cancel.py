@@ -17,6 +17,11 @@ class CancelAll(Command):
     target: CliPositionalArg[Literal['all']]
 
     async def run(self) -> SlashCommandResult:
+        """
+
+        Cancel active subagent turns and report the result.
+
+        """
         from xah.toolsets.subagent.toolset import Subagent
 
         await self.deps.toolsets.all.cls[Subagent].cancel_turns()

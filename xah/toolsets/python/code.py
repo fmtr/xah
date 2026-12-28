@@ -14,8 +14,18 @@ class PythonCode(PythonProjectTool):
 
     @property
     def code_args(self) -> tuple[str, ...]:
+        """
+
+        Extra arguments passed to the code fragment.
+
+        """
         return ()
 
     @cached_property
     def expression(self) -> Expression:
+        """
+
+        Shell expression running the fragment with the project interpreter.
+
+        """
         return ex.python(-arg.c + self.code, *self.code_args)

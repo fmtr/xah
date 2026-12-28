@@ -42,14 +42,29 @@ class WebSocketOpenBase(TerminalTool):
 
     @property
     def connection_url(self) -> str:
+        """
+
+        Endpoint the WebSocket client dials.
+
+        """
         raise NotImplementedError
 
     @property
     def handshake_headers(self) -> dict[str, str]:
+        """
+
+        Extra headers sent during the opening handshake.
+
+        """
         return {}
 
     @cached_property
     def expression(self) -> Expression:
+        """
+
+        Websocat command running the client in text line mode.
+
+        """
         headers = [--arg.header == f"{name}: {value}" for name, value in self.handshake_headers.items()]
         return ex.websocat(
             --arg.text,
@@ -60,12 +75,23 @@ class WebSocketOpenBase(TerminalTool):
         )
 
     async def run(self) -> TerminalOutput:
+        """
+
+        Require websocat on PATH before opening the terminal.
+
+        """
         if which("websocat") is None:
             raise ToolFailed("WebSocket tools require websocat on PATH.")
         return await super().run()
 
 
 class Input(InputBase):
+    """
+
+    WebSocket endpoint to connect to and optional handshake headers.
+
+    """
+
     url: Annotated[AnyUrl, UrlConstraints(allowed_schemes=["ws", "wss"], host_required=True)] = Field(
         description="Outbound ws:// or wss:// URL.",
     )
@@ -76,11 +102,21 @@ class Input(InputBase):
 
     @property
     def title(self) -> str:
+        """
+
+        Projected title previewing the endpoint.
+
+        """
         target = self.preview(str(self.url), limit=80)
         return f"Starting WebSocket client for {self.inline_code(target)}"
 
     @property
     def content(self) -> list[ProjectionContent]:
+        """
+
+        The endpoint being dialled.
+
+        """
         return [self.content_block(f"WebSocket endpoint: {self.inline_code(str(self.url))}")]
 
 
@@ -94,6 +130,11 @@ class WebSocket(Input, WebSocketOpenBase[Web]):
     """
 
     async def run(self) -> TerminalOutput:
+        """
+
+        Open the client and explain how to drive the running terminal.
+
+        """
         from xah.toolsets.web.websocket_send import WebSocketSend
 
         output = await super().run()
@@ -110,8 +151,18 @@ class WebSocket(Input, WebSocketOpenBase[Web]):
 
     @property
     def connection_url(self) -> str:
+        """
+
+        The requested WebSocket URL.
+
+        """
         return str(self.url)
 
     @property
     def handshake_headers(self) -> dict[str, str]:
+        """
+
+        Headers supplied by the caller.
+
+        """
         return self.headers

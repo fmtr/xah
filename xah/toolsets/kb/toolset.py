@@ -20,6 +20,11 @@ class Knowledgebase(Toolset):
 
     @classes
     def Tools(cls) -> list[type[Tool]]:
+        """
+
+        Knowledgebase tools exposed by this toolset.
+
+        """
         from xah.toolsets.kb.get import Get
         from xah.toolsets.kb.list import List
         from xah.toolsets.kb.query import Query
@@ -28,17 +33,37 @@ class Knowledgebase(Toolset):
 
     @classes
     def Collections(cls) -> list[type[Document]]:
+        """
+
+        Fixed document collections registered by the harness.
+
+        """
         return []
 
     @cp
     def history(self) -> ilist[ResearchHistory]:
+        """
+
+        Research history recorded during the session.
+
+        """
         return ilist()
 
     @cached_property
     def client(self) -> Client:
+        """
+
+        In-memory search database client.
+
+        """
         return Client(location=Client.MEMORY)
 
     def collection_for(self, collection_id: str) -> type[Document]:
+        """
+
+        Resolve a collection class, defaulting to web pages.
+
+        """
         if collection_id in self.Collections.name:
             return self.Collections.name[collection_id]
         return WebPage

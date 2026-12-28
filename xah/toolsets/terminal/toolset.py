@@ -23,11 +23,21 @@ class Terminals(Toolset):
     """
 
     def __init__(self, settings: Settings, cwd: Path) -> None:
+        """
+
+        Use the configured shell for new terminal commands.
+
+        """
         self.shell = settings.shell
         super().__init__(settings=settings, cwd=cwd)
 
     @ccp
     def usage(cls) -> str:
+        """
+
+        Guidance on reading terminal logs without polling.
+
+        """
         from xah.toolsets.fs.read import Read
         from xah.toolsets.fs.search import Search
         from xah.toolsets.fs.toolset import Files
@@ -51,10 +61,20 @@ class Terminals(Toolset):
 
     @cp
     def terminals(self) -> ilist[Terminal]:
+        """
+
+        Live terminals managed by this toolset.
+
+        """
         return ilist()
 
     @classes
     def Tools(cls) -> list[type[Tool]]:
+        """
+
+        Terminal tools exposed by this toolset.
+
+        """
         from xah.toolsets.terminal.status import Status
         from xah.toolsets.terminal.kill import Kill
         from xah.toolsets.terminal.send import Send

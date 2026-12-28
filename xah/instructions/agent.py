@@ -12,6 +12,11 @@ class Agent(Instruction):
     """
 
     async def run(self) -> list[str]:
+        """
+
+        Read the agent instruction files in user and project scope.
+
+        """
         settings = self.ctx.deps.settings
         path = (settings.path.agents / settings.path.agents_name).resolve()
         cwd = (

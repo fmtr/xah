@@ -13,6 +13,12 @@ from xah.toolsets.subagent.toolset import Subagent
 
 
 class View(StrEnum):
+    """
+
+    Kind of subagent detail returned by Inspect.
+
+    """
+
     COMMANDS = auto()
     CONFIG = auto()
     HISTORY = auto()
@@ -22,6 +28,12 @@ class View(StrEnum):
 
 
 class Input(AgentInput):
+    """
+
+    View to inspect, with paging and activity filtering options.
+
+    """
+
     view: View = View.HISTORY
     cursor: int | None = Field(default=None, ge=0, description='Next offset; omit to start at the beginning.')
     tail: bool = Field(default=False, description='With no cursor, return the last page in one read.')
@@ -31,14 +43,31 @@ class Input(AgentInput):
 
     @property
     def title(self) -> str:
+        """
+
+        Projected title naming the agent and view.
+
+        """
         return f'Inspect agent `{self.id}` · {self.view}'
 
 
 class AvailableOptions(Configuration):
+    """
+
+    Current configuration values with the choices each option accepts.
+
+    """
+
     choices: Exposed[dict[str, list[str | bool]]]
 
 
 class Page(Output):
+    """
+
+    One page of entries with the offset needed to read the next page.
+
+    """
+
     items: Exposed[list[dict[str, JsonValue]]]
     start: Exposed[int]
     cursor: Exposed[int]
@@ -46,15 +75,31 @@ class Page(Output):
 
     @property
     def title(self) -> str:
+        """
+
+        Input title with the paging offset and total.
+
+        """
         return f'{self.request.input.title} · {self.cursor}/{self.total}'
 
 
 class ActivityPage(Page):
+    """
+
+    Page of activity rows plus snapshots of the latest action and failure.
+
+    """
+
     latest_action: Exposed[dict[str, JsonValue] | None]
     latest_failure: Exposed[dict[str, JsonValue] | None]
 
     @property
     def title(self) -> str:
+        """
+
+        Input title extended with the latest action and status.
+
+        """
         title = self.request.input.title
         if self.latest_action is None:
             return title
@@ -80,6 +125,11 @@ class Inspect(Managed[Subagent], Input):
     KIND = Kinds.READ
 
     async def run(self) -> AvailableOptions | Page | ActivityPage:
+        """
+
+        Return the requested view as a page or configuration snapshot.
+
+        """
         agent = self.controller
         if self.view == View.CONFIG:
             values = {item.id: item.current_value for item in agent.config}
@@ -126,6 +176,11 @@ class Inspect(Managed[Subagent], Input):
         return Page(items=page, start=start, cursor=start + len(page), total=len(items))
 
     def page_start(self, total: int) -> int:
+        """
+
+        Resolve the first row for tail or cursor paging.
+
+        """
         if self.tail:
             return max(0, total - self.limit)
         return min(self.cursor or 0, total)

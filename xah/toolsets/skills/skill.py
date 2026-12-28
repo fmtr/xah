@@ -17,6 +17,11 @@ class Skill(UpstreamSkill):
 
     @property
     def id(self) -> str:
+        """
+
+        Skill identifier, relative to the catalogue root when known.
+
+        """
         if self.root is None:
             return self.name
         return Path(self.uri).relative_to(self.root).as_posix()

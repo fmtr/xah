@@ -18,10 +18,21 @@ if TYPE_CHECKING:
 
 
 class FetchOutput(Output):
+    """
+
+    Readable text fetched for each requested URL.
+
+    """
+
     results: Exposed[list[FetchResult]]
 
     @property
     def content(self) -> list[ProjectionContent]:
+        """
+
+        Each page as a titled section, or its failure line.
+
+        """
         content: list[ProjectionContent] = []
         for result in self.results:
             title = result.title or result.url
@@ -43,16 +54,32 @@ class FetchOutput(Output):
 
 
 class Input(InputBase):
+    """
+
+    Web page URLs to fetch in one call.
+
+    """
+
     urls: Annotated[list[str], Field(min_length=1, description="One or more web page URLs to fetch.")]
 
     @property
     def title(self) -> str:
+        """
+
+        Title naming the single URL or counting the batch.
+
+        """
         if len(self.urls) == 1:
             return f"Fetching `{self.urls[0]}`"
         return f"Fetching {len(self.urls)} URLs"
 
     @property
     def content(self) -> list[ProjectionContent]:
+        """
+
+        One URL per line.
+
+        """
         return [self.content_block(strings.join(self.urls, sep="\n"))]
 
 
@@ -66,5 +93,10 @@ class Fetch(WebTool[Web], Input):
     KIND = Kinds.FETCH
 
     async def run(self) -> FetchOutput:
+        """
+
+        Fetch every URL and project the results.
+
+        """
         results = [result async for result in self.fetch(self.urls)]
         return FetchOutput(results=results)

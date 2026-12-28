@@ -10,15 +10,31 @@ if TYPE_CHECKING:
 
 
 class Input(AgentInput):
+    """
+
+    Message for the agent and how long to wait for its turn.
+
+    """
+
     message: str
     wait: Wait = 5
 
     @property
     def title(self) -> str:
+        """
+
+        Projected title previewing the message.
+
+        """
         return f'Send to agent `{self.id}` · {self.preview(self.message, limit=48)}'
 
     @property
     def content(self) -> list[ProjectionContent]:
+        """
+
+        Message as a text block.
+
+        """
         return [self.content_block(self.message)]
 
 
@@ -31,4 +47,9 @@ class Send(Managed[Subagent], Input):
     """
 
     async def run(self) -> Summary:
+        """
+
+        Submit the message to the addressed agent.
+
+        """
         return await self.submit(self.controller, self.message, self.wait)

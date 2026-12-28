@@ -12,6 +12,11 @@ class Trello(Toolset):
 
     @classes
     def Tools(cls) -> list[type[Tool]]:
+        """
+
+        Trello tools exposed by this toolset.
+
+        """
         from xah.toolsets.trello.api import Api
 
         return [Api]

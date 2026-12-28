@@ -27,6 +27,11 @@ class Profile(dm.Base):
     @field_validator('options')
     @classmethod
     def normalize(cls, options: dict[str, str]) -> dict[str, str]:
+        """
+
+        Rewrite option ids into flat snake-case profile keys.
+
+        """
         return {cls.key(key): value for key, value in options.items()}
 
     @classmethod

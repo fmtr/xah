@@ -23,12 +23,22 @@ class Web(Toolset):
 
     @cached_property
     def client(self) -> AsyncTavilyClient:
+        """
+
+        Shared search client used by the web tools.
+
+        """
         from tavily import AsyncTavilyClient
 
         return AsyncTavilyClient()
 
     @classes
     def Tools(cls) -> list[type[Tool]]:
+        """
+
+        Web tools exposed by this toolset.
+
+        """
         from xah.toolsets.web.fetch import Fetch
         from xah.toolsets.web.research import Research
         from xah.toolsets.web.request import Request
@@ -39,6 +49,11 @@ class Web(Toolset):
 
     @cached_property
     def options(self) -> ilist[options.Select]:
+        """
+
+        Default options plus the research model selection.
+
+        """
         parent_options = super().options
         options = ilist(parent_options)
         research_model = ResearchModel.from_value(name=self.name)

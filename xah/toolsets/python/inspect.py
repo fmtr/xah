@@ -16,10 +16,22 @@ if TYPE_CHECKING:
 
 
 class Input(SymbolInput):
+    """
+
+    Qualified symbol whose definition and docs are requested.
+
+    """
+
     action: ClassVar[str] = "Inspecting"
 
 
 class Definition(SymbolLocation):
+    """
+
+    Declaration site with its body span, signatures, docstring and members.
+
+    """
+
     start_line: Exposed[int | None] = Field(description="One-based first line of the definition body, when known.")
     end_line: Exposed[int | None] = Field(description="One-based last line of the definition body, when known.")
     signatures: Exposed[list[str]] = Field(description="Call signatures of the symbol.")
@@ -28,6 +40,11 @@ class Definition(SymbolLocation):
 
     @classmethod
     def from_definition(cls, name: Name) -> Self:
+        """
+
+        Enrich a location with span, signatures, docs and members.
+
+        """
         location = SymbolLocation.from_name(name)
         start_line = end_line = None
         if start := name.get_definition_start_position():
@@ -51,10 +68,21 @@ class Definition(SymbolLocation):
 
 
 class InspectOutput(AnalysisOutput):
+    """
+
+    Definitions found for the target symbol.
+
+    """
+
     result_label = "definition"
     matches: Exposed[list[Definition]] = Field(description="Definitions found for the target.")
 
     def match_content(self, match: Definition) -> ContentToolCallContent:
+        """
+
+        Project a definition with its span, signatures, docs and members.
+
+        """
         sections = [match.summary]
         if match.start_line is not None and match.end_line is not None:
             sections.append(f"Lines: {match.start_line}–{match.end_line}")
@@ -80,8 +108,18 @@ class Inspect(AnalysisTool, Input):
 
     @ccp
     def Output(cls) -> type[InspectOutput]:
+        """
+
+        Output model for inspected definitions.
+
+        """
         return InspectOutput
 
     def analyze(self) -> InspectOutput:
+        """
+
+        Resolve the symbol and enrich each definition found.
+
+        """
         definitions = (Definition.from_definition(name) for name in self.resolve_symbol(self.symbol))
         return self.result(definitions, empty_message="No definition found in this scope.")

@@ -79,6 +79,11 @@ class PromptExecution(_PromptExecution):
         session: AcpSessionContext,
         output_type_override: object | None = None,
     ) -> PromptRunOutcome:
+        """
+
+        Run one prompt, logging any execution failure.
+
+        """
         try:
             return await super().run_prompt(
                 agent=agent,
@@ -125,6 +130,11 @@ class PromptExecution(_PromptExecution):
         await self.record_bridge_updates(session, agent)
 
     async def _record_execution_updates(self, **kwargs: Any) -> None:
+        """
+
+        Record base updates, then push a usage update.
+
+        """
         await super()._record_execution_updates(**kwargs)
         reporter = self._runtime._owner.usage_reporters.for_session(
             kwargs["session"].session_id
@@ -271,6 +281,11 @@ class _CancellationSnapshotPromptHandler(_AdapterPromptHandler):
         prompt_text: str,
         output_type_override: object | None,
     ) -> PromptRunOutcome | PromptResponse:
+        """
+
+        Run the prompt, persisting history when cancelled.
+
+        """
         preexisting_open_tool_calls = set(self._open_tool_call_starts(session))
         try:
             async with _agent_prompt_run_scope(
@@ -348,6 +363,11 @@ class AgentAcp(PydanticAcpAgent):
     """
 
     def __init__(self, *args: Any, usage_reporters: UsageReporterRegistry, **kwargs: Any) -> None:
+        """
+
+        Wire in usage reporters, custom execution, and the cancel-snapshot handler.
+
+        """
         super().__init__(*args, **kwargs)
         self.usage_reporters = usage_reporters
         self._agent_source.publish_config = self.publish_config
@@ -385,6 +405,11 @@ class AgentAcp(PydanticAcpAgent):
         )
 
     def __call__(self, conn: AcpClient) -> AgentAcp:
+        """
+
+        Build a per-connection agent sharing this agent's source.
+
+        """
         del conn
         return type(self)(
             self._agent_source,
@@ -399,6 +424,11 @@ class AgentAcp(PydanticAcpAgent):
         client_info: Any | None = None,
         **kwargs: Any,
     ) -> InitializeResponse:
+        """
+
+        Initialize and remember the connecting client's info.
+
+        """
         response = await super().initialize(
             protocol_version,
             client_capabilities=client_capabilities,
@@ -409,6 +439,11 @@ class AgentAcp(PydanticAcpAgent):
         return response
 
     def _build_run_kwargs(self, **kwargs: Any) -> dict[str, Any]:
+        """
+
+        Add cancellation instructions, thinking settings, and usage tracking.
+
+        """
         run_kwargs = super()._build_run_kwargs(**kwargs)
         from xah.harness.deps import HarnessDeps
 
@@ -450,5 +485,10 @@ class AgentAcp(PydanticAcpAgent):
         await super()._record_update(session, update)
 
     def _restore_default_model(self, agent: Any, session: AcpSessionContext) -> bool:
+        """
+
+        Skip default-model restoration; the harness owns model choice.
+
+        """
         del agent, session
         return False

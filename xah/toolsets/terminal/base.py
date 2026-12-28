@@ -26,6 +26,12 @@ from xah.toolsets.terminal.terminal import Terminal
 
 
 class TerminalOutput(Output):
+    """
+
+    Projection of one managed terminal and its log.
+
+    """
+
     terminal: Exposed[Terminal]
     cwd_default: Path
 
@@ -46,6 +52,11 @@ class TerminalOutput(Output):
 
     @property
     def summary(self) -> str:
+        """
+
+        One-paragraph terminal state summary.
+
+        """
         terminal = self.terminal
         command = strings.truncate_mid(str(terminal.expression), length=20)
         runtime = humanize.precisedelta(terminal.runtime, format="%0.1f")
@@ -73,14 +84,29 @@ class TerminalOutput(Output):
 
     @property
     def title(self) -> str:
+        """
+
+        Input title extended with the terminal status.
+
+        """
         return f"{self.request.input.title} {Constants.ARROW_RIGHT} `{self.terminal.status}`"
 
     @property
     def locations(self) -> list[ToolCallLocation]:
+        """
+
+        Location of the terminal log file.
+
+        """
         return [ToolCallLocation(path=str(self.terminal.output_path))]
 
     @property
     def content(self) -> list[ProjectionContent]:
+        """
+
+        Summary, command and log diff, omitted for large logs.
+
+        """
         output_path = str(self.terminal.output_path)
         command = self.code_block(self.command, language=self.COMMAND_LANGUAGE)
         content = [self.content_block(self.summary), self.content_block(command)]
@@ -94,6 +120,12 @@ class TerminalOutput(Output):
 
 
 class TerminalStatuses(Output):
+    """
+
+    Projection listing every managed terminal.
+
+    """
+
     terminals: Exposed[list[Terminal]]
 
 
@@ -108,14 +140,29 @@ class TerminalToolBase(Tool):
 
     @cp
     def terminal(self) -> Terminal:
+        """
+
+        The addressed managed terminal.
+
+        """
         return self.terminals.id[self.terminal_id]
 
     @ccp
     def Output(cls) -> type[TerminalOutput]:
+        """
+
+        Output class used to project this tool's terminal.
+
+        """
         return TerminalOutput
 
     @cp
     def output(self) -> TerminalOutput:
+        """
+
+        Fresh projection of the addressed terminal.
+
+        """
         return self.Output(
             terminal=self.terminal,
             cwd_default=self.ctx.deps.cwd_default,
@@ -123,12 +170,23 @@ class TerminalToolBase(Tool):
 
     @cached_property
     def terminals(self) -> ilist[Terminal]:
+        """
+
+        All terminals managed by the terminal toolset.
+
+        """
         from xah.toolsets.terminal.toolset import Terminals
 
         return self.ctx.deps.toolsets.all.cls[Terminals].terminals
 
 
 class VirtualEnvironmentVariable(StrEnum):
+    """
+
+    Environment variables naming a virtual environment, stripped from child processes.
+
+    """
+
     UV_PROJECT_ENVIRONMENT = 'UV_PROJECT_ENVIRONMENT'
     VIRTUAL_ENV = 'VIRTUAL_ENV'
 
@@ -146,9 +204,19 @@ class TerminalTool(TerminalToolBase):
 
     @cp
     def terminal_id(self) -> str:
+        """
+
+        Stable identifier derived from the launching call.
+
+        """
         return get_hash_readable(self.call_id, length=4)
 
     def notify(self) -> str:
+        """
+
+        Send harness feedback with the terminal's new state.
+
+        """
         message = strings.trim(f"""
             Terminal has changed state:
 
@@ -159,10 +227,20 @@ class TerminalTool(TerminalToolBase):
 
     @cached_property
     def expression(self) -> Expression:
+        """
+
+        Subprocess expression to run; supplied by subclasses.
+
+        """
         raise NotImplementedError
 
     @property
     def env(self) -> dict[str, str]:
+        """
+
+        Copy of the environment with virtual-environment markers removed.
+
+        """
         environment = env.get_dict()
         for variable in VirtualEnvironmentVariable:
             environment.pop(variable, None)
@@ -170,12 +248,22 @@ class TerminalTool(TerminalToolBase):
 
     @cached_property
     def output_path(self) -> Path:
+        """
+
+        Log file path for this terminal's captured output.
+
+        """
         directory = self.ctx.deps.terminals_dir
         directory.mkdirf()
         executable_name = Path(self.expression.name).name
         return directory / f"{executable_name}-{self.terminal_id}.log"
 
     async def run(self) -> TerminalOutput:
+        """
+
+        Start the terminal, return early if it keeps running past the quick window.
+
+        """
         terminal = self.TERMINAL_CLASS(
             id=self.terminal_id,
             expression=self.expression,
@@ -200,6 +288,12 @@ class TerminalTool(TerminalToolBase):
 
 
 class ManagementInput(InputBase):
+    """
+
+    Identifier of the terminal a management call addresses.
+
+    """
+
     terminal_id: str
 
 
@@ -215,13 +309,29 @@ class TerminalManagementTool(TerminalToolBase, ManagementInput):
 
     @classes
     def Validators(cls) -> list[type[Tool]]:
+        """
+
+        Validator requiring an existing terminal.
+
+        """
         return [ExistingTerminal]
 
 
 class ExistingTerminal(TerminalManagementTool):
+    """
+
+    Validator rejecting an unknown terminal identifier.
+
+    """
+
     terminal_id: str | None
 
     async def validate(self) -> None:
+        """
+
+        Abort when the terminal ID names no known terminal.
+
+        """
         if self.terminal_id is None:
             return
 

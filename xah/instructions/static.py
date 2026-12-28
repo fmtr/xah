@@ -9,4 +9,9 @@ class Static(Instruction):
     """
 
     async def run(self) -> str:
+        """
+
+        Return the harness class's own instructions.
+
+        """
         return self.harness_type.instructions

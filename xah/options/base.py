@@ -24,6 +24,11 @@ class Policies(MapEnum):
 
     @staticmethod
     def _generate_next_value_(name: str, start: int, count: int, last_values: list[Any]) -> str:
+        """
+
+        Use the lowercase member name as the policy value.
+
+        """
         return name.lower()
 
     DISABLED = auto(), "The tool is unavailable."
@@ -44,9 +49,19 @@ class Select(SessionConfigOptionSelect):
 
     @property
     def value(self) -> str:
+        """
+
+        The option's current value.
+
+        """
         return self.current_value
 
     def supports(self, value: str) -> bool:
+        """
+
+        Whether the value is one of this option's choices.
+
+        """
         return any(choice.value == value for choice in self.options)
 
     def set_value(self, value: str, deps: HarnessAgentDeps) -> bool:
@@ -77,21 +92,46 @@ class Select(SessionConfigOptionSelect):
         """
 
     def on_models_changed(self, models: ilist[AdapterModel]) -> None:
+        """
+
+        React to the model catalogue being refreshed.
+
+        """
         pass
 
     def on_model_selected(self, model: AdapterModel) -> None:
+        """
+
+        React to the user selecting a model.
+
+        """
         pass
 
     @property
     def enabled(self) -> bool:
+        """
+
+        Whether the policy permits the toolset to be used.
+
+        """
         return self.value != Policies.DISABLED
 
     @property
     def approval(self) -> bool:
+        """
+
+        Whether calls still require approval under the current policy.
+
+        """
         return self.current_value in (Policies.APPROVAL, Policies.REQUESTABLE)
 
     @classmethod
     def get_name(cls, name: str | None = None) -> str:
+        """
+
+        Build the option id from an optional toolset name and the option class.
+
+        """
         if name is None:
             return cls.__name__
 
@@ -107,6 +147,11 @@ class Select(SessionConfigOptionSelect):
         description: str | None,
         **fields: Any,
     ) -> Self:
+        """
+
+        Build a select option from raw values, using enum descriptions when present.
+
+        """
         name = cls.get_name(name)
         choices = []
         for item in values:
@@ -148,6 +193,11 @@ class Policy(Select):
         value: str = Policies.APPROVAL,
         description: str | None = 'Tool access policy.',
     ) -> Self:
+        """
+
+        Build a policy option defaulting to approval-required access.
+
+        """
         return cls.from_values(
             name=name,
             values=cls.VALUES,

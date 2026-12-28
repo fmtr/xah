@@ -18,6 +18,12 @@ TODO_SYSTEM_PROMPT = strings.trim("""
 
 
 class TodoList(Output):
+    """
+
+    Ordered set of todos and their status summary.
+
+    """
+
     items: Exposed[ilist[TodoItem]] = Field(default_factory=ilist, description="Current todo items in order.")
 
     @property
@@ -44,6 +50,11 @@ class TodoList(Output):
 
     @property
     def content(self) -> list[ProjectionContent]:
+        """
+
+        Each todo on its own line followed by the status summary.
+
+        """
         if not self.items:
             return [self.content_block("No todos in the list.")]
 
@@ -52,6 +63,11 @@ class TodoList(Output):
         return content
 
     def feedback_state(self, tool: Tool) -> None:
+        """
+
+        Queue harness feedback about the current list state.
+
+        """
         if not self.items:
             from xah.toolsets.todo.write import Write
 

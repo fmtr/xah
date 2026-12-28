@@ -31,7 +31,7 @@ class PathAgent(dm.Base):
     """
 
     paths: ClassVar[PackagePaths] = paths
-    home: Path|None = None
+    home: Path | None = None
     venv: Path = DEFAULT_VENV
     agents_dir: str = ".agents"
     agents_name: str = "AGENTS.md"
@@ -40,6 +40,11 @@ class PathAgent(dm.Base):
     secrets: list[str] = ["**/.env"]
 
     def model_post_init(self, __context: Any) -> None:
+        """
+
+        Resolve the agent home, creating it when missing.
+
+        """
         self.home = (self.home or Path(f"~/.{self.paths.name}")).expanduser()
         if not self.home.exists():
             logger.warning(f"Creating missing agent home directory: {self.home}")
@@ -48,17 +53,38 @@ class PathAgent(dm.Base):
 
     @cached_property
     def skills(self) -> Path:
+        """
+
+        Directory holding skill definitions.
+
+        """
         return self.agents / self.skills_dir
 
     @cached_property
     def sessions(self) -> Path:
+        """
+
+        Directory holding stored conversation sessions.
+
+        """
         return self.home / "sessions"
 
 
 class Acp(sets.SubCommand):
+    """
+
+    Connect to a remote `xah` agent over ACP transport settings.
+
+    """
+
     url: str
 
     async def run(self) -> None:
+        """
+
+        Proxy a remote xah agent over the local ACP stdio pair.
+
+        """
         from xah.server.acp.proxy import Proxy
         from acp import run_agent
 
@@ -66,16 +92,26 @@ class Acp(sets.SubCommand):
             url=self.url,
             options=TransportOptions(host_ownership="client_passthrough"),
         )
-        return await run_agent(agent)
-
-
+        await run_agent(agent)
 
 
 class Connection(dm.Base):
+    """
+
+    Shared connection behaviour for model providers.
+
+    """
+
     retries: NonNegativeInt = 5
 
 
 class OpenAI(dm.Base):
+    """
+
+    Credentials and endpoint for the hosted OpenAI API.
+
+    """
+
     api_key: SecretStr | None = None
     base_url: str | None = None
 
@@ -93,12 +129,24 @@ class ChatGPT(dm.Base):
 
 
 class Providers(dm.Base):
+    """
+
+    Settings for each model provider.
+
+    """
+
     connection: Connection = Connection()
     openai: OpenAI = OpenAI()
     chatgpt: ChatGPT = ChatGPT()
 
 
 class Settings(sets.Base, cli_parse_args=True):
+    """
+
+    Root settings for the harness, its providers and its agent paths.
+
+    """
+
     paths = paths
     acp: CliSubCommand[Acp]
     stdio: CliImplicitFlag[bool] = False
@@ -108,35 +156,65 @@ class Settings(sets.Base, cli_parse_args=True):
     google_workspace: GoogleWorkspace = GoogleWorkspace()
     path: PathAgent = PathAgent()
     profiles: ilist[Profile] = []
-    port: int|None = None
-    host: str='localhost'
+    port: int | None = None
+    host: str = "localhost"
     is_stacktrace_private_default: bool = True
     shell: Path = Path(shutil.which("bash") or env.get("SHELL", "/bin/sh"))
-    harness_type: ClassVar
 
     @field_validator('profiles', mode='before')
     @classmethod
     def load_profiles(cls, profiles: Any) -> Any:
+        """
+
+        Accept a mapping of profile names as well as a list.
+
+        """
         if isinstance(profiles, dict):
             return [Profile(name=name, options=options) for name, options in profiles.items()]
         return profiles
 
     def model_post_init(self, __context: Any) -> None:
+        """
+
+        Default the service port from the package metadata and build mode.
+
+        """
         self.port = self.port or self.paths.metadata.port + 8000 + (int(paths.is_dev) * 1000)
 
     @cached_classproperty
     def path_agent_type(self) -> type[PathAgent]:
+        """
+
+        PathAgent class that subclasses replace for one package.
+
+        """
         return PathAgent
 
     @classmethod
     def subclass(cls, paths: PackagePaths) -> type[Self]:
+        """
 
+        Build a settings variant bound to one package's paths.
+
+        """
         package_paths = paths
 
         class PackagePath(cls.path_agent_type):
+            """
+
+            Agent paths bound to one package.
+
+            """
+
             paths = package_paths
 
         class Settings(super().subclass(paths=package_paths)):
+            """
+
+            Settings variant whose agent paths use this package.
+
+            """
+
             path: PackagePath = PackagePath()
 
         return Settings

@@ -32,6 +32,11 @@ _DISPLAY = Path(__file__).with_name('display.py').read_text()
 
 
 def _with_display(code: str) -> str:
+    """
+
+    Wrap a trailing expression in ``_show`` so Monty renders it.
+
+    """
     # Render inside Monty: converting the final value on the host unwraps protected models.
     body = ast.parse(code).body
     if not body or not isinstance(body[-1], ast.Expr):
@@ -51,7 +56,12 @@ class Kernel:
 
     """
 
-    def __init__(self, catalog: Catalog):
+    def __init__(self, catalog: Catalog) -> None:
+        """
+
+        Start an unstarted kernel bound to one tool catalog.
+
+        """
         self.catalog = catalog
         self._loaded: Catalog | None = None
         self._lock = asyncio.Lock()
@@ -60,6 +70,11 @@ class Kernel:
         self._pending_notice = ''
 
     def _response(self, output: str) -> str:
+        """
+
+        Prepend any pending reset notice and cap the output length.
+
+        """
         if self._pending_notice:
             output = '\n'.join((self._pending_notice, output))
             self._pending_notice = ''
@@ -68,14 +83,29 @@ class Kernel:
         return output.rstrip('\n')
 
     async def aclose(self) -> None:
+        """
+
+        Discard the Monty session and release its resources.
+
+        """
         self._session = None
         await self._stack.aclose()
 
     async def execute(self, code: str, dispatch: Dispatch, *, catalog: Catalog | None = None) -> str:
+        """
+
+        Run one cell under the lock, dispatching tool calls and reporting failures.
+
+        """
         catalog = self.catalog if catalog is None else catalog
         output = ''
 
         def capture(stream: str, text: str) -> None:
+            """
+
+            Accumulate streamed output up to the output cap.
+
+            """
             nonlocal output
             output += text[:MAX_OUTPUT + 1 - len(output)]
 

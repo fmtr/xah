@@ -20,28 +20,60 @@ if TYPE_CHECKING:
 
 
 class MkdirOutput(Output):
+    """
+
+    The directory path that was created.
+
+    """
+
     path: Exposed[Path]
 
     @property
     def summary(self) -> str:
+        """
+
+        One-line description of the created directory.
+
+        """
         return f"Created directory '{self.path}'."
 
     @property
     def content(self) -> list[ProjectionContent]:
+        """
+
+        Project the summary as a text block.
+
+        """
         return [self.content_block(self.summary)]
 
 
 class Input(InputBase):
+    """
+
+    Directory path to create.
+
+    """
+
     path: Annotated[Path, Permissions(Permissions.Write)] = Field(
         description="Path relative to the working directory.",
     )
 
     @property
     def title(self) -> str:
+        """
+
+        Projected title for the directory creation.
+
+        """
         return f"Creating directory `{self.path.name}`"
 
     @property
     def locations(self) -> list[ToolCallLocation]:
+        """
+
+        Location of the directory being created.
+
+        """
         return [self.tool_location(self.path)]
 
 
@@ -55,5 +87,10 @@ class Mkdir(Tool[Files], Input):
     KIND = Kinds.MOVE
 
     async def run(self) -> MkdirOutput:
+        """
+
+        Create the directory path.
+
+        """
         self.path.mkdirf()
         return MkdirOutput(path=self.path)

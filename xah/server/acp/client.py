@@ -43,6 +43,11 @@ class Permission:
 
     @property
     def details(self) -> dict[str, JsonValue]:
+        """
+
+        JSON-safe snapshot of the pending call and its options.
+
+        """
         return dict(call=self.call.model_dump(mode='json', exclude_none=True), options=[
             option.model_dump(mode='json') for option in self.options
         ])
@@ -56,6 +61,11 @@ class InteractiveClient(Client):
     """
 
     def __init__(self) -> None:
+        """
+
+        Initialize empty session state for the client.
+
+        """
         self.config: list[SessionConfigOptionSelect | SessionConfigOptionBoolean] = []
         self.commands: list[dict[str, JsonValue]] = []
         self.pending: dict[int, Permission] = {}
@@ -66,7 +76,13 @@ class InteractiveClient(Client):
         self.connection: ClientSideConnection
 
     @abstractmethod
-    def record(self, kind: str, data: JsonValue) -> None: ...
+    def record(self, kind: str, data: JsonValue) -> None:
+        """
+
+        Emit one session event to the client's transport.
+
+        """
+        ...
 
     async def connect(self, url: str, workspace: Path) -> None:
         """
@@ -98,6 +114,11 @@ class InteractiveClient(Client):
         self.record('session', session.model_dump(mode='json', exclude_none=True))
 
     async def configure(self, options: Options) -> None:
+        """
+
+        Apply each session config option to the remote session.
+
+        """
         for key, value in options.items():
             result = await self.connection.set_config_option(
                 session_id=self.session_id, config_id=key, value=value,
@@ -106,6 +127,11 @@ class InteractiveClient(Client):
             self.record('configured', result.model_dump(mode='json', exclude_none=True))
 
     async def prompt(self, message: str) -> PromptResponse:
+        """
+
+        Send one user message to the remote session.
+
+        """
         return await self.connection.prompt(session_id=self.session_id, prompt=[text_block(message)])
 
     async def session_update(
@@ -114,6 +140,11 @@ class InteractiveClient(Client):
         update: SessionUpdate | ConfigOptionUpdate | UsageUpdate,
         **kwargs: Any,
     ) -> None:
+        """
+
+        Fold a session update into local state and record it.
+
+        """
         data = update.model_dump(mode='json', exclude_none=True)
         if isinstance(update, ConfigOptionUpdate):
             self.config = update.config_options

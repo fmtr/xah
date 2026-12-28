@@ -13,14 +13,29 @@ class PackagePaths(PackagePaths):
 
     @cached_property
     def home(self) -> Path:
+        """
+
+        Base directory holding agent state.
+
+        """
         return Path("~/.agents")
 
     @cached_property
     def prompts(self) -> Path:
+        """
+
+        Directory of prompt files.
+
+        """
         return self.path / 'prompts'
 
     @cached_property
     def skills(self) -> Path:
+        """
+
+        Directory of repository skills.
+
+        """
         return self.repo / 'skills'
 
 paths = PackagePaths()

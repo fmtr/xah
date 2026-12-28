@@ -16,9 +16,19 @@ class Notifications(AbstractCapability):
     """
 
     def get_ordering(self) -> CapabilityOrdering:
+        """
+
+        Order this capability inside the context manager's wrapper.
+
+        """
         return CapabilityOrdering(wrapped_by=[AgentSummaryContextManager])
 
     def get_instructions(self) -> str | None:
+        """
+
+        Return standing instructions about feedback precedence.
+
+        """
         return 'The latest harness feedback supersedes earlier statements about the same state.'
 
     async def before_model_request(
@@ -26,6 +36,11 @@ class Notifications(AbstractCapability):
         ctx: RunContext,
         request_context: ModelRequestContext,
     ) -> ModelRequestContext:
+        """
+
+        Append queued feedback to the latest message of each message list.
+
+        """
         if not ctx.deps.feedback:
             return request_context
 

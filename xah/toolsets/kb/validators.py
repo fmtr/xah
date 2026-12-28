@@ -12,6 +12,11 @@ class CollectionValidator(Tool[Knowledgebase]):
     collection_id: str
 
     async def validate(self) -> None:
+        """
+
+        Require approval for protected collections.
+
+        """
         collection = self.toolset.collection_for(self.collection_id)
         if collection.APPROVAL:
             self.validation.approval = True

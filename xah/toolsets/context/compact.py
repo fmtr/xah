@@ -12,8 +12,19 @@ from xah.toolsets.context.toolset import Context
 
 
 class Input(InputBase):
+    """
+
+    Continuation summary replacing older conversation history.
+
+    """
+
     @property
     def title(self) -> str:
+        """
+
+        Projected title for the compaction call.
+
+        """
         return "Compacting conversation"
 
     summary: str = Field(
@@ -61,6 +72,12 @@ class Input(InputBase):
 
 @dataclass(frozen=True)
 class Compaction:
+    """
+
+    Summary text with the archive path and cell that produced it.
+
+    """
+
     summary: str
     archive_path: Path
     cell_id: str | None = None
@@ -76,6 +93,11 @@ class Compact(Tool[Context], Input):
     KIND = Kinds.THINK
 
     async def run(self) -> OutputString:
+        """
+
+        Archive history, append recovery hints and request compaction.
+
+        """
         from xah.toolsets.skills.load import Load
         from xah.toolsets.skills.toolset import Skills
         from xah.toolsets.todo.read import Read

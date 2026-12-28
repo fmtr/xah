@@ -76,6 +76,11 @@ class HarnessProjectionAwareToolClassifier(ProjectionAwareToolClassifier):
     """
 
     def _projection_kind(self, tool_name: str) -> str:
+        """
+
+        Resolve the projection kind declared by the tool, falling back to other.
+
+        """
         for toolset in self.projection_maps:
             tool_class = toolset.get_tool(tool_name, None)
             if tool_class is not None:
@@ -95,10 +100,20 @@ class HarnessModelsProvider:
     """
 
     def __init__(self, source: SessionAgentSource, models: ilist[AdapterModel]) -> None:
+        """
+
+        Serve model state from session runtimes.
+
+        """
         self.source = source
         self.models = models
 
     def get_model_state(self, session: AcpSessionContext, agent: RuntimeAgent) -> ModelSelectionState:
+        """
+
+        Report the session's available models and current selection.
+
+        """
         del agent
         runtime = self.source.get_runtime(session)
         models = runtime.deps.models
@@ -115,6 +130,11 @@ class HarnessModelsProvider:
         prompt: Sequence[PromptBlock],
         model_override: ModelOverride | None,
     ) -> ModelOverride:
+        """
+
+        Resolve the prompt's model from the session's current selection.
+
+        """
         # ACP's startup catalogue does not include models discovered in this session.
         del prompt, model_override
         runtime = self.source.get_runtime(session)
@@ -124,6 +144,11 @@ class HarnessModelsProvider:
         return current.override
 
     def set_model(self, session: AcpSessionContext, agent: RuntimeAgent, model_id: str) -> ModelSelectionState:
+        """
+
+        Select a model for the session and report the new state.
+
+        """
         runtime = self.source.get_runtime(session)
         models = runtime.deps.models
         model = models.model_id[model_id]
@@ -153,10 +178,20 @@ class HarnessBase(Generic[AgentDepsT]):
 
     @ccp
     def PathRead(cls) -> type[path.PathRead]:
+        """
+
+        The read-path option class used by this harness.
+
+        """
         return path.PathRead
 
     @ccp
     def PathWrite(cls) -> type[path.PathWrite]:
+        """
+
+        The write-path option class used by this harness.
+
+        """
         return path.PathWrite
 
     model_settings = {}
@@ -164,16 +199,31 @@ class HarnessBase(Generic[AgentDepsT]):
     stuck_loop_max_repeated = 3
 
     def __init__(self, *, model: Model | None, cwd_default: Path, settings: Settings) -> None:
+        """
+
+        Configure the harness's model, default working directory, and settings.
+
+        """
         self.model = model
         self.cwd_default = cwd_default
         self.settings = settings
 
     @ccp
     def name(cls) -> str:
+        """
+
+        The harness name, defaulting to the class name.
+
+        """
         return cls.NAME or cls.__name__
 
     @ccp
     def launch_message(cls) -> str:
+        """
+
+        Version banner logged when the harness launches.
+
+        """
         return (
             f"Launching {paths.name} v{paths.metadata.version_dev} "
             f"(corio v{corio.get_version()})"
@@ -181,6 +231,11 @@ class HarnessBase(Generic[AgentDepsT]):
 
     @classes
     def Instructions(cls) -> list[type[Instruction]]:
+        """
+
+        The instruction sources this harness declares.
+
+        """
         from xah.instructions.agent import Agent
         from xah.instructions.static import Static
 
@@ -188,18 +243,38 @@ class HarnessBase(Generic[AgentDepsT]):
 
     @classes
     def Toolsets(cls) -> list[type[ToolsetBase]]:
+        """
+
+        The toolset classes this harness declares.
+
+        """
         return []
 
     @classes
     def Commands(cls) -> list[type[Command]]:
+        """
+
+        The slash command classes this harness declares.
+
+        """
         return []
 
     @cached_property
     def deps_kwargs(self) -> dict[str, Any]:
+        """
+
+        Extra keyword arguments for constructing the deps object.
+
+        """
         return {}
 
     @cached_property
     def deps(self) -> AgentDepsT:
+        """
+
+        The harness dependencies for direct (non-ACP) use.
+
+        """
         return self.deps_type(
             settings=self.settings,
             cwd_default=self.cwd_default,
@@ -221,14 +296,29 @@ class HarnessBase(Generic[AgentDepsT]):
 
     @cached_property
     def notifications(self) -> Notifications:
+        """
+
+        The session feedback delivery capability.
+
+        """
         return Notifications()
 
     @cached_property
     def stuck_loop_detection(self) -> StuckLoopDetection:
+        """
+
+        Detect repeated identical tool calls.
+
+        """
         return StuckLoopDetection(max_repeated=self.stuck_loop_max_repeated, ignore_tools=set())
 
     @cached_property
     def model_traffic_logger(self) -> ModelTrafficLogger:
+        """
+
+        The capability logging model requests and responses.
+
+        """
         return ModelTrafficLogger(label=self.name)
 
     @cached_property
@@ -247,20 +337,40 @@ class HarnessBase(Generic[AgentDepsT]):
 
     @cached_property
     def output(self) -> type[str]:
+        """
+
+        The agent's output type.
+
+        """
         return str
 
     @ccp
     def paths(cls) -> PackagePaths | None:
+        """
+
+        The package paths for settings resolution, if any.
+
+        """
         return None
 
     @ccp
     def Settings(cls) -> type[Settings]:
+        """
+
+        The settings class used by this harness.
+
+        """
         from xah.settings import Settings
 
         return Settings
 
     @cached_property
     def agent(self) -> Agent[AgentDepsT, str]:
+        """
+
+        The configured pydantic-ai agent for direct use.
+
+        """
         agent = Agent[AgentDepsT, str](
             model=self.model,
             output_type=self.output,
@@ -275,6 +385,11 @@ class HarnessBase(Generic[AgentDepsT]):
 
     @classmethod
     def from_parent(cls, parent: HarnessDeps) -> Self:
+        """
+
+        Build a sub-harness inheriting the parent's model, settings, and options.
+
+        """
         self = cls(
             model=parent.model,
             settings=parent.settings,
@@ -302,7 +417,12 @@ class Harness(HarnessBase[AgentDepsT], Generic[AgentDepsT]):
     """
 
     @ccp
-    def TOOLSETS(cls):
+    def TOOLSETS(cls) -> type:
+        """
+
+        Catalogue of the default toolset classes.
+
+        """
         from xah.toolsets.acp.toolset import Acp as AcpToolset
         from xah.toolsets.context.toolset import Context as ContextToolset
         from xah.toolsets.fs.toolset import Files as FilesToolset
@@ -317,6 +437,12 @@ class Harness(HarnessBase[AgentDepsT], Generic[AgentDepsT]):
         from xah.toolsets.web.toolset import Web as WebToolset
 
         class Catalogue:
+            """
+
+            The default toolset classes, grouped by name.
+
+            """
+
             Acp = AcpToolset
             Context = ContextToolset
             Files = FilesToolset
@@ -334,6 +460,11 @@ class Harness(HarnessBase[AgentDepsT], Generic[AgentDepsT]):
 
     @classes
     def Toolsets(cls) -> list[type[ToolsetBase]]:
+        """
+
+        Xah's default toolset selection.
+
+        """
         return [
             cls.TOOLSETS.Context,
             cls.TOOLSETS.Files,
@@ -348,6 +479,11 @@ class Harness(HarnessBase[AgentDepsT], Generic[AgentDepsT]):
 
     @classes
     def Commands(cls) -> list[type[Command]]:
+        """
+
+        Default commands plus commands declared by providers and toolsets.
+
+        """
         from xah.commands.policy import Policy
         from xah.commands.test import Test
 
@@ -361,33 +497,68 @@ class Harness(HarnessBase[AgentDepsT], Generic[AgentDepsT]):
 
     @classes
     def Providers(cls) -> list[type[Provider]]:
+        """
+
+        The model provider classes this harness offers.
+
+        """
         return [OpenAI, ChatGPT]
 
     @cached_property
     def declared_providers(self) -> ilist[Provider]:
+        """
+
+        Instances of every declared provider, available or not.
+
+        """
         return ilist(provider(settings=self.settings) for provider in self.Providers)
 
     @cached_property
     def providers(self) -> ilist[Provider]:
+        """
+
+        The declared providers that are configured and usable.
+
+        """
         return ilist(provider for provider in self.declared_providers if provider.is_available)
 
     @cached_property
     def command_types(self) -> ilist[type[Command]]:
+        """
+
+        Commands to advertise, dropping those of unavailable providers.
+
+        """
         unavailable = {provider.Command for provider in self.declared_providers if not provider.is_available}
         return ilist(command for command in self.Commands if command not in unavailable)
 
     @property
     def stock_models(self) -> tuple[Model, ...]:
+        """
+
+        Models bundled with the harness itself.
+
+        """
         return ()
 
     @cached_property
     def models(self) -> ilist[AdapterModel]:
+        """
+
+        The initial model catalogue from provider seeds and stock models.
+
+        """
         declared = [p.build(name) for p in self.providers for name in p.seeds]
         declared.extend(CatalogueModel.from_model(model) for model in self.stock_models)
         return ilist(declared)
 
     @cached_property
     def stuck_loop_detection(self) -> StuckLoopDetection:
+        """
+
+        Detect repeated calls, ignoring edit and sleep tools.
+
+        """
         from xah.toolsets.fs.edit import Edit
         from xah.toolsets.fs.toolset import Files
         from xah.toolsets.utils.sleep import Sleep
@@ -403,6 +574,11 @@ class Harness(HarnessBase[AgentDepsT], Generic[AgentDepsT]):
 
     @cached_property
     def agent_capabilities(self) -> list[AbstractCapability]:
+        """
+
+        Xah's default capability list.
+
+        """
         return strip_none(
             *self.capabilities,
             self.notifications,
@@ -412,12 +588,22 @@ class Harness(HarnessBase[AgentDepsT], Generic[AgentDepsT]):
 
     @ccp
     def paths(self) -> PackagePaths:
+        """
+
+        The xah package paths.
+
+        """
         from xah.paths import paths
 
         return paths
 
     @ccp
     def Settings(cls) -> type[Settings]:
+        """
+
+        The settings class, subclassed when this harness uses different paths.
+
+        """
         from xah.settings import Settings as SettingsBase
         parent = next(base for base in cls.__mro__[1:] if hasattr(base, SettingsBase.__name__))
         Settings = parent.Settings
@@ -439,6 +625,11 @@ class Harness(HarnessBase[AgentDepsT], Generic[AgentDepsT]):
 
     @cached_property
     def deps_kwargs(self) -> dict[str, Any]:
+        """
+
+        Pass the runtime class into the deps object.
+
+        """
         return dict(runtime=self.Runtime)
 
     @ccp
@@ -449,12 +640,23 @@ class Harness(HarnessBase[AgentDepsT], Generic[AgentDepsT]):
 
         """
         class HarnessRuntime(cls, HarnessAcp):
+            """
+
+            The launchable runtime subclass for this harness.
+
+            """
+
             NAME = cls.name
 
         return HarnessRuntime
 
     @classmethod
     def launch(cls) -> None:
+        """
+
+        Launch the harness as an ACP application.
+
+        """
         return cls.Runtime.launch_sync()
 
     @classmethod
@@ -485,16 +687,31 @@ class HarnessAcp(Harness[DepsT], Generic[DepsT]):
         bridges: Sequence[CapabilityBridge] = (),
         usage_reporters: UsageReporterRegistry,
     ) -> None:
+        """
+
+        Bind the runtime to an ACP session, bridges, and usage reporters.
+
+        """
         self.session = session
         self.bridges = tuple(bridges)
         self.usage_reporters = usage_reporters
 
     @cached_property
     def session_id(self) -> str:
+        """
+
+        The identifier of the bound ACP session.
+
+        """
         return self.session.session_id
 
     @cached_property
     def cwd_default(self) -> Path:
+        """
+
+        The session's working directory, constrained in local runs.
+
+        """
         cwd = Path(self.session.cwd)
         if local_run and cwd.resolve() != local_run.workspace:
             raise ValueError('Local sessions must use the prepared workspace')
@@ -519,6 +736,11 @@ class HarnessAcp(Harness[DepsT], Generic[DepsT]):
 
     @cached_property
     def context_manager(self) -> AgentSummaryContextManager:
+        """
+
+        The compaction capability wired to session usage reporting.
+
+        """
         return AgentSummaryContextManager(
             include_compact_tool=False,
             on_usage_update=self.session_usage_reporter.report,
@@ -527,10 +749,20 @@ class HarnessAcp(Harness[DepsT], Generic[DepsT]):
 
     @cached_property
     def session_usage_reporter(self) -> UsageReporter:
+        """
+
+        The usage reporter registered for this session.
+
+        """
         return self.usage_reporters.for_session(self.session.session_id)
 
     @cached_property
     def deps(self) -> HarnessDeps:
+        """
+
+        The session's harness dependencies, including models and providers.
+
+        """
         return self.deps_type(
             settings=self.settings,
             cwd_default=self.cwd_default,
@@ -547,6 +779,11 @@ class HarnessAcp(Harness[DepsT], Generic[DepsT]):
 
     @cached_property
     def bridge_capabilities(self) -> list[AbstractCapability]:
+        """
+
+        Capabilities built from the configured capability bridges.
+
+        """
         return AgentBridgeBuilder(
             session=self.session,
             capability_bridges=self.bridges,
@@ -554,6 +791,11 @@ class HarnessAcp(Harness[DepsT], Generic[DepsT]):
 
     @cached_property
     def agent_capabilities(self) -> list[AbstractCapability]:
+        """
+
+        Default capabilities plus compaction and bridge capabilities.
+
+        """
         return strip_none(
             *super().agent_capabilities,
             self.context_manager,
@@ -562,6 +804,11 @@ class HarnessAcp(Harness[DepsT], Generic[DepsT]):
 
     @cached_property
     def agent(self) -> Agent[HarnessDeps, str]:
+        """
+
+        The pydantic-ai agent for this ACP session.
+
+        """
         agent = Agent[HarnessDeps, str](
             model=self.deps.model,
             output_type=self.output,
@@ -584,6 +831,11 @@ class HarnessAcp(Harness[DepsT], Generic[DepsT]):
         return asyncio.create_task(self.start_session())
 
     async def start_session(self) -> None:
+        """
+
+        Start providers, apply the default profile, and restore session state.
+
+        """
         await asyncio.gather(*(provider.startup(self.deps) for provider in self.providers))
         if profile := self.settings.profiles.name.get('default'):
             self.deps.apply_profile(profile)
@@ -603,12 +855,22 @@ class HarnessAcp(Harness[DepsT], Generic[DepsT]):
 
     @cached_property
     def session_store(self) -> FileSessionStore:
+        """
+
+        Where this session's transcript is persisted.
+
+        """
         if local_run:
             return FileSessionStore(local_run.sessions)
         return FileSessionStore(self.settings.path.sessions)
 
     @cached_property
     def approval_bridge(self) -> ApprovalBridgeMetadata:
+        """
+
+        The bridge that routes approvals through the client.
+
+        """
         from xah.toolsets.repl.approval import CellBridge
 
         return CellBridge(
@@ -627,6 +889,11 @@ class HarnessAcp(Harness[DepsT], Generic[DepsT]):
 
     @cached_property
     def agent_source(self) -> SessionAgentSource[HarnessDeps]:
+        """
+
+        The source that builds and tracks per-session agent runtimes.
+
+        """
         return self.AgentSource(
             harness_type=type(self),
             settings=self.settings,
@@ -637,10 +904,20 @@ class HarnessAcp(Harness[DepsT], Generic[DepsT]):
 
     @cached_property
     def config_options_provider(self) -> ConfigOptionsProvider:
+        """
+
+        Exposes session options through the ACP configuration API.
+
+        """
         return ConfigOptionsProvider(self.agent_source)
 
     @cached_property
     def adapter_config(self) -> AdapterConfig:
+        """
+
+        Assemble the ACP adapter configuration for this harness.
+
+        """
         from xah.commands.base import CommandsProvider
 
         selection = HarnessModelsProvider(self.agent_source, self.models)
@@ -667,6 +944,11 @@ class HarnessAcp(Harness[DepsT], Generic[DepsT]):
 
     @cached_property
     def acp_agent(self) -> AgentAcp:
+        """
+
+        The ACP agent object serving this harness.
+
+        """
         return AgentAcp(
             self.agent_source,
             config=self.adapter_config,
@@ -695,6 +977,11 @@ class HarnessAcp(Harness[DepsT], Generic[DepsT]):
 
     @cached_property
     def settings(self) -> Settings:
+        """
+
+        The settings instance for this harness's paths.
+
+        """
         return self.Settings.instance
 
     async def serve(self) -> None:
@@ -733,9 +1020,19 @@ class HarnessAcp(Harness[DepsT], Generic[DepsT]):
 
     @classmethod
     async def launch_async(cls) -> None:
+        """
+
+        Create the root runtime and serve it.
+
+        """
         self = cls(usage_reporters=UsageReporterRegistry())
         await self.serve()
 
     @classmethod
     def launch_sync(cls) -> None:
+        """
+
+        Run the async launch on a new event loop.
+
+        """
         return asyncio.run(cls.launch_async())

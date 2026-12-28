@@ -14,6 +14,11 @@ class SubTest(Command):
     value: str = "nested"
 
     async def run(self) -> SlashCommandResult:
+        """
+
+        Echo the nested command's value.
+
+        """
         result = await self.run_subs()
         if result.ran:
             return result.result
@@ -34,6 +39,11 @@ class Test(Command):
     verbose: bool = False
 
     async def run(self) -> SlashCommandResult:
+        """
+
+        Echo the parsed command arguments.
+
+        """
         result = await self.run_subs()
         if result.ran:
             return result.result

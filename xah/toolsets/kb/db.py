@@ -31,6 +31,11 @@ class WebPage(Document):
 
     @ccp
     def Point(cls) -> type[Point]:
+        """
+
+        Point class paired with this document class.
+
+        """
         point = type(
             f"{cls.__name__}{Point.__name__}",
             (Point,),
@@ -40,6 +45,11 @@ class WebPage(Document):
 
     @ccp
     def Builder(cls) -> type[Builder]:
+        """
+
+        Builder that stores this document type.
+
+        """
         return WebPageBuilder
 
 
@@ -54,9 +64,19 @@ class WebPageBuilder(Builder):
 
     @asynccontextmanager
     async def disable_hnsw(self) -> AsyncIterator[None]:
+        """
+
+        No HNSW index to disable for this collection.
+
+        """
         yield
 
     def get_point(self, data: WebPage) -> Point:
+        """
+
+        Build the hash-keyed point holding the document.
+
+        """
         point = self.Document.Point(
             id=get_hash_int(data.id),
             vector=[],

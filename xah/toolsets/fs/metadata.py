@@ -24,6 +24,12 @@ if TYPE_CHECKING:
 
 
 class FileType(StrEnum):
+    """
+
+    What kind of filesystem entry a path is.
+
+    """
+
     DIRECTORY = auto()
     FILE = auto()
     SYMLINK = auto()
@@ -31,6 +37,11 @@ class FileType(StrEnum):
 
     @classmethod
     def of(cls, path: Path) -> Self:
+        """
+
+        Classify the filesystem entry the path names.
+
+        """
         if path.is_symlink():
             return cls.SYMLINK
         if path.is_dir():
@@ -41,6 +52,12 @@ class FileType(StrEnum):
 
 
 class MetadataOutput(Output):
+    """
+
+    Filesystem metadata for one path.
+
+    """
+
     path: Exposed[Path] = Field(description="Path the metadata describes.")
     file_type: Exposed[FileType] = Field(description="What kind of filesystem entry the path is.")
     size_bytes: Exposed[int] = Field(description="Size in bytes.")
@@ -53,6 +70,11 @@ class MetadataOutput(Output):
 
     @property
     def summary(self) -> str:
+        """
+
+        Human-readable block describing the entry.
+
+        """
         return strings.trim(f"""
             Type: {self.file_type}
             Size: {self.size_bytes} bytes
@@ -64,20 +86,41 @@ class MetadataOutput(Output):
 
     @property
     def content(self) -> list[ProjectionContent]:
+        """
+
+        Project the summary as a text block.
+
+        """
         return [self.content_block(self.summary)]
 
 
 class Input(InputBase):
+    """
+
+    The path whose metadata to read.
+
+    """
+
     path: Annotated[Path, Permissions(Permissions.Read)] = Field(
         description="File or directory path relative to the working directory.",
     )
 
     @property
     def title(self) -> str:
+        """
+
+        Projected title for the metadata read.
+
+        """
         return f"Reading filesystem metadata for `{self.path.name}`"
 
     @property
     def locations(self) -> list[ToolCallLocation]:
+        """
+
+        Location of the path being inspected.
+
+        """
         return [self.tool_location(self.path)]
 
 
@@ -92,9 +135,19 @@ class Metadata(Tool[Files], Input):
 
     @property
     def file_type(self) -> FileType:
+        """
+
+        Kind of the entry being inspected.
+
+        """
         return FileType.of(self.path)
 
     async def run(self) -> MetadataOutput:
+        """
+
+        Read and assemble the entry's metadata.
+
+        """
         metadata = self.path.lstat()
         owner = pwd.getpwuid(metadata.st_uid)
         group = grp.getgrgid(metadata.st_gid)

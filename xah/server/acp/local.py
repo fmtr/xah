@@ -19,18 +19,38 @@ class LocalRun:
 
     @property
     def workspace(self) -> Path:
+        """
+
+        Directory the local session runs in.
+
+        """
         return self.directory / 'workspace'
 
     @property
     def sessions(self) -> Path:
+        """
+
+        Directory storing local session transcripts.
+
+        """
         return self.directory / 'sessions'
 
     @property
     def log(self) -> Path:
+        """
+
+        File receiving the server's stderr.
+
+        """
         return self.directory / 'server.log'
 
     @property
     def transcript(self) -> Path:
+        """
+
+        File receiving the mirrored session event stream.
+
+        """
         return self.directory / 'events.jsonl'
 
     def copy(self, source: Path, destination: Path) -> None:

@@ -24,10 +24,20 @@ class AgentAcp(PydanticAcpAgent):
     """
 
     def __init__(self, *args: Any, **kwargs: Any) -> None:
+        """
+
+        Install the xah prompt execution wrapper on startup.
+
+        """
         super().__init__(*args, **kwargs)
         self._prompt_runtime._execution = PromptExecution(self._prompt_runtime)
 
     def _build_run_kwargs(self, **kwargs: Any) -> dict[str, Any]:
+        """
+
+        Remove the request limit from agent runs.
+
+        """
         run_kwargs = super()._build_run_kwargs(**kwargs)
         run_kwargs["usage_limits"] = UsageLimits(request_limit=None)
         return run_kwargs
@@ -53,5 +63,10 @@ class AgentAcp(PydanticAcpAgent):
         await super()._record_update(session, update)
 
     def _restore_default_model(self, agent: Any, session: AcpSessionContext) -> bool:
+        """
+
+        Never fall back to a default model after an error.
+
+        """
         del agent, session  # I think stops fallback on model error.
         return False

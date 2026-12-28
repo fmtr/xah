@@ -18,6 +18,11 @@ class Todo(Toolset):
 
     @classes
     def Tools(cls) -> list[type[Tool]]:
+        """
+
+        Task-list tools exposed by this toolset.
+
+        """
         from xah.toolsets.todo.create import Create
         from xah.toolsets.todo.read import Read
         from xah.toolsets.todo.remove import Remove
@@ -28,10 +33,20 @@ class Todo(Toolset):
 
     @cached_property
     def list(self) -> TodoList:
+        """
+
+        The session's current todo list.
+
+        """
         return TodoList()
 
     @ccp
     def usage(cls) -> str:
+        """
+
+        System prompt fragment describing when to use the todo tools.
+
+        """
         names = [cls.get_name(tool) for tool in cls.Tools]
         tools = strings.join_natural(names, mask='`tool.{}`')
         return TODO_SYSTEM_PROMPT.format(tools=tools)

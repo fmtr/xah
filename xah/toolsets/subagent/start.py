@@ -15,6 +15,12 @@ if TYPE_CHECKING:
 
 
 class Input(InputBase):
+    """
+
+    Optional first prompt, read root and wait budget for the new subagent.
+
+    """
+
     prompt: str | None = None
     # toolsets: list[str] | None = None
     read: Annotated[Path | None, Permissions(Permissions.Read, default_to_cwd=False)] = None
@@ -22,12 +28,22 @@ class Input(InputBase):
 
     @property
     def title(self) -> str:
+        """
+
+        Projected title previewing the first prompt, if any.
+
+        """
         if self.prompt is None:
             return 'Start idle subagent'
         return f'Start subagent · {self.preview(self.prompt, limit=48)}'
 
     @property
     def content(self) -> list[ProjectionContent] | None:
+        """
+
+        First prompt as a block when provided.
+
+        """
         if self.prompt:
             return [self.content_block(self.prompt)]
 
@@ -41,6 +57,11 @@ class Start(SubagentTool[Subagent], Input):
     """
 
     async def run(self) -> Summary:
+        """
+
+        Start the agent with inherited policies, then submit any prompt.
+
+        """
         policies = {
             toolset.name: toolset.options.cls[Policy].value
             for toolset in self.ctx.deps.toolsets.permitted

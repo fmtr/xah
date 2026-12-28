@@ -15,10 +15,21 @@ if TYPE_CHECKING:
 
 
 class KnowledgeCollectionsOutput(Output):
+    """
+
+    Projection listing every searchable knowledge collection.
+
+    """
+
     collections: Exposed[list[ResearchHistory]]
 
     @property
     def content(self) -> list[ProjectionContent]:
+        """
+
+        Project one block per collection.
+
+        """
         return [
             self.content_block(
                 strings.trim(f"## `{collection.id}`", collection.desc)
@@ -28,8 +39,19 @@ class KnowledgeCollectionsOutput(Output):
 
 
 class Input(InputBase):
+    """
+
+    Marker input for listing knowledge collections.
+
+    """
+
     @property
     def title(self) -> str:
+        """
+
+        Projected title for the collection listing.
+
+        """
         return "Listing knowledge collections"
 
 
@@ -43,6 +65,11 @@ class List(Tool[Knowledgebase], Input):
     KIND = Kinds.READ
 
     async def run(self) -> KnowledgeCollectionsOutput:
+        """
+
+        Combine research and fixed collections into one listing.
+
+        """
         research = self.toolset.history
         fixed = [collection.history for collection in self.toolset.Collections]
         return KnowledgeCollectionsOutput(collections=research + fixed)

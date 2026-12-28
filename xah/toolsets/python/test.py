@@ -16,16 +16,33 @@ if TYPE_CHECKING:
 
 
 class TestOutput(TerminalOutput):
+    """
+
+    Projection of the terminal running the test suite.
+
+    """
+
     pass
 
 
 class Input(ProjectInput):
+    """
+
+    Tests to run, output level and whether to collect coverage.
+
+    """
+
     tests: list[str] = Field(default_factory=list, description="Test paths or pytest node IDs. Leave empty to run the complete suite.")
     verbosity: Literal["normal", "verbose", "quiet"] = Field(default="normal", description="Test output level.")
     coverage: bool = Field(default=False, description="Collect coverage and show missing lines.")
 
     @property
     def title(self) -> str:
+        """
+
+        Projected title naming the tests being run.
+
+        """
         if not self.tests:
             return "Running Python test suite"
         test_count = strings.suffix_plural(len(self.tests), "Python test")
@@ -33,6 +50,11 @@ class Input(ProjectInput):
 
     @property
     def content(self) -> list[ProjectionContent]:
+        """
+
+        Show the pytest command that will run.
+
+        """
         command = strings.join(("pytest", *self.tests))
         return [self.content_block(self.code_block(command, language="bash"))]
 
@@ -46,6 +68,11 @@ class Test(PythonProjectTool, Input):
 
     @property
     def env(self) -> dict[str, str]:
+        """
+
+        Add coverage options to the terminal environment when requested.
+
+        """
         environment = super().env
         if not self.coverage:
             return environment
@@ -60,10 +87,20 @@ class Test(PythonProjectTool, Input):
 
     @ccp
     def Output(cls) -> type[TestOutput]:
+        """
+
+        Output model projecting the test terminal.
+
+        """
         return TestOutput
 
     @cached_property
     def expression(self) -> Expression:
+        """
+
+        Shell expression running pytest at the chosen verbosity.
+
+        """
         verbosity_options = {
             "normal": [],
             "verbose": [--arg.verbose],

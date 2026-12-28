@@ -19,6 +19,7 @@ if TYPE_CHECKING:
 
     from xah.harness.manager import ToolsetsManagerAgent
     from xah.toolsets.base.common import ToolsetBase
+    from xah.toolsets.base.tool import Tool
     from xah.toolsets.repl.catalog import Catalog
     from xah.toolsets.repl.kernel import Kernel
 
@@ -31,7 +32,12 @@ class Repl(Toolset):
     """
 
     @classmethod
-    def get_name(cls, tool_class):
+    def get_name(cls, tool_class: type[Tool]) -> str:
+        """
+
+        Return the dot-free name a nested tool is exposed as in the cell.
+
+        """
         # Provider function names cannot contain dots.
         return tool_class.suffix
 
@@ -46,6 +52,11 @@ class Repl(Toolset):
         serialized_output: str,
         status: ToolCallStatus,
     ) -> ToolProjection | None:
+        """
+
+        Project only the execute tool, keeping other tools unprojected.
+
+        """
         if tool_name != 'execute':
             return None
 
@@ -67,6 +78,11 @@ class Repl(Toolset):
 
     @cached_property
     def catalog(self) -> Catalog:
+        """
+
+        Build a catalog from the currently permitted toolsets and MCP groups.
+
+        """
         from xah.toolsets.repl.catalog import Catalog
 
         permitted = self.manager.permitted
@@ -78,17 +94,30 @@ class Repl(Toolset):
 
     @cached_property
     def _remote_tools(self) -> dict[str, dict[str, ToolsetTool]]:
+        """
+
+        Cache of discovered tools per remote group, filled by prepare.
+
+        """
         return {}
 
     _configured: tuple[tuple[type[ToolsetBase], ...], frozenset[str], frozenset[str]] | None = None
 
     def invalidate_catalog(self) -> None:
+        """
+
+        Drop cached remote tools and the configured-catalog marker.
+
+        """
         self.__dict__.pop("_remote_tools", None)
         self._configured = None
 
     async def prepare(self, ctx: RunContext, code: str) -> Catalog:
-        """Resolve requested remote groups before taking the kernel lock."""
+        """
 
+        Resolve requested remote groups before taking the kernel lock.
+
+        """
         from xah.toolsets.repl.catalog import Catalog
 
         requested = Catalog.requested_namespaces(code) if len(code) <= Threshold.CELL_CODE_CHARS else set()
@@ -124,24 +153,44 @@ class Repl(Toolset):
             self._configured = configured
         return self.catalog
 
-    async def call_tool(self, name, tool_args, ctx, tool) -> str:
+    async def call_tool(self, name: str, tool_args: dict[str, Any], ctx: RunContext, tool: ToolsetTool) -> str:
+        """
+
+        Return the plain output string from the wrapped tool result.
+
+        """
         result = await super().call_tool(name, tool_args, ctx, tool)
         return result.output
 
     async def close_session(self) -> None:
+        """
+
+        Close the kernel before closing the session.
+
+        """
         kernel = self.__dict__.pop('kernel', None)
         if kernel is not None:
             await kernel.aclose()
         await super().close_session()
 
     @classes
-    def Tools(cls):
+    def Tools(cls) -> list[type[Tool]]:
+        """
+
+        Code-mode tools exposed by this toolset.
+
+        """
         from xah.toolsets.repl.execute import Execute
 
         return [Execute]
 
     @cached_property
     def kernel(self) -> Kernel:
+        """
+
+        Monty kernel bound to this toolset's catalog.
+
+        """
         from xah.toolsets.repl.kernel import Kernel
 
         return Kernel(self.catalog)

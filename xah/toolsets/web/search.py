@@ -17,6 +17,12 @@ if TYPE_CHECKING:
 
 
 class WebSearchResult(dm.Base):
+    """
+
+    One ranked result returned by a web search.
+
+    """
+
     title: Exposed[str | None] = None
     url: Exposed[str]
     content: Exposed[str | None] = None
@@ -25,20 +31,42 @@ class WebSearchResult(dm.Base):
 
 
 class WebSearchOutput(Output):
+    """
+
+    Search query, optional provider answer and its results.
+
+    """
+
     query: Exposed[str | None] = None
     answer: Exposed[str | None] = None
     results: Exposed[list[WebSearchResult]]
 
 
 class Input(InputBase):
+    """
+
+    Query to run against the configured web search provider.
+
+    """
+
     query: str = Field(description="Web search query.")
 
     @property
     def title(self) -> str:
+        """
+
+        Projected title previewing the query.
+
+        """
         return f"Searching the web for `{self.preview(self.query, limit=20)}`"
 
     @property
     def content(self) -> list[ProjectionContent]:
+        """
+
+        The full query text.
+
+        """
         return [self.content_block(f"Query: {self.query}")]
 
 
@@ -52,6 +80,11 @@ class Search(WebTool[Web], Input):
     KIND = Kinds.SEARCH
 
     async def run(self) -> WebSearchOutput:
+        """
+
+        Run the provider search and project its results.
+
+        """
         try:
             result = await self.client.search(
                 query=self.query,

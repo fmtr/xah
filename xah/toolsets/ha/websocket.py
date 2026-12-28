@@ -23,12 +23,28 @@ class HomeAssistantTerminal(WebSocketTerminal):
 
 
 class Input(InputBase):
+    """
+
+    Marker input for opening the configured Home Assistant WebSocket.
+
+    """
+
     @property
     def title(self) -> str:
+        """
+
+        Projected title for the WebSocket open.
+
+        """
         return "Opening the configured Home Assistant WebSocket"
 
     @property
     def content(self) -> list[ProjectionContent]:
+        """
+
+        Explain the pending WebSocket open.
+
+        """
         return [self.content_block("Open the configured Home Assistant endpoint at `/api/websocket`.")]
 
 
@@ -44,6 +60,11 @@ class WebSocket(Input, WebSocketOpenBase[HomeAssistantToolset]):
     TERMINAL_CLASS: ClassVar[type[Terminal]] = HomeAssistantTerminal
 
     async def run(self) -> TerminalOutput:
+        """
+
+        Open the terminal and explain the authentication flow.
+
+        """
         from xah.toolsets.ha.authenticate import Authenticate
 
         output = await super().run()
@@ -59,6 +80,11 @@ class WebSocket(Input, WebSocketOpenBase[HomeAssistantToolset]):
 
     @property
     def connection_url(self) -> str:
+        """
+
+        WebSocket URL derived from the configured HTTP URL.
+
+        """
         url = self.ctx.deps.settings.ha.url
         if not url:
             raise ToolFailed("Configure the Home Assistant URL before opening a WebSocket.")

@@ -2,6 +2,12 @@ from enum import IntEnum
 
 
 class Threshold(IntEnum):
+    """
+
+    Size and cost ceilings applied to tool inputs and outputs.
+
+    """
+
     LOCATION_FILE_BYTES = 200_000
     READ_LINE_CHARS = 20_000
     READ_BUFFER_CHARS = 100_000

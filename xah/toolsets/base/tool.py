@@ -61,8 +61,19 @@ class ToolState(dm.Base):
 
 
 class MessageList(ilist[str]):
+    """
+
+    Validation messages that render as one block.
+
+    """
+
     @property
     def text(self) -> str:
+        """
+
+        Join the messages into one block.
+
+        """
         return "\n".join(self)
 
 
@@ -100,6 +111,11 @@ class Validation(dm.Base):
     abort: bool = False
 
     def __bool__(self) -> bool:
+        """
+
+        Truth when the call requires approval.
+
+        """
         return self.approval
 
 
@@ -108,6 +124,12 @@ ToolsetT = TypeVar("ToolsetT", bound=ToolsetBase)
 
 
 class Tool(dm.Base, Generic[ToolsetT]):
+    """
+
+    One tool exposed to the model: its input, validation and run contract.
+
+    """
+
     model_config = ConfigDict(arbitrary_types_allowed=True)
     KIND: ClassVar[Kinds] = Kinds.OTHER
 
@@ -148,9 +170,19 @@ class Tool(dm.Base, Generic[ToolsetT]):
 
     @cp
     def call_id(self) -> str:
+        """
+
+        Identifier of the model's tool call.
+
+        """
         return self.ctx.tool_call_id
 
     def model_post_init(self, __context: Any) -> None:
+        """
+
+        Attach the shared state object when none was supplied.
+
+        """
         if self.state is None:
             self.state = self.State()
 
@@ -216,6 +248,11 @@ class Tool(dm.Base, Generic[ToolsetT]):
 
     @cached_property
     def cwd(self) -> Path:
+        """
+
+        Working directory configured for the run.
+
+        """
         return self.ctx.deps.options.cls[PathCwd].value
 
     @property
@@ -271,14 +308,29 @@ class Tool(dm.Base, Generic[ToolsetT]):
 
     @cached_property
     def name(self) -> str:
+        """
+
+        Registered tool name including its toolset prefix.
+
+        """
         return self.toolset.get_name(type(self))
 
     @cached_property
     def policy(self) -> Policy:
+        """
+
+        Approval policy option for this toolset.
+
+        """
         return self.toolset.options.cls[Policy]
 
     @cached_property
     def approval(self) -> bool:
+        """
+
+        Whether this policy requires approval for calls.
+
+        """
         return self.policy.approval
 
     @cached_property
@@ -292,6 +344,11 @@ class Tool(dm.Base, Generic[ToolsetT]):
 
     @property
     def is_stacktrace_private(self) -> bool:
+        """
+
+        Whether tool stack traces are hidden from the model by default.
+
+        """
         return self.ctx.deps.settings.is_stacktrace_private_default
 
     @property
@@ -347,6 +404,11 @@ class Tool(dm.Base, Generic[ToolsetT]):
         raise NotImplementedError
 
     async def on_run(self) -> Any:
+        """
+
+        Entry point that runs the tool; wrappers may override.
+
+        """
         return await self.run()
 
     async def after_approval(self) -> None:

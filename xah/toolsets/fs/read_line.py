@@ -22,6 +22,12 @@ if TYPE_CHECKING:
 
 
 class ReadLineOutput(Output):
+    """
+
+    A character range from one line and what remains after it.
+
+    """
+
     line_number: Exposed[int]
     text: Exposed[str] = Field(description="The requested character range of the line.")
     remaining: Exposed[int] = Field(
@@ -30,14 +36,29 @@ class ReadLineOutput(Output):
 
     @property
     def summary(self) -> str:
+        """
+
+        Line number and read text on one line.
+
+        """
         return f"{self.line_number}:{self.text}"
 
     @property
     def content(self) -> list[ProjectionContent]:
+        """
+
+        Project the summary as a text block.
+
+        """
         return [self.content_block(self.summary)]
 
     @property
     def locations(self) -> list[ToolCallLocation]:
+        """
+
+        Location of the read line.
+
+        """
         return [
             self.tool_location(
                 self.request.input.path,
@@ -47,6 +68,12 @@ class ReadLineOutput(Output):
 
 
 class Input(InputBase):
+    """
+
+    One line and character range to read.
+
+    """
+
     path: Annotated[Path, Permissions(Permissions.Read)] = Field(
         description="File path relative to the working directory.",
     )
@@ -68,10 +95,20 @@ class Input(InputBase):
 
     @property
     def title(self) -> str:
+        """
+
+        Projected title naming the line and file.
+
+        """
         return f"Reading line {self.line_number} from `{self.path.name}`"
 
     @property
     def locations(self) -> list[ToolCallLocation]:
+        """
+
+        Location of the line being read.
+
+        """
         return [self.tool_location(self.path, line=self.line_number - 1)]
 
 
@@ -87,6 +124,11 @@ class ReadLine(FileTool, Input):
     KIND = Kinds.READ
 
     async def run(self) -> ReadLineOutput:
+        """
+
+        Read the requested character range from one line.
+
+        """
         reader = LineReader(self.path)
         span = LineSpan(offset=self.offset, limit=self.limit)
         line_range = reader.line_range(self.line_number, span)

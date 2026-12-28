@@ -59,6 +59,11 @@ class PermissionToolCallBuilderMetadata(DefaultPermissionToolCallBuilder):
         self,
         context: PermissionRequestContextMetadata,
     ) -> ToolCallUpdate:
+        """
+
+        Append the tool's approval explanation to the rendered call.
+
+        """
         update = super().build_tool_call_update(context)
         if not context.metadata.messages.approval.text:
             return update
@@ -219,6 +224,11 @@ class SessionAgentSource(ilist[HarnessAcp[DepsT]], Generic[DepsT]):
         capability_bridges: Sequence[CapabilityBridge] = (),
         projection_maps: ilist[type[ToolsetBase]] | None = None,
     ) -> None:
+        """
+
+        Store the harness type, settings, and session plumbing.
+
+        """
         super().__init__()
         self.harness_type = harness_type
         self.settings = settings
@@ -255,6 +265,11 @@ class SessionAgentSource(ilist[HarnessAcp[DepsT]], Generic[DepsT]):
         return runtime
 
     async def get_agent(self, session: AcpSessionContext) -> Agent[DepsT, str]:
+        """
+
+        Return the session's agent after its provider startup completes.
+
+        """
         runtime = self.get_runtime(session)
         # The first session response must include the models clients can restore defaults for.
         await runtime.provider_startup
@@ -281,5 +296,10 @@ class SessionAgentSource(ilist[HarnessAcp[DepsT]], Generic[DepsT]):
         session: AcpSessionContext,
         agent: Agent[DepsT, str],
     ) -> DepsT:
+        """
+
+        Return the session's harness dependencies.
+
+        """
         del agent
         return self.get_runtime(session).deps

@@ -22,16 +22,33 @@ if TYPE_CHECKING:
 
 
 class DocumentHitsOutput(Output):
+    """
+
+    Documents matching a semantic query.
+
+    """
+
     hits: Exposed[list[Document]]
 
     @property
     def content(self) -> list[ProjectionContent]:
+        """
+
+        Project the hits, noting when the query found nothing.
+
+        """
         if not self.hits:
             return [self.content_block("The query returned no results.")]
         return super().content
 
 
 class Input(InputBase):
+    """
+
+    Semantic query text and the collection to search.
+
+    """
+
     query: str = Field(
         description=strings.trim("""
         Text query to run against the document type.
@@ -43,6 +60,11 @@ class Input(InputBase):
 
     @property
     def title(self) -> str:
+        """
+
+        Projected title naming the collection and query preview.
+
+        """
         query = self.preview(self.query, limit=20)
         return f"Searching knowledge `{self.collection_id}` for `{query}`"
 
@@ -58,9 +80,19 @@ class Query(Tool[Knowledgebase], Input):
 
     @classes
     def Validators(cls) -> list[type[Tool]]:
+        """
+
+        Validator enforcing collection access rules.
+
+        """
         return [CollectionValidator]
 
     async def run(self) -> DocumentHitsOutput | OutputString:
+        """
+
+        Run the semantic query and point the agent at chunk paging.
+
+        """
         collection = self.toolset.collection_for(self.collection_id)
         runtime_filter = None
         if collection is WebPage:

@@ -44,11 +44,21 @@ class CatalogueBackend(OpenAIProvider):
     """
 
     def __init__(self, name: str, **options: Any) -> None:
+        """
+
+        Build the provider backend tagged with its catalogue name.
+
+        """
         super().__init__(**options)
         self.catalogue_name = name
 
     @property
     def name(self) -> str:
+        """
+
+        The catalogue this backend belongs to.
+
+        """
         return self.catalogue_name
 
 
@@ -65,10 +75,20 @@ class OpenAICompatible(Provider):
 
     @cached_property
     def client_options(self) -> dict[str, Any]:
+        """
+
+        Extra options for constructing the provider backend.
+
+        """
         return {}
 
     @cached_property
     def backend(self) -> CatalogueBackend:
+        """
+
+        The OpenAI-compatible provider backend, with retry transport when configured.
+
+        """
         options = dict(self.client_options)
         retries = self.settings.providers.connection.retries
         if retries and 'http_client' not in options:
@@ -77,9 +97,19 @@ class OpenAICompatible(Provider):
 
     @cached_property
     def context_windows(self) -> dict[str, int]:
+        """
+
+        Known context window sizes by model name.
+
+        """
         return {}
 
     def build(self, name: str) -> CatalogueModel:
+        """
+
+        Build a catalogue model with the known profile for this name.
+
+        """
         profile = {}
         if name in self.context_windows:
             profile['context_window'] = self.context_windows[name]
@@ -92,6 +122,11 @@ class OpenAICompatible(Provider):
         )
 
     async def discover(self) -> list[str]:
+        """
+
+        List model names from the provider's catalogue endpoint.
+
+        """
         catalogue = self.backend.client.models.list()
         names = [model.id async for model in catalogue]
         return names
@@ -110,10 +145,20 @@ class OpenAI(OpenAICompatible):
 
     @property
     def is_available(self) -> bool:
+        """
+
+        Whether an OpenAI API key or base URL is configured.
+
+        """
         return bool(self.settings.providers.openai.api_key or self.settings.providers.openai.base_url)
 
     @cached_property
     def client_options(self) -> dict[str, Any]:
+        """
+
+        API key and base URL for the hosted OpenAI API.
+
+        """
         settings = self.settings.providers.openai
         api_key = settings.api_key.get_secret_value() if settings.api_key else 'api-key-not-set'
         return {'api_key': api_key, 'base_url': settings.base_url or 'https://api.openai.com/v1'}
@@ -128,12 +173,21 @@ class Strata(OpenAICompatible):
 
     Command = StrataCommand
     name = 'strata'
+    seeds = ()
+    model_type = OpenAIChatModel
+    model_settings = ModelSettings()
+    compaction_threshold = 0.8
     # Strata's /v1/models does not advertise reasoning levels. Deployments
     # can declare them for known models without probing the on-demand server.
     reasoning_levels = {}
 
     @cached_property
     def thinking_options(self) -> dict[str, ThinkingEffort]:
+        """
+
+        Thinking-effort options declared for known Strata models.
+
+        """
         from acp.schema import SessionConfigSelectOption
         from xah.options.thinking import ThinkingEffort
 
@@ -143,8 +197,9 @@ class Strata(OpenAICompatible):
         }
 
     def thinking_option(self, name: str) -> ThinkingEffort | None:
+        """
+
+        Return the thinking-effort option declared for a model, if any.
+
+        """
         return self.thinking_options.get(name)
-    seeds = ()
-    model_type = OpenAIChatModel
-    model_settings = ModelSettings()
-    compaction_threshold = 0.8

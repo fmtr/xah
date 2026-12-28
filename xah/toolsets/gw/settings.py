@@ -6,6 +6,12 @@ from corio import dm
 
 
 class GmailScope(StrEnum):
+    """
+
+    Gmail authorization scopes requested during the OAuth flow.
+
+    """
+
     READONLY = "https://www.googleapis.com/auth/gmail.readonly"
     MODIFY = "https://www.googleapis.com/auth/gmail.modify"
     LABELS = "https://www.googleapis.com/auth/gmail.labels"

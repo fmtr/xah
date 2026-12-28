@@ -22,29 +22,61 @@ if TYPE_CHECKING:
 
 
 class RemoveOutput(Output):
+    """
+
+    The removed path and what kind of entry it was.
+
+    """
+
     path: Exposed[Path]
     item_type: Exposed[FileType]
 
     @property
     def summary(self) -> str:
+        """
+
+        One-line description of the deleted entry.
+
+        """
         return f"{self.item_type.title()} '{self.path}' successfully deleted."
 
     @property
     def content(self) -> list[ProjectionContent]:
+        """
+
+        Project the summary as a text block.
+
+        """
         return [self.content_block(self.summary)]
 
 
 class Input(InputBase):
+    """
+
+    Path to remove.
+
+    """
+
     path: Annotated[Path, Permissions(Permissions.Write)] = Field(
         description="Path relative to the working directory.",
     )
 
     @property
     def title(self) -> str:
+        """
+
+        Projected title for the removal.
+
+        """
         return f"Removing `{self.path.name}`"
 
     @property
     def locations(self) -> list[ToolCallLocation]:
+        """
+
+        Location of the path being removed.
+
+        """
         return [self.tool_location(self.path)]
 
 
@@ -58,6 +90,11 @@ class Remove(Tool[Files], Input):
     KIND = Kinds.DELETE
 
     async def run(self) -> RemoveOutput:
+        """
+
+        Delete the file or directory tree at the path.
+
+        """
         item_type = FileType.of(self.path)
         if item_type is FileType.OTHER:
             raise ModelRetry(f"Path '{self.path}' does not exist.")

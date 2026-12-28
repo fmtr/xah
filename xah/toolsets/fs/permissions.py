@@ -27,6 +27,11 @@ class Permissions:
     Write: ClassVar[type[SelectPath]] = PathWrite
 
     def resolve(self, deps: HarnessAgentDeps, path: Path) -> Path:
+        """
+
+        Resolve the path and enforce the session permission boundary.
+
+        """
         resolved = path.resolve()
         permission = self.permission.__name__
         allowed = deps.options.name[permission].value
@@ -38,5 +43,10 @@ class Permissions:
         return resolved if path.name == '..' else entry
 
     def __post_init__(self) -> None:
+        """
+
+        Default existence checks to follow read versus write intent.
+
+        """
         if self.must_exist is None:
             self.must_exist = self.permission is self.Read

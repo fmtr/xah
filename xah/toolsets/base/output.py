@@ -15,6 +15,12 @@ from xah.toolsets.base.projection.output import ProjectionRequestOutput
 
 
 class Status(StrEnum):
+    """
+
+    Lifecycle state reported by a tool result.
+
+    """
+
     IN_PROGRESS = auto()
     COMPLETED = auto()
     FAILED = auto()
@@ -36,10 +42,20 @@ class Output(InputOutputBase, dm.Base):
 
     @property
     def output_repr(self) -> str:
+        """
+
+        Short preview of the serialized result.
+
+        """
         return self.preview(self.serialized_text, limit=100)
 
     @property
     def title(self) -> str:
+        """
+
+        Projected title combining the input title and status.
+
+        """
         return f"{self.request.input.title} {Constants.ARROW_RIGHT} `{self.status}`"
 
     @property
@@ -71,6 +87,12 @@ class Output(InputOutputBase, dm.Base):
         return result
 
 class OutputString(Output):
+    """
+
+    Plain-text tool result.
+
+    """
+
     output: str
 
     @property
@@ -114,6 +136,12 @@ class InvalidInputOutput(Output):
 
 
 class ProjectionErrorOutput(Output):
+    """
+
+    Reports a failure while projecting a tool call or result.
+
+    """
+
     request: SkipJsonSchema[ProjectionRequestInput | ProjectionRequestOutput | None] = Field(
         default=None,
         exclude=True,

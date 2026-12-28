@@ -21,16 +21,33 @@ if TYPE_CHECKING:
 
 
 class DocumentChunksOutput(Output):
+    """
+
+    Requested chunks of one stored document.
+
+    """
+
     chunks: Exposed[list[Document]]
 
     @property
     def content(self) -> list[ProjectionContent]:
+        """
+
+        Project the chunks, noting when none were found.
+
+        """
         if not self.chunks:
             return [self.content_block("No chunks were found for the requested document.")]
         return super().content
 
 
 class Input(InputBase):
+    """
+
+    Collection and document to read, with the chunk indexes to fetch.
+
+    """
+
     collection_id: str = Field(description="Collection ID for the document to fetch chunks from.")
     document_id: str = Field(description="Document ID to fetch chunks from.")
     chunks: list[int] = Field(
@@ -41,6 +58,11 @@ class Input(InputBase):
 
     @property
     def title(self) -> str:
+        """
+
+        Projected title naming the document and chunk count.
+
+        """
         chunk_count = strings.suffix_plural(len(self.chunks), "chunk")
         return f"Getting {chunk_count} from knowledge `{self.collection_id}` for `{self.document_id}`"
 
@@ -56,9 +78,19 @@ class Get(Tool[Knowledgebase], Input):
 
     @classes
     def Validators(cls) -> list[type[Tool]]:
+        """
+
+        Validator enforcing collection access rules.
+
+        """
         return [CollectionValidator]
 
     async def run(self) -> DocumentChunksOutput:
+        """
+
+        Fetch the requested chunks from the collection.
+
+        """
         collection = self.toolset.collection_for(self.collection_id)
         runtime_filter = None
         if collection is WebPage:

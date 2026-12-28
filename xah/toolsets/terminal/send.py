@@ -22,6 +22,12 @@ if TYPE_CHECKING:
 
 
 class SendOutput(TerminalOutput):
+    """
+
+    Projection of a terminal after input was written to it.
+
+    """
+
     input_id: Exposed[str] = Field(description="Identifier for the input sent to the terminal.")
 
     @property
@@ -35,6 +41,12 @@ class SendOutput(TerminalOutput):
 
 
 class Input(InputBase):
+    """
+
+    Text to write to a running terminal, with an optional trailing newline.
+
+    """
+
     terminal_id: str = Field(description="Identifier of the running terminal.")
     text: str = Field(description="Text to send to the terminal's standard input.")
     newline: bool = Field(
@@ -47,11 +59,21 @@ class Input(InputBase):
 
     @property
     def title(self) -> str:
+        """
+
+        Projected title previewing the text and target terminal.
+
+        """
         preview = self.preview(self.text, limit=20)
         return f"Sending input `{preview}` to terminal `{self.terminal_id}`"
 
     @property
     def content(self) -> list[ProjectionContent]:
+        """
+
+        The sent text as a code block, including the appended newline.
+
+        """
         text = self.text
         if self.newline:
             text += "\n"
@@ -67,26 +89,56 @@ class SendBase(TerminalManagementTool):
 
     @property
     def wire_text(self) -> str:
+        """
+
+        Exact text written to the terminal standard input.
+
+        """
         raise NotImplementedError
 
     @property
     def append_newline(self) -> bool:
+        """
+
+        Whether a line feed is appended to the written text.
+
+        """
         return True
 
     @classes
     def Validators(cls) -> list[type[Tool]]:
+        """
+
+        Validator requiring a running terminal.
+
+        """
         return [RunningTerminal]
 
     @ccp
     def Output(cls) -> type[SendOutput]:
+        """
+
+        Output class projecting the terminal after the write.
+
+        """
         return SendOutput
 
     @cp
     def input_id(self) -> str:
+        """
+
+        Short identifier derived from the call ID for this input.
+
+        """
         return get_hash_readable(self.call_id, length=4)
 
     @cp
     def output(self) -> SendOutput:
+        """
+
+        Output pairing the terminal with the sent input identifier.
+
+        """
         return self.Output(
             terminal=self.terminal,
             cwd_default=self.ctx.deps.cwd_default,
@@ -94,9 +146,19 @@ class SendBase(TerminalManagementTool):
         )
 
     def log_text(self, wire_text: str) -> str:
+        """
+
+        Form of the input written into the terminal log.
+
+        """
         return wire_text
 
     async def run(self) -> SendOutput:
+        """
+
+        Write the input, log it, then wait briefly for output activity.
+
+        """
         package_name = self.ctx.deps.settings.paths.name.upper()
         text = self.wire_text
         log_text = self.log_text(text)
@@ -127,15 +189,36 @@ class Send(Input, SendBase[Terminals]):
 
     @property
     def wire_text(self) -> str:
+        """
+
+        The requested text sent unchanged.
+
+        """
         return self.text
 
     @property
     def append_newline(self) -> bool:
+        """
+
+        Newline handling requested by the caller.
+
+        """
         return self.newline
 
 
 class RunningTerminal(ExistingTerminal):
+    """
+
+    Validator rejecting a terminal that is not running.
+
+    """
+
     async def validate(self) -> None:
+        """
+
+        Abort when the addressed terminal is not running.
+
+        """
         await super().validate()
         if self.terminal.status != TerminalStatus.RUNNING:
             raise ValidationAbort("Input can only be sent to a running terminal.")

@@ -5,8 +5,19 @@ from xah.toolsets.skills.toolset import Skills
 
 
 class Input(InputBase):
+    """
+
+    Marker input for listing available skills.
+
+    """
+
     @property
     def title(self) -> str:
+        """
+
+        Projected title for the listing call.
+
+        """
         return 'Listing available skills'
 
 
@@ -20,5 +31,10 @@ class List(Tool[Skills], Input):
     KIND = Kinds.READ
 
     async def run(self) -> OutputString:
+        """
+
+        Render every available skill id with its summary.
+
+        """
         text = self.toolset.render(sorted(self.toolset.ids), full=False)
         return OutputString(output=text)

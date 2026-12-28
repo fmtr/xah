@@ -24,21 +24,43 @@ if TYPE_CHECKING:
 
 
 class MoveOutput(Output):
+    """
+
+    The resolved source, target and operation performed.
+
+    """
+
     source: Exposed[Path]
     target: Exposed[Path]
     is_copy: Exposed[bool]
 
     @property
     def summary(self) -> str:
+        """
+
+        One-line description of the move or copy.
+
+        """
         action = "Copied" if self.is_copy else "Moved"
         return f"{action} '{self.source}' to '{self.target}'."
 
     @property
     def content(self) -> list[ProjectionContent]:
+        """
+
+        Project the summary as a text block.
+
+        """
         return [self.content_block(self.summary)]
 
 
 class Input(InputBase):
+    """
+
+    Source, destination and mode for one move or copy.
+
+    """
+
     source: Annotated[Path, Permissions(Permissions.Read)] = Field(
         description="Existing file or directory to move or copy.",
     )
@@ -53,11 +75,21 @@ class Input(InputBase):
 
     @property
     def title(self) -> str:
+        """
+
+        Projected title naming the source and destination.
+
+        """
         action = "Copying" if self.is_copy else "Moving"
         return f"{action} `{self.source.name}` to `{self.target.name}`"
 
     @property
     def locations(self) -> list[ToolCallLocation]:
+        """
+
+        Locations of the source and destination.
+
+        """
         return [
             self.tool_location(self.source),
             self.tool_location(self.target),
@@ -78,21 +110,41 @@ class Move(Tool[Files], Input):
 
     @model_validator(mode="after")
     def resolve_move_source(self) -> Self:
+        """
+
+        Require write permission on the source when moving.
+
+        """
         if not self.is_copy:
             self.source = self.resolve(self.source, Permissions(Permissions.Write))
         return self
 
     @property
     def target_entry(self) -> stat_result | None:
+        """
+
+        Stat the destination without following links, if it exists.
+
+        """
         with suppress(FileNotFoundError):
             return self.target.lstat()
         return None
 
     @property
     def source_is_regular(self) -> bool:
+        """
+
+        Whether the source is a plain regular file.
+
+        """
         return self.source.is_file() and not self.source.is_symlink()
 
     async def validate(self) -> None:
+        """
+
+        Enforce overwrite rules and require approval to replace a file.
+
+        """
         await super().validate()
         # A resumed call must use the instance that inspected the destination.
         if self.overwrite and self.ctx.tool_call_approved:
@@ -112,6 +164,11 @@ class Move(Tool[Files], Input):
         self.validation.messages.approval.append(f"This will replace the existing file '{self.target}'.")
 
     def replacement_is_current(self, entry: stat_result | None) -> bool:
+        """
+
+        Whether the destination is still the entry seen at validation.
+
+        """
         expected = self._replacement
         return (
             entry is not None
@@ -121,10 +178,20 @@ class Move(Tool[Files], Input):
         )
 
     async def after_approval(self) -> None:
+        """
+
+        Mark the approved overwrite once the user accepts.
+
+        """
         # The retained instance still holds the pre-approval RunContext.
         self._overwrite_approved = self._replacement is not None
 
     async def run(self) -> MoveOutput:
+        """
+
+        Move or copy the source, re-checking overwrite safety.
+
+        """
         entry = self.target_entry
         if entry is not None and not self._overwrite_approved:
             raise ModelRetry(f"Destination '{self.target}' already exists and has no overwrite approval.")

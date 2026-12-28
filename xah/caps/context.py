@@ -45,6 +45,11 @@ class AgentSummaryContextManager(ContextManagerCapability):
         self.request_compact()
 
     async def for_run(self, ctx: RunContext) -> AgentSummaryContextManager:
+        """
+
+        Resolve the token budget for a new agent run.
+
+        """
         budget = self.max_tokens or ctx.model.context_window or self.DEFAULT_CONTEXT_WINDOW
         self._resolved_max_tokens = budget
         self._summarization_processor.max_input_tokens = budget
@@ -67,6 +72,11 @@ class AgentSummaryContextManager(ContextManagerCapability):
     async def after_model_request(
         self, ctx: RunContext, *, request_context: ModelRequestContext, response: ModelResponse
     ) -> ModelResponse:
+        """
+
+        Report context usage measured from the model's response.
+
+        """
         if self.on_usage_update is not None and response.usage.input_tokens:
             total = response.usage.total_tokens
             budget = self._resolved_max_tokens

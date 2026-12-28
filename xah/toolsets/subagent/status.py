@@ -6,16 +6,38 @@ from xah.toolsets.subagent.toolset import Subagent
 
 
 class Input(InputBase):
+    """
+
+    Marker input for listing subagents.
+
+    """
+
     @property
     def title(self) -> str:
+        """
+
+        Projected title for the listing call.
+
+        """
         return 'List subagents'
 
 
 class StatusOutput(Output):
+    """
+
+    Projection listing every active subagent session.
+
+    """
+
     agents: Exposed[list[Summary]]
 
     @property
     def title(self) -> str:
+        """
+
+        Projected title with the session count.
+
+        """
         return f'Subagents · {len(self.agents)}'
 
 
@@ -28,4 +50,9 @@ class Status(AgentTool[Subagent], Input):
     """
 
     async def run(self) -> StatusOutput:
+        """
+
+        Summarize every registered agent.
+
+        """
         return StatusOutput(agents=[self.summary(agent) for agent in self.registry.agents])

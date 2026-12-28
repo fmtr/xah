@@ -8,6 +8,12 @@ from xah.toolsets.base.projection.input import ProjectionRequestInput
 
 @dataclass
 class ProjectionRequestOutput(ProjectionRequestInput):
+    """
+
+    A completed tool request with its serialized result and status.
+
+    """
+
     input: Input
     serialized_output: str
     status: ToolCallStatus

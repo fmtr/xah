@@ -17,6 +17,11 @@ class Instruction:
     """
 
     def __init__(self, *, ctx: RunContext[HarnessAgentDeps], harness_type: type[Harness]) -> None:
+        """
+
+        Bind the instruction to a run context and harness type.
+
+        """
         self.ctx = ctx
         self.harness_type = harness_type
 

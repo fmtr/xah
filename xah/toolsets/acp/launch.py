@@ -27,6 +27,12 @@ if TYPE_CHECKING:
 
 
 class LaunchInput(Input):
+    """
+
+    Existing workspace to reuse or a template to copy for a fresh session.
+
+    """
+
     workspace: Annotated[Path | None, Permissions(Permissions.Read, default_to_cwd=False)] = Field(
         default=None, description='Existing session directory to use in place. Omit for a fresh workspace.'
     )
@@ -36,12 +42,22 @@ class LaunchInput(Input):
 
     @model_validator(mode='after')
     def check_workspace(self) -> Self:
+        """
+
+        Reject combining an existing workspace with a template.
+
+        """
         if self.workspace and self.workspace_template:
             raise ValueError('Choose workspace or workspace_template, not both.')
         return self
 
     @property
     def content(self) -> list[ProjectionContent]:
+        """
+
+        Block describing the workspace source.
+
+        """
         if self.workspace:
             workspace = f'Use in place: {self.inline_code(str(self.workspace))}'
         elif self.workspace_template:
@@ -52,6 +68,12 @@ class LaunchInput(Input):
 
 
 class Launched(Output):
+    """
+
+    Identifier and file locations of a launched external agent.
+
+    """
+
     id: Exposed[str]
     workspace: Exposed[Path]
     log: Exposed[Path]
@@ -59,10 +81,20 @@ class Launched(Output):
 
     @property
     def title(self) -> str:
+        """
+
+        Input title extended with the launched agent id.
+
+        """
         return f'{self.request.input.title} → agent `{self.id}`'
 
     @property
     def content(self) -> list[ProjectionContent]:
+        """
+
+        Workspace, log and transcript paths.
+
+        """
         details = [
             f'- **Workspace:** {self.inline_code(str(self.workspace))}',
             f'- **Log:** {self.inline_code(str(self.log))}',
@@ -72,17 +104,38 @@ class Launched(Output):
 
     @property
     def locations(self) -> list[ToolCallLocation]:
+        """
+
+        Locations of the log and transcript files.
+
+        """
         return [self.tool_location(self.log), self.tool_location(self.transcript)]
 
 
 class LaunchBase(AgentTool):
+    """
+
+    Base that prepares a workspace and starts an external ACP agent.
+
+    """
+
     KIND = Kinds.OTHER
 
     @property
     def approval(self) -> bool:
+        """
+
+        Always require approval to launch an external application.
+
+        """
         return True
 
     async def run(self) -> Launched:
+        """
+
+        Prepare the workspace, start the agent and register it.
+
+        """
         registry = self.registry
         command = self.expression.tokens()
         if self.workspace:
@@ -105,15 +158,31 @@ class LaunchBase(AgentTool):
 
 
 class ExpressionInput(LaunchInput):
+    """
+
+    Executable and arguments forming the command that starts the agent.
+
+    """
+
     executable: str
     args: list[str] = Field(default_factory=list)
 
     @property
     def title(self) -> str:
+        """
+
+        Projected title showing the launch command.
+
+        """
         return f'Launch ACP agent {self.inline_code(str(self.expression))}'
 
     @property
     def expression(self) -> Expression:
+        """
+
+        Shell expression for the executable and its arguments.
+
+        """
         return ex(self.executable)(*self.args)
 
 

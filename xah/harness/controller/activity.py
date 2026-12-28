@@ -10,11 +10,23 @@ from xah.toolsets.terminal.terminal import TerminalStatus
 
 
 class ActivityFilter(StrEnum):
+    """
+
+    Which activity rows a view should include.
+
+    """
+
     ALL = auto()
     FAILURES = auto()
 
 
 class CallUpdate(TypedDict):
+    """
+
+    One projected tool-call update fed to the activity log.
+
+    """
+
     tool_call_id: str
     field_meta: NotRequired[dict[str, JsonValue]]
     title: NotRequired[str]
@@ -26,6 +38,11 @@ class CallUpdate(TypedDict):
 
 
 def preview(text: str, limit: int = 360) -> str:
+    """
+
+    Truncate text to the given length with an ellipsis.
+
+    """
     if len(text) <= limit:
         return text
     return f'{text[:limit - 1]}…'
@@ -33,6 +50,12 @@ def preview(text: str, limit: int = 360) -> str:
 
 @dataclass(slots=True)
 class Action:
+    """
+
+    One tool call summarized for subagent activity inspection.
+
+    """
+
     call_id: str
     turn: int
     first_event: int
@@ -50,6 +73,11 @@ class Action:
     preview_event: int | None = None
 
     def update(self, data: CallUpdate, index: int) -> None:
+        """
+
+        Merge one tool-call update into this action's state.
+
+        """
         self.last_event = index
         if 'kind' in data:
             self.kind = data['kind']
@@ -84,6 +112,11 @@ class Action:
 
     @staticmethod
     def output_preview(data: CallUpdate) -> str:
+        """
+
+        Extract a short preview of the call's output from content or raw fields.
+
+        """
         for block in data.get('content', [])[:4]:
             content = block.get('content')
             if isinstance(content, dict) and content.get('type') == 'text' and content.get('text'):
@@ -99,6 +132,11 @@ class Action:
         return ''
 
     def snapshot(self) -> dict[str, JsonValue]:
+        """
+
+        Render the action as a JSON-compatible dictionary.
+
+        """
         return dict(
             call_id=self.call_id, turn=self.turn, first_event=self.first_event, last_event=self.last_event,
             title=self.title, kind=self.kind, status=self.status, command=self.command,
@@ -109,12 +147,28 @@ class Action:
 
 
 class ActivityIndex:
+    """
+
+    Ordered rows and latest entry for one activity filter.
+
+    """
+
     def __init__(self) -> None:
+        """
+
+        Start with empty rows for every filter.
+
+        """
         self.rows: dict[ActivityFilter, list[Action]] = {key: [] for key in ActivityFilter}
         self.latest: dict[ActivityFilter, Action] = {}
         self.failed_calls: set[int] = set()
 
     def update(self, action: Action, first: bool) -> None:
+        """
+
+        Track the action, adding rows and latest entries per filter.
+
+        """
         if first:
             self.rows[ActivityFilter.ALL].append(action)
         self.latest[ActivityFilter.ALL] = action
@@ -128,12 +182,28 @@ class ActivityIndex:
 
 
 class Activity:
+    """
+
+    Tool-call activity of one run, indexed for inspection.
+
+    """
+
     def __init__(self) -> None:
+        """
+
+        Start with no recorded calls or indexes.
+
+        """
         self.calls: dict[tuple[int, str], Action] = {}
         self.all = ActivityIndex()
         self.by_tool: dict[str, ActivityIndex] = defaultdict(ActivityIndex)
 
     def record(self, event: dict[str, JsonValue], index: int) -> None:
+        """
+
+        Fold a tool-call event into the matching action and indexes.
+
+        """
         if event['kind'] not in ('tool_call', 'tool_call_update'):
             return
         data = cast(CallUpdate, event['data'])

@@ -10,19 +10,41 @@ from xah.toolsets.subagent.toolset import Subagent
 
 
 class Input(AgentInput):
+    """
+
+    Agent whose turn output is requested and which turn to read.
+
+    """
+
     turn: int | None = Field(default=None, ge=1)
 
     @property
     def title(self) -> str:
+        """
+
+        Projected title naming the addressed agent.
+
+        """
         return f'Result for agent `{self.id}`'
 
 
 class ResultOutput(Output):
+    """
+
+    Output captured for one completed subagent turn.
+
+    """
+
     turn: Exposed[int]
     output: Exposed[JsonValue]
 
     @property
     def title(self) -> str:
+        """
+
+        Input title with the returned turn number.
+
+        """
         return f'{self.request.input.title} · turn {self.turn}'
 
 
@@ -35,6 +57,11 @@ class Result(Managed[Subagent], Input):
     """
 
     async def run(self) -> ResultOutput:
+        """
+
+        Return the newest completed turn, or the requested one.
+
+        """
         for turn in reversed(self.controller.turns):
             if self.turn is not None and turn.number != self.turn:
                 continue

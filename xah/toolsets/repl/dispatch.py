@@ -23,10 +23,21 @@ if TYPE_CHECKING:
 
 @dataclass
 class Dispatcher:
+    """
+
+    Route nested tool calls from one REPL cell and handle their approvals.
+
+    """
+
     cell: Execute
     catalog: Catalog
 
     async def approve(self, ctx: RunContext, args: dict, metadata: dict, policy: Policy) -> None:
+        """
+
+        Resolve a nested call's approval through the ACP session.
+
+        """
         session = self.cell.toolset.session
         if session is None:
             raise CellDeclined(f'{ctx.tool_name} requires an approval session')
@@ -49,6 +60,11 @@ class Dispatcher:
             await ctx.deps.update_config()
 
     async def remote(self, ctx: RunContext, args: dict) -> str:
+        """
+
+        Call an MCP tool with permission checks and ACP progress updates.
+
+        """
         tool = self.catalog.remote[ctx.tool_name]
         owner = tool.toolset
         if owner not in ctx.deps.toolsets.permitted:
@@ -76,6 +92,11 @@ class Dispatcher:
                 await session.emit_update(end)
 
     async def call(self, name: str, args: dict) -> Output | str:
+        """
+
+        Dispatch one nested tool call from the cell with approvals and projection.
+
+        """
         manager = self.cell.ctx.deps.toolsets
         catalog = self.catalog
         session = self.cell.toolset.session

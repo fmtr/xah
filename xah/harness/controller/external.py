@@ -51,15 +51,30 @@ class ExternalController(Controller[str]):
 
     @property
     def status(self) -> Status:
+        """
+
+        Report disconnected when the subprocess has exited.
+
+        """
         if not self.closed and self.process.returncode is not None:
             return Status.DISCONNECTED
         return super().status
 
     @property
     def output(self) -> str:
+        """
+
+        The agent's streamed text for the current turn.
+
+        """
         return ''.join(self.chunks)
 
     def send(self, message: str) -> Turn[str]:
+        """
+
+        Start a turn and reset the streamed-chunk buffer.
+
+        """
         turn = super().send(message)
         self.chunks: list[str] = []
         self.message_id: str | None = None
@@ -67,6 +82,11 @@ class ExternalController(Controller[str]):
         return turn
 
     async def prompt(self, message: str) -> PromptResponse:
+        """
+
+        Send the prompt and record the request and response events.
+
+        """
         self.prompt_started = True
         self.record('prompt', message)
         response = await super().prompt(message)
@@ -90,6 +110,11 @@ class ExternalController(Controller[str]):
             self.chunks.append(data['content']['text'])
 
     async def cancel(self) -> None:
+        """
+
+        Cancel the in-flight prompt or the unstarted worker task.
+
+        """
         if self.status != Status.RUNNING:
             return
         if self.prompt_started:
@@ -100,4 +125,9 @@ class ExternalController(Controller[str]):
         await asyncio.gather(self.worker, return_exceptions=True)
 
     async def disconnect(self) -> None:
+        """
+
+        Close the subprocess transport and attached log files.
+
+        """
         await self.resources.aclose()

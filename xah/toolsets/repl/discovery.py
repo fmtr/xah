@@ -22,13 +22,23 @@ class Annotation:
 
     """
 
-    def __init__(self, hint: object):
+    def __init__(self, hint: object) -> None:
+        """
+
+        Unwrap an annotated hint and keep its type arguments.
+
+        """
         if get_origin(hint) is Annotated:
             hint = get_args(hint)[0]
         self.hint = hint
         self.args = [Annotation(arg) for arg in get_args(hint)]
 
     def __str__(self) -> str:
+        """
+
+        Render the type as cell-facing text.
+
+        """
         if self.hint is type(None):
             return 'None'
         if isinstance(self.hint, type):
@@ -43,6 +53,11 @@ class Annotation:
 
     @property
     def models(self) -> Iterator[type[dm.Base]]:
+        """
+
+        Yield models reachable through this type and its arguments.
+
+        """
         if isinstance(self.hint, type) and issubclass(self.hint, dm.Base):
             yield self.hint
         for arg in self.args:
@@ -56,13 +71,23 @@ class ResultInfo(Annotation):
 
     """
 
-    def __init__(self, hint: object, output: type[dm.Base] | None):
+    def __init__(self, hint: object, output: type[dm.Base] | None) -> None:
+        """
+
+        Describe a return hint, substituting the concrete output model.
+
+        """
         self.output = output
         super().__init__(self.narrow(hint))
         if get_origin(self.hint) is UnionType:
             self.args = [Annotation(self.narrow(arg.hint)) for arg in self.args]
 
     def narrow(self, hint: object) -> object:
+        """
+
+        Replace a base model hint with the configured output type.
+
+        """
         if self.output is None or not isinstance(hint, type):
             return hint
         if issubclass(hint, dm.Base) and issubclass(self.output, hint):
@@ -71,6 +96,11 @@ class ResultInfo(Annotation):
 
     @property
     def details(self) -> str:
+        """
+
+        Describe the return type and every reachable model surface.
+
+        """
         roots = list(self.models)
         pending = roots.copy()
         variants = []
@@ -97,7 +127,18 @@ class ResultInfo(Annotation):
 
 
 class ModelInfo:
-    def __init__(self, model: type[dm.Base]):
+    """
+
+    Readable field, property and method view of one exposed model.
+
+    """
+
+    def __init__(self, model: type[dm.Base]) -> None:
+        """
+
+        Describe one exposed model's fields, properties and methods.
+
+        """
         self.model = model
         self.lines: list[str] = []
         self.nested: list[type[dm.Base]] = []
@@ -116,11 +157,21 @@ class ModelInfo:
             self.method(name)
 
     def describe(self, name: str, description: str | None) -> None:
+        """
+
+        Append a one-line description for one attribute.
+
+        """
         if description:
             text = ' '.join(description.split())
             self.lines.append(f'  {name}: {text}')
 
     def attributes(self, label: str, group: dict[str, Annotation]) -> None:
+        """
+
+        List a labelled group of annotated attributes and queue nested models.
+
+        """
         if not group:
             return
         text = ', '.join(f'{name}: {hint}' for name, hint in group.items())
@@ -129,6 +180,11 @@ class ModelInfo:
             self.nested.extend(hint.models)
 
     def method(self, name: str) -> None:
+        """
+
+        Render one method signature with resolved annotations.
+
+        """
         fn = getattr(self.model, name)
         hints = get_type_hints(fn, format=Format.FORWARDREF)
         result = Annotation(hints['return'])
@@ -155,7 +211,12 @@ class Parameter:
 
     """
 
-    def __init__(self, name: str, field: FieldInfo):
+    def __init__(self, name: str, field: FieldInfo) -> None:
+        """
+
+        Describe one tool argument from its pydantic field.
+
+        """
         self.name = name
         self.field = field
         self.required = field.is_required()
@@ -166,18 +227,33 @@ class Parameter:
 
     @property
     def declaration(self) -> str:
+        """
+
+        Keyword form, carrying the default when the argument is optional.
+
+        """
         if self.required:
             return self.name
         return f'{self.name}={self.default!r}'
 
     @property
     def signature(self) -> str:
+        """
+
+        Annotated parameter form with its default.
+
+        """
         text = f'{self.name}: {self.hint}'
         if self.required:
             return text
         return f'{text} = {self.default!r}'
 
     def details(self, schema: dict) -> str:
+        """
+
+        Render the signature plus schema bounds for one argument.
+
+        """
         text = self.signature
         if self.field.description:
             description = ' '.join(self.field.description.split())
@@ -199,7 +275,18 @@ class Parameter:
 
 
 class ToolInfo:
-    def __init__(self, namespace: str, tool: type[Tool]):
+    """
+
+    Discovery view of one tool: signature, arguments and result surface.
+
+    """
+
+    def __init__(self, namespace: str, tool: type[Tool]) -> None:
+        """
+
+        Describe one tool for the cell-facing catalog.
+
+        """
         self.tool = tool
         self.name = tool.suffix
         self.cell = f'{namespace}.{self.name}'
@@ -214,11 +301,21 @@ class ToolInfo:
 
     @cached_property
     def signature(self) -> str:
+        """
+
+        Cell-facing parameter list and return type.
+
+        """
         args = ', '.join(parameter.signature for parameter in self.parameters)
         return f'({args}) -> {self.result}'
 
     @property
     def summary(self) -> str:
+        """
+
+        One-line def form with the tool description.
+
+        """
         lines = [f'def {self.name}{self.signature}']
         if self.description:
             lines.append(f'    {self.description}')
@@ -226,6 +323,11 @@ class ToolInfo:
 
     @property
     def details(self) -> str:
+        """
+
+        Full help text: signature, arguments, schemas and result surface.
+
+        """
         lines = [f'tool.{self.cell}{self.signature}', '', self.description, '', 'Arguments:']
         for parameter in self.parameters:
             detail = parameter.details(self.schema[parameter.name])

@@ -39,6 +39,12 @@ if TYPE_CHECKING:
 
 
 class AdversaryDecision(dm.Base):
+    """
+
+    Verdict on a pending shell command and the sentences justifying it.
+
+    """
+
     block: bool = Field(description="Whether the shell command should be blocked.")
     reasons: list[str] = Field(
         description="A short list of short sentences, without numbering or formatting, explaining the reasons for the decision."
@@ -54,24 +60,56 @@ class HarnessTerminalAdversary(Harness):
 
     @cached_property
     def output(self) -> type[AdversaryDecision]:
+        """
+
+        Structured decision model the reviewer must return.
+
+        """
         return AdversaryDecision
 
     @classes
     def Instructions(cls) -> list[type[Instruction]]:
+        """
+
+        No extra instructions; the review prompt and path notifications only.
+
+        """
         # The reviewer gets its review prompt and the parent's path notifications only.
         return []
 
     @classes
     def Toolsets(cls) -> list[type[ToolsetBase]]:
+        """
+
+        Read-only filesystem access for the reviewer.
+
+        """
         class Files(FilesBase):
+            """
+
+            Read-only toolset the command reviewer may use.
+
+            """
+
             @classes
             def Tools(cls) -> list[type[Tool]]:
+                """
+
+                Only the read and search tools are exposed to the reviewer.
+
+                """
                 return [Read, Search]
 
         return [Files]
 
 
 class ShellOutput(TerminalOutput):
+    """
+
+    Projection of the terminal running a shell script.
+
+    """
+
     COMMAND_LANGUAGE = None
 
     @property
@@ -85,14 +123,30 @@ class ShellOutput(TerminalOutput):
 
 
 class Input(InputBase):
+    """
+
+    Shell script to execute.
+
+    """
+
     script: str = Field(description="Shell script to execute in the working directory.")
 
     @property
     def title(self) -> str:
+        """
+
+        Projected title previewing the script.
+
+        """
         return f"Running shell script `{self.preview(self.script, limit=20)}`"
 
     @property
     def content(self) -> list[ProjectionContent]:
+        """
+
+        Script as a code block.
+
+        """
         return [self.content_block(self.code_block(self.script))]
 
 
@@ -105,22 +159,54 @@ class Run(TerminalTool[Shell], Input):
 
     @ccp
     def Output(cls) -> type[ShellOutput]:
+        """
+
+        Output class projecting the shell terminal.
+
+        """
         return ShellOutput
 
     @classes
     def Validators(cls) -> list[type[Tool]]:
+        """
+
+        Validator requiring adversarial review of the command.
+
+        """
         return [AdversarialApproval]
 
     @cached_property
     def expression(self) -> Expression:
+        """
+
+        Shell expression running the script through the configured shell.
+
+        """
         expression = ex(str(self.ctx.deps.toolsets.all.cls[Terminals].shell))
         return expression(-arg.c + self.script)
 
 
 class AdversarialApproval(Run):
+    """
+
+    Base holding the adversary review state for shell commands.
+
+    """
+
     @cached_classproperty
     def State(cls) -> type[ToolState]:
+        """
+
+        State class tracking which scripts the adversary has judged.
+
+        """
         class State(ToolState):
+            """
+
+            Script hashes the adversary has approved, declined and is reviewing.
+
+            """
+
             approveds: set[str] = Field(default_factory=set)
             declineds: set[str] = Field(default_factory=set)
             pending: dict[str, set[str]] = Field(default_factory=dict)
@@ -143,6 +229,11 @@ class AdversarialApproval(Run):
 
     @cached_property
     def untrusted_tag(self) -> str:
+        """
+
+        Fresh per-call delimiter tag for untrusted review input.
+
+        """
         # If the root agent knows or can predict its call ID, it could compute the
         # closing delimiter before submitting the command. Add fresh randomness.
         nonce = token_hex(16)
@@ -150,17 +241,32 @@ class AdversarialApproval(Run):
         return f"untrusted-{digest}"
 
     def wrap_untrusted(self, text: str) -> str:
+        """
+
+        Wrap text in this call's untrusted delimiters.
+
+        """
         opening = f"<{self.untrusted_tag}>"
         closing = f"</{self.untrusted_tag}>"
         return "\n".join((opening, text, closing))
 
     @staticmethod
     def user_text(content: str | Sequence[UserContent] | None) -> str:
+        """
+
+        Flatten prompt content to plain text.
+
+        """
         if isinstance(content, str):
             return content
         return "\n\n".join(item for item in content or () if isinstance(item, str))
 
     def transcript_turn(self, label: str, text: str) -> str:
+        """
+
+        Render one labelled turn, protecting non-user text.
+
+        """
         if label == "User":
             body = indent(text, "  ")
         else:
@@ -169,6 +275,11 @@ class AdversarialApproval(Run):
 
     @cached_property
     def transcript(self) -> str:
+        """
+
+        Conversation history rendered as review transcript turns.
+
+        """
         turns: list[str] = []
         current_prompt = self.user_text(self.ctx.prompt)
         current_prompt_seen = False
@@ -191,14 +302,29 @@ class AdversarialApproval(Run):
 
     @cached_property
     def approveds(self) -> str:
+        """
+
+        Previously vetoed block reasons.
+
+        """
         return "\n".join(sorted(self.state.approveds)) or Constants.PROMPT_NONE_SPECIFIED
 
     @cached_property
     def declineds(self) -> str:
+        """
+
+        Previously upheld block reasons.
+
+        """
         return "\n".join(sorted(self.state.declineds)) or Constants.PROMPT_NONE_SPECIFIED
 
     @cached_property
     def prompt(self) -> str:
+        """
+
+        Review prompt built from transcript, command and prior decisions.
+
+        """
         mask = strings.Mask(self.PROMPT)
         transcript = self.transcript
         command = self.wrap_untrusted(self.script)
@@ -213,6 +339,11 @@ class AdversarialApproval(Run):
 
     @cached_property
     def review_instructions(self) -> str:
+        """
+
+        Review policy text with this call's data-boundary delimiters.
+
+        """
         tag = self.untrusted_tag
         instructions = f"""
             You will receive a proposed shell command and context for reviewing it.
@@ -265,6 +396,11 @@ class AdversarialApproval(Run):
 
     @cached_property
     def harness(self) -> HarnessTerminalAdversary:
+        """
+
+        Adversary harness, switched to the configured model when set.
+
+        """
         harness = HarnessTerminalAdversary.from_parent(self.ctx.deps)
         model_id = self.toolset.options.cls[AdversaryModel].value
         if model_id == AdversaryModel.DEFAULT:
@@ -277,9 +413,19 @@ class AdversarialApproval(Run):
 
     @cached_property
     def agent(self) -> Agent[HarnessAgentDeps, AdversaryDecision]:
+        """
+
+        Reviewer agent producing the structured decision.
+
+        """
         return self.harness.agent
 
     async def get_decision(self) -> AdversaryDecision:
+        """
+
+        Run the adversary review and return its decision.
+
+        """
         decision = (
             await self.agent.run(
                 self.prompt,
@@ -290,6 +436,11 @@ class AdversarialApproval(Run):
         return decision
 
     async def validate(self) -> None:
+        """
+
+        Flag the command for approval when the adversary blocks it.
+
+        """
         if self.policy.value == Policy.Policies.FULL:
             return
 
@@ -304,9 +455,19 @@ class AdversarialApproval(Run):
             self.validation.messages.approval.extend(reasons)
 
     async def after_approval(self) -> None:
+        """
+
+        Record block reasons a human overrode for future reviews.
+
+        """
         reasons = self.state.pending.pop(self.ctx.tool_call_id, set())
         self.state.approveds.update(reasons)
 
     async def after_decline(self) -> None:
+        """
+
+        Record block reasons a human upheld for future reviews.
+
+        """
         reasons = self.state.pending.pop(self.ctx.tool_call_id, set())
         self.state.declineds.update(reasons)

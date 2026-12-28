@@ -21,6 +21,12 @@ if TYPE_CHECKING:
 
 
 class TerminalStatus(StrEnum):
+    """
+
+    Lifecycle state of a background terminal.
+
+    """
+
     CREATED = auto()
     RUNNING = auto()
     COMPLETED = auto()
@@ -30,6 +36,12 @@ class TerminalStatus(StrEnum):
 
 
 class TerminalInput(dm.Base):
+    """
+
+    Raw text sent to a terminal, with the log line recording it.
+
+    """
+
     raw: str
     log: str
     newline: bool
@@ -77,11 +89,21 @@ class Terminal(dm.Base):
 
     @property
     def runtime(self) -> float:
+        """
+
+        Seconds from start until finish or now.
+
+        """
         finished_at = self._finished_at or time.monotonic()
         return finished_at - self._started_at
 
     @property
     def output_idle(self) -> float:
+        """
+
+        Seconds since the last captured output.
+
+        """
         return time.monotonic() - self._last_output_at
 
     def tail(self, length: int | None = None) -> str:
@@ -148,6 +170,11 @@ class Terminal(dm.Base):
             self.on_status()
 
     async def start(self) -> TerminalStatus:
+        """
+
+        Create the log and start the subprocess task.
+
+        """
         self.status = TerminalStatus.RUNNING
         self.output_path.parent.mkdirf()
         self.output_path.touch()
@@ -155,6 +182,11 @@ class Terminal(dm.Base):
         return self.status
 
     async def send(self, terminal_input: TerminalInput) -> None:
+        """
+
+        Log and write input to the process stdin.
+
+        """
         raw = terminal_input.raw
         if terminal_input.newline:
             raw += "\n"
@@ -254,6 +286,11 @@ class Terminal(dm.Base):
             return
 
     async def kill(self) -> TerminalStatus:
+        """
+
+        Cancel the process task unless it already finished.
+
+        """
         if self.process.done():
             return self.status
         self.process.cancel()

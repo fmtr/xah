@@ -38,6 +38,11 @@ class Method(StrEnum):
         count: int,
         last_values: list[Any],
     ) -> str:
+        """
+
+        Use each member name as its own HTTP method value.
+
+        """
         return name
 
     DELETE = auto()
@@ -63,6 +68,11 @@ class ContentType(StrEnum):
 
     @classmethod
     def parse(cls, header: str | None) -> str:
+        """
+
+        Media type extracted from a raw Content-Type header.
+
+        """
         if header is None:
             return ""
 
@@ -84,11 +94,22 @@ class Response(Output):
 
     @property
     def title(self) -> str:
+        """
+
+        Request title extended with the response status phrase.
+
+        """
         phrase = HTTPStatus(self.status_code).phrase
         return f"{self.request.input.title} {Constants.ARROW_RIGHT} {phrase}"
 
 
 class Input(InputBase):
+    """
+
+    HTTP options shared by the request tools: method, body, headers, parameters and timeout.
+
+    """
+
     method: Annotated[
         Method,
         Field(description="The HTTP method to use."),
@@ -130,14 +151,29 @@ class RequestBase(WebTool, Input):
 
     @property
     def request_url(self) -> str:
+        """
+
+        Absolute URL the request is sent to.
+
+        """
         raise NotImplementedError
 
     @property
     def request_headers(self) -> dict[str, str]:
+        """
+
+        Headers sent with the request.
+
+        """
         raise NotImplementedError
 
     @property
     def serialized_body(self) -> str | None:
+        """
+
+        Request body encoded for the negotiated content type.
+
+        """
         if self.body is None or isinstance(self.body, str):
             return self.body
 
@@ -148,6 +184,11 @@ class RequestBase(WebTool, Input):
 
     @property
     def request_content_type(self) -> str:
+        """
+
+        Content type declared by the request headers.
+
+        """
         headers = httpx.Headers(self.request_headers)
         header = headers.get(ContentType.HEADER_LOW)
         if header is None:
@@ -156,12 +197,22 @@ class RequestBase(WebTool, Input):
         return ContentType.parse(header)
 
     def error_detail(self, error: Exception) -> str:
+        """
+
+        Failure detail naming the method and timeout.
+
+        """
         detail = super().error_detail(error)
         if isinstance(error, (TimeoutError, httpx.TimeoutException)):
             detail = f"{detail} (network timeout: {self.timeout:g}s)"
         return f"{self.method} {detail}"
 
     async def run(self) -> Response:
+        """
+
+        Send the request and project the useful response parts.
+
+        """
         try:
             async with https.AsyncClient(timeout=self.timeout, retries=self.retries) as client:
                 response = await client.request(
@@ -197,15 +248,31 @@ class RequestBase(WebTool, Input):
 
 
 class RequestInput(Input):
+    """
+
+    Request options addressed by an absolute URL.
+
+    """
+
     url: str = Field(description="The URL to request.")
     headers: dict[str, str] = Field(default_factory=dict, description="Request headers.")
 
     @property
     def title(self) -> str:
+        """
+
+        Title naming the method and previewing the URL.
+
+        """
         return f"{self.request.tool_name} **{self.method}** `{self.preview(self.url, limit=80)}`"
 
     @property
     def content(self) -> list[ProjectionContent]:
+        """
+
+        The full method and URL.
+
+        """
         return [self.content_block(f"{self.method} {self.url}")]
 
 
@@ -220,10 +287,20 @@ class EndpointInput(Input):
 
     @property
     def title(self) -> str:
+        """
+
+        Title naming the method and previewing the endpoint.
+
+        """
         return f"{self.request.tool_name} **{self.method}** `{self.preview(self.endpoint, limit=80)}`"
 
     @property
     def content(self) -> list[ProjectionContent]:
+        """
+
+        The full method and endpoint.
+
+        """
         return [self.content_block(f"{self.method} {self.endpoint}")]
 
 
@@ -238,8 +315,18 @@ class Request(RequestInput, RequestBase[Web]):
 
     @property
     def request_url(self) -> str:
+        """
+
+        The requested absolute URL.
+
+        """
         return self.url
 
     @property
     def request_headers(self) -> dict[str, str]:
+        """
+
+        Headers supplied by the caller.
+
+        """
         return self.headers

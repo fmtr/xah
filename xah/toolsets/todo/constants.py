@@ -16,6 +16,11 @@ class TodoStatus(MapEnum):
     BLOCKED = "blocked", "The todo is blocked.", "⛔"
 
     def __new__(cls, value: str, description: str, icon: str) -> Self:
+        """
+
+        Attach each member's description and display icon.
+
+        """
         member = str.__new__(cls, value)
         member._value_ = value
         member.description = description

@@ -12,6 +12,11 @@ class HomeAssistant(Toolset):
 
     @classes
     def Tools(cls) -> list[type[Tool]]:
+        """
+
+        Home Assistant tools exposed by this toolset.
+
+        """
         from xah.toolsets.ha.api import Api
         from xah.toolsets.ha.authenticate import Authenticate
         from xah.toolsets.ha.websocket import WebSocket

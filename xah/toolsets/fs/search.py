@@ -25,21 +25,45 @@ if TYPE_CHECKING:
 
 
 class SearchFile(dm.Base):
+    """
+
+    One matching file and its size.
+
+    """
+
     path: Exposed[Path]
     size: Exposed[int]
 
 
 class SearchMatch(dm.Base):
+    """
+
+    One matching line and its text.
+
+    """
+
     line_number: Exposed[int]
     line_text: Exposed[str]
 
 
 class SearchMatchGroup(dm.Base):
+    """
+
+    All matches within one file.
+
+    """
+
     path: Exposed[Path]
     matches: Exposed[list[SearchMatch]]
 
 
 class SearchOutput(Output):
+    """
+
+    Shared result fields for file and content searches.
+
+    """
+
     truncated: Exposed[bool] = Field(
         default=False,
         description="Whether the result cap cut off further results.",
@@ -47,25 +71,51 @@ class SearchOutput(Output):
 
     @property
     def summary(self) -> str:
+        """
+
+        Text rendering of the search results.
+
+        """
         raise NotImplementedError
 
     @property
     def content(self) -> list[ProjectionContent]:
+        """
+
+        Project the summary as a text block.
+
+        """
         return [self.content_block(self.summary)]
 
 
 class SearchFilesOutput(SearchOutput):
+    """
+
+    Matching files for a name/glob search.
+
+    """
+
     path: Exposed[Path]
     root: Exposed[Path]
     files: Exposed[list[SearchFile]]
 
     @property
     def title(self) -> str:
+        """
+
+        Projected title with the file-match count.
+
+        """
         count = strings.suffix_plural(len(self.files), "result")
         return f"{self.request.input.title} {Constants.ARROW_RIGHT} {count}"
 
     @property
     def summary(self) -> str:
+        """
+
+        Matching files with their sizes, one pair per line.
+
+        """
         if not self.files:
             return f"No files found in {self.path}"
 
@@ -93,18 +143,34 @@ class SearchFilesOutput(SearchOutput):
 
 
 class SearchContentOutput(SearchOutput):
+    """
+
+    Matched lines grouped by file for a content search.
+
+    """
+
     root: Path
     pattern: Exposed[str]
     groups: Exposed[list[SearchMatchGroup]]
 
     @property
     def title(self) -> str:
+        """
+
+        Projected title with the content-match count.
+
+        """
         match_count = sum(len(group.matches) for group in self.groups)
         count = strings.suffix_plural(match_count, "result")
         return f"{self.request.input.title} {Constants.ARROW_RIGHT} {count}"
 
     @property
     def summary(self) -> str:
+        """
+
+        Matched lines grouped by file.
+
+        """
         if not self.groups:
             return f"No matches for '{self.pattern}'"
 
@@ -129,6 +195,11 @@ class SearchContentOutput(SearchOutput):
 
     @property
     def locations(self) -> list[ToolCallLocation]:
+        """
+
+        Locations of every matched line.
+
+        """
         locations = []
         for group in self.groups:
             path = self.root / group.path
@@ -148,16 +219,31 @@ class SearcherBase:
     SEARCH_TIMEOUT: ClassVar[int] = 30
 
     def __init__(self, tool: Search) -> None:
+        """
+
+        Run the search on behalf of the given tool instance.
+
+        """
         self.tool = tool
 
     @cached_property
     def search_root(self) -> Path:
+        """
+
+        Directory the search walks.
+
+        """
         if self.tool.path.is_dir():
             return self.tool.path
         return self.tool.path.parent
 
     @cached_property
     def search_kwargs(self) -> dict[str, Any]:
+        """
+
+        Ripgrep options including scoped include/exclude globs.
+
+        """
         search_kwargs = dict(no_ignore=True, hidden=True)
         root = self.search_root.resolve()
         roots = [root.as_posix().lstrip('/'), root.relative_to(Path.cwd(), walk_up=True).as_posix()]
@@ -173,12 +259,22 @@ class SearcherBase:
         return search_kwargs
 
     def report_result_cap(self) -> None:
+        """
+
+        Tell the agent that results were truncated.
+
+        """
         self.tool.feedback(strings.trim(f"""
             Search hit the {self.MAX_RESULTS}-result cap; some results were omitted.
             Use a more precise search. Use exclude globs to reduce unwanted results.
         """))
 
     async def run(self) -> SearchOutput:
+        """
+
+        Run the search with a timeout and convert its results.
+
+        """
         try:
             search = asyncio.to_thread(self.search_method, **self.search_args)
             results = await asyncio.wait_for(search, timeout=self.SEARCH_TIMEOUT)
@@ -190,26 +286,62 @@ class SearcherBase:
 
     @property
     def search_method(self) -> Files | Contents:
+        """
+
+        Ripgrep entry point for this search kind.
+
+        """
         raise NotImplementedError
 
     @property
     def search_args(self) -> dict[str, Any]:
+        """
+
+        Arguments for the ripgrep entry point.
+
+        """
         raise NotImplementedError
 
     def output(self, results: ilist[Path] | ilist[SearchResult]) -> SearchOutput:
+        """
+
+        Convert raw search results into the tool output.
+
+        """
         raise NotImplementedError
 
 
 class SearcherFiles(SearcherBase):
+    """
+
+    Lists files whose names match the include/exclude globs.
+
+    """
+
     @cached_property
     def search_method(self) -> Files:
+        """
+
+        Ripgrep file-name search.
+
+        """
         return self.tool.path.search.files
 
     @cached_property
     def search_args(self) -> dict[str, Any]:
+        """
+
+        Arguments for the file-name search.
+
+        """
         return {"max_count": self.MAX_RESULTS + 1, **self.search_kwargs}
 
     def output(self, entries: ilist[Path]) -> SearchFilesOutput:
+        """
+
+        Build the file-list output with truncation reporting.
+
+        """
         root = self.tool.cwd
         files = [
             SearchFile(path=entry.resolve().relative_to(root, walk_up=True), size=entry.stat().st_size)
@@ -224,12 +356,28 @@ class SearcherFiles(SearcherBase):
 
 
 class SearcherContent(SearcherBase):
+    """
+
+    Collects lines whose content matches the regex.
+
+    """
+
     @cached_property
     def search_method(self) -> Contents:
+        """
+
+        Ripgrep content search.
+
+        """
         return self.tool.path.search.contents
 
     @cached_property
     def search_args(self) -> dict[str, Any]:
+        """
+
+        Arguments for the content search.
+
+        """
         return {
             "patterns": [self.tool.regex],
             "max_total": self.MAX_RESULTS + 1,
@@ -237,6 +385,11 @@ class SearcherContent(SearcherBase):
         }
 
     def output(self, results: ilist[SearchResult]) -> SearchContentOutput:
+        """
+
+        Group matches by file within the result cap.
+
+        """
         groups = []
         displayed = 0
         truncated = False
@@ -276,6 +429,12 @@ class SearcherContent(SearcherBase):
 
 
 class Input(InputBase):
+    """
+
+    Glob and regex criteria for the search.
+
+    """
+
     include: list[str] = Field(
         default_factory=list,
         description=strings.trim("""
@@ -304,6 +463,11 @@ class Input(InputBase):
 
     @property
     def title(self) -> str:
+        """
+
+        Projected title describing the search criteria.
+
+        """
         glob = self.preview(', '.join(self.include), limit=20)
         regex = self.preview(self.regex or "", limit=20)
 
@@ -328,6 +492,11 @@ class Input(InputBase):
 
     @property
     def locations(self) -> list[ToolCallLocation] | None:
+        """
+
+        Location of the explicit search path, if given.
+
+        """
         return [self.tool_location(self.path)] if self.path else None
 
 
@@ -341,6 +510,11 @@ class Search(Tool[FilesToolset], Input):
     KIND = Kinds.SEARCH
 
     async def run(self) -> SearchOutput:
+        """
+
+        Run the content or file search matching the given criteria.
+
+        """
         searcher_class = SearcherContent if self.regex else SearcherFiles
         searcher = searcher_class(self)
         return await searcher.run()

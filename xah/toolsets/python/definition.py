@@ -14,6 +14,12 @@ from xah.toolsets.python.analysis import AnalysisInput, AnalysisOutput, Analysis
 
 
 class Input(AnalysisInput):
+    """
+
+    Source file, line and column of the name to resolve.
+
+    """
+
     action: ClassVar[str] = "Going to definition of"
     file: Annotated[Path, Permissions(Permissions.Read, resolve_project=True)] = Field(
         description="Python source file relative to the selected project.",
@@ -23,15 +29,31 @@ class Input(AnalysisInput):
 
     @property
     def target(self) -> str:
+        """
+
+        File position of the name being resolved.
+
+        """
         return f"{self.file.name}:{self.line}:{self.column}"
 
     @property
     def locations(self) -> list[ToolCallLocation]:
+        """
+
+        Location of the name being resolved.
+
+        """
         path = (self.project or Path('.')) / self.file
         return [self.tool_location(path, line=self.line)]
 
 
 class DefinitionOutput(AnalysisOutput):
+    """
+
+    Declarations found for the name at the requested position.
+
+    """
+
     result_label = "definition"
 
 
@@ -46,9 +68,19 @@ class Definition(AnalysisTool, Input):
 
     @ccp
     def Output(cls) -> type[DefinitionOutput]:
+        """
+
+        Output model for found definitions.
+
+        """
         return DefinitionOutput
 
     def analyze(self) -> DefinitionOutput:
+        """
+
+        Goto the declaration at the requested file position.
+
+        """
         with open_python_source(self.file) as source:
             code = source.read()
         lines = split_lines(code)

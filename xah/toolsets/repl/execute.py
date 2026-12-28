@@ -11,23 +11,50 @@ from xah.toolsets.repl.toolset import Repl
 
 
 class Input(InputBase):
+    """
+
+    Python source of the cell to run.
+
+    """
+
     code: str = Field(
         description="Python source of the cell to run, retaining state from earlier cells.",
     )
 
     @property
     def title(self) -> str:
+        """
+
+        Projected title previewing the cell source.
+
+        """
         preview = self.preview(self.code, limit=20)
         return f'Execute Python cell {self.inline_code(preview)}'
 
     @property
     def content(self) -> list[ProjectionContent]:
+        """
+
+        The cell source as a Python code block.
+
+        """
         return [self.content_block(self.code_block(self.code, language='python'))]
 
 
 class ExecuteOutput(OutputString):
+    """
+
+    Captured stdout and stderr from one cell run.
+
+    """
+
     @property
     def content(self) -> list[ProjectionContent]:
+        """
+
+        Captured output as a text block, or nothing when empty.
+
+        """
         if not self.output:
             return []
         return [self.content_block(self.code_block(self.output, language='text'))]
@@ -47,10 +74,20 @@ class Execute(Tool[Repl], Input):
     """
 
     async def run(self) -> str:
+        """
+
+        Run the cell through the kernel with a catalog-scoped dispatcher.
+
+        """
         catalog = await self.toolset.prepare(self.ctx, self.code)
         dispatcher = Dispatcher(self, catalog)
 
         async def invoke(name: str, args: dict[str, Any]) -> Output | str:
+            """
+
+            Call one catalog tool, unwrapping plain string results.
+
+            """
             output = await dispatcher.call(name, args)
             return output.output if isinstance(output, OutputString) else output
 
