@@ -72,7 +72,7 @@ async def test_path_notifications_delivery_and_provider_prefix(tmp_path):
 
 
 @pytest.mark.asyncio
-async def test_each_path_option_notifies_once_per_value(tmp_path):
+async def test_each_path_option_queues_only_its_latest_value(tmp_path):
     root = Path(tmp_path)
     (root / 'area').mkdir()
     deps = HarnessDeps(cwd_default=root)
@@ -83,12 +83,28 @@ async def test_each_path_option_notifies_once_per_value(tmp_path):
     assert len(deps.feedback) == 3
 
     deps.set_config_value(PathWrite.__name__, 'area')
-    assert len(deps.feedback) == 4
+    assert len(deps.feedback) == 3
     assert sum(str(root / 'area') in part.content for part in deps.feedback) == 1
 
     deps.set_config_value(PathRead.__name__, 'area')
     deps.set_config_value(PathCwd.__name__, 'area')
-    assert len(deps.feedback) == 6
+    assert len(deps.feedback) == 3
+    assert all(str(root / 'area') in part.content for part in deps.feedback)
+
+
+def test_restored_paths_replace_pending_profile_grants(tmp_path):
+    from xah.options.profile import Profile
+
+    root = Path(tmp_path).resolve()
+    deps = HarnessDeps(cwd_default=root)
+    deps.notify_options()
+    deps.apply_profile(Profile(options={PathWrite.__name__: '/'}))
+    for option in (PathWrite, PathRead):
+        deps.set_config_value(option.__name__, '.')
+    deps.notify_options()
+
+    assert len(deps.feedback) == 3
+    assert all(str(root) in part.content for part in deps.feedback)
 
 
 def test_compaction_reannounces_selected_paths(tmp_path):

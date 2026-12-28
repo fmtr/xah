@@ -99,7 +99,7 @@ class SelectPath(options.Select):
         Announce the directory permission to the model.
 
         """
-        deps.feedback.notify(strings.trim(self.PERMISSION.format(value=self.value)))
+        deps.feedback.notify(strings.trim(self.PERMISSION.format(value=self.value)), key=self.id)
 
     def after_compress(self, deps: HarnessAgentDeps) -> None:
         """

@@ -48,17 +48,24 @@ class Feedback(list[SystemPromptPart]):
         """
         super().__init__()
         self.ready = asyncio.Event()
+        self.pending: dict[str, int] = {}
 
-    def notify(self, message: str | SystemPromptPart) -> None:
+    def notify(self, message: str | SystemPromptPart, *, key: str | None = None) -> None:
         """
 
-        Queue a message as harness feedback, skipping one already pending.
+        Replace pending state by key, or skip identical unkeyed feedback.
 
         """
         if isinstance(message, str):
             message = SystemPromptPart(content=strings.trim(HARNESS_FEEDBACK, message))
 
-        if message.content not in {part.content for part in self}:
+        if key is not None:
+            if key in self.pending:
+                self[self.pending[key]] = message
+                return
+            self.pending[key] = len(self)
+            self.append(message)
+        elif message.content not in {part.content for part in self}:
             self.append(message)
 
     def append(self, message: SystemPromptPart) -> None:
@@ -77,6 +84,7 @@ class Feedback(list[SystemPromptPart]):
 
         """
         super().clear()
+        self.pending.clear()
         self.ready.clear()
 
 
