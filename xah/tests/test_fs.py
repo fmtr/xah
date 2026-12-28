@@ -274,6 +274,84 @@ def test_patch_rejects_escape_from_write_root(tmp_path, path):
     assert outside.read_text() == 'old\n'
 
 
+def test_patch_rejects_skipped_hunk_even_with_a_nonempty_diff(tmp_path):
+    import mpatch
+
+    path = tmp_path / 'sample.txt'
+    original = 'before\nmiddle\nend\n'
+    path.write_text(original)
+    patch = """--- a/sample.txt
++++ b/sample.txt
+@@ -1 +1 @@
+-before
++after
+@@ -3 +3 @@
+ end
+"""
+    # The second hunk contains only context. The first makes the overall diff nonempty.
+    preview = mpatch.apply_patches_to_dir_atomic(
+        mpatch.parse_auto(patch), tmp_path, fuzz_factor=1.0, dry_run=True,
+    )
+    result = preview.results[path.name]
+    assert preview.all_applied_cleanly
+    assert result.diff
+    assert [hunk.status for hunk in result.report.hunk_results] == ['Applied', 'Skipped']
+
+    tool = make(Patch, context(tmp_path), patch=patch)
+    with pytest.raises(ModelRetry) as error:
+        asyncio.run(tool.run())
+    assert path.name in error.value.message
+    assert path.read_text() == original
+
+
+def test_patch_noop_rejects_entire_batch(tmp_path):
+    first = tmp_path / 'first.txt'
+    second = tmp_path / 'second.txt'
+    first.write_text('before\n')
+    second.write_text('same\n')
+    patch = """--- a/first.txt
++++ b/first.txt
+@@ -1 +1 @@
+-before
++after
+--- a/second.txt
++++ b/second.txt
+@@ -1 +1 @@
+-same
++same
+"""
+    tool = make(Patch, context(tmp_path), patch=patch)
+    with pytest.raises(ModelRetry) as error:
+        asyncio.run(tool.run())
+    assert second.name in error.value.message
+    assert first.read_text() == 'before\n'
+    assert second.read_text() == 'same\n'
+
+
+@pytest.mark.parametrize('extra', [0, 1])
+def test_patch_preview_limit_does_not_affect_write(tmp_path, extra):
+    path = Path(tmp_path) / 'sample.txt'
+    prefix = 'x' * (Threshold.DIFF_CHARS // 2 - 3 + extra) + '\n'
+    path.write_text(prefix + 'a\n')
+    patch = """--- a/sample.txt
++++ b/sample.txt
+@@ -2 +2 @@
+-a
++b
+"""
+    result = asyncio.run(make(Patch, context(tmp_path), patch=patch).run())
+    assert path.read_text() == prefix + 'b\n'
+    assert result.paths == [path]
+    preview, summary = result.content
+    assert summary.content.text == result.summary
+    if extra:
+        assert preview.type == 'content'
+        assert str(path) in preview.content.text
+    else:
+        assert preview.type == 'diff'
+        assert preview.new_text == path.read_text()
+
+
 def test_env_file_requires_approval(tmp_path):
     Path(tmp_path / ".env").write_text("KEY=value\n")
     ctx = context(tmp_path)

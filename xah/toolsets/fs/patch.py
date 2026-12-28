@@ -35,7 +35,10 @@ class FilePatchOutput(Output):
 
     @property
     def content(self) -> list[ProjectionContent]:
-        blocks = [diff.content for diff in self.diffs]
+        blocks = [
+            self.content_block(f'Patch applied. {diff.note}') if diff.is_oversized else diff.content
+            for diff in self.diffs
+        ]
         blocks.append(self.content_block(self.summary))
         return blocks
 
@@ -134,6 +137,23 @@ class Patch(Tool[Files], Input):
                 texts[path] = path.read_text() if path.is_file() else ''
         return texts
 
+    @staticmethod
+    def check_batch(batch: mpatch.BatchResult) -> None:
+        errors = []
+        for path, result in batch.results.items():
+            if isinstance(result, str):
+                errors.append(f"{path}: {result}")
+                continue
+            for failure in result.report.failures:
+                errors.append(f"{path}, hunk {failure.hunk_index}: {failure.reason}")
+            for index, hunk in enumerate(result.report.hunk_results, start=1):
+                if hunk.status == 'Skipped':
+                    errors.append(f"{path}, hunk {index}: not applied (skipped)")
+            if result.report.all_applied_cleanly and result.diff == '':
+                errors.append(f"{path}: patch would leave the file unchanged")
+        if errors or not batch.all_applied_cleanly:
+            raise ModelRetry(strings.trim('Patch did not apply cleanly.', *errors))
+
     async def run(self) -> FilePatchOutput:
         paths = self.paths
         root = self.deps.options.name[Permissions.Write.__name__].value
@@ -141,17 +161,12 @@ class Patch(Tool[Files], Input):
         patches = mpatch.parse_auto(self.patch)
         for item, path in zip(patches, paths, strict=True):
             item.file_path = path.relative_to(root)
+        # A clean batch can contain skipped hunks or identical replacements.
+        preview = mpatch.apply_patches_to_dir_atomic(patches, root, fuzz_factor=1.0, dry_run=True)
+        self.check_batch(preview)
         before = self.snapshot(paths)
         batch = mpatch.apply_patches_to_dir_atomic(patches, root, fuzz_factor=1.0)
-        if not batch.all_applied_cleanly:
-            errors = []
-            for path, result in batch.results.items():
-                if isinstance(result, str):
-                    errors.append(f"{path}: {result}")
-                    continue
-                for failure in result.report.failures:
-                    errors.append(f"{path}, hunk {failure.hunk_index}: {failure.reason}")
-            raise ModelRetry(strings.trim('Patch did not apply cleanly.', *errors))
+        self.check_batch(batch)
         after = self.snapshot(paths)
         diffs = [
             Diff(path=str(path), old_text=text, new_text=after[path])

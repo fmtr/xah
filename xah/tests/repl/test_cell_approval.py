@@ -158,6 +158,9 @@ async def test_patch_completion_projects_native_diffs(tmp_path, monkeypatch):
     root = Path(tmp_path).resolve()
     first = root / 'first.txt'
     first.write_text('header\nbefore\n')
+    large = root / 'large.txt'
+    prefix = 'z' * 15_000 + '\n'
+    large.write_text(prefix + 'old\n')
     removed = root / 'removed.txt'
     removed.write_text('obsolete\n')
     patch = """--- a/first.txt
@@ -169,6 +172,11 @@ async def test_patch_completion_projects_native_diffs(tmp_path, monkeypatch):
 +++ b/new.txt
 @@ -0,0 +1 @@
 +created
+--- a/large.txt
++++ b/large.txt
+@@ -2 +2 @@
+-old
++saved
 --- a/removed.txt
 +++ /dev/null
 @@ -1 +0,0 @@
@@ -184,6 +192,9 @@ async def test_patch_completion_projects_native_diffs(tmp_path, monkeypatch):
         updates = session.client.updates_of_type(ToolCallProgress)
         end, = [call for call in updates if call.tool_call_id == start.tool_call_id and call.status == 'completed']
         diffs = {item.path: (item.old_text, item.new_text) for item in end.content if item.type == 'diff'}
+        assert large.read_text() == prefix + 'saved\n'
+        notes = [item.content.text for item in end.content if item.type == 'content']
+        assert any(str(large) in note for note in notes)
         assert diffs == {
             str(first): ('header\nbefore\n', 'header\nafter\n'),
             str(root / 'new.txt'): ('', 'created\n'),

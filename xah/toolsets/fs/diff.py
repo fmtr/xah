@@ -70,10 +70,10 @@ class Diff(dm.Base):
     def note(self) -> str:
         """
 
-        Text explaining why the diff was skipped.
+        Explain why the preview is unavailable.
 
         """
         return (
-            f"Skipped a {self.size:,} character diff for {self.path}, "
-            f"which exceeds the {Threshold.DIFF_CHARS:,} character projection limit."
+            f"Diff preview omitted for {self.path}: the before and after text totals "
+            f"{self.size:,} characters (preview limit: {Threshold.DIFF_CHARS:,})."
         )
