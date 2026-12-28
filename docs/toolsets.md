@@ -66,9 +66,12 @@ The Python tool `xah.toolsets.fs.patch.Patch` exposes the target paths as `paths
 
 ## File search and metadata
 
-The REPL receives all results. Filename searches return `files` with `path` and `size` (bytes), plus `largest(n)`. With `regex`, iterate `groups`; each group has a `path` and `matches` with `line_number` and `line_text`. Both forms expose `paths`. The ACP card previews at most 100 results as YAML and shortens long lines. The preview does not modify the object in the cell.
+`tool.files.search` returns paths relative to the working directory, even when searching a subdirectory. It searches recursively by default. Use `include=['./*']` for immediate children only. Dotfiles and hidden directories are skipped at every depth. Pass `exclude=[]` to include them, or supply your own list to replace the default `['.*']`.
 
-`tool.files.search` returns paths relative to the working directory, even when searching a subdirectory. Use `exclude` to skip generated files or directories. For example, `exclude=['*.tmp', 'build/**']` skips temporary files at any depth and the build directory at the search root.
+- Without `regex`, `paths` includes files and directories, even empty ones. Use `directories` for folders or `files` for file records with `path` and `size` (bytes). Pass a file record's `path` to Read. `largest(n)` returns the largest matching files.
+- With `regex`, `paths` contains only files with matching content. Each entry in `groups` has a `path` and `matches` with `line_number` and `line_text`.
+
+The REPL receives all results. The ACP card previews at most 100 results as YAML and shortens long lines without modifying the object in the cell.
 
 `tool.files.metadata` reports the type, size, ownership, permission bits and modification time without reading the contents. For symbolic links, both the directory entry and its resolved target must be within the permitted root. Metadata describes the link itself. `tool.files.remove` removes the link, leaving its target intact.
 

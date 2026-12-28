@@ -26,6 +26,7 @@ from pydantic_deep import StuckLoopDetection
 from xah.paths import paths
 from xah.caps.context import AgentSummaryContextManager
 from xah.caps.notifications import Notifications
+from xah.caps.tool_calls import ToolCallRetry
 from xah.caps.traffic import ModelTrafficLogger
 from xah.instructions.base import Instruction
 from xah.instructions.registry import Instructions as InstructionRegistry
@@ -293,6 +294,10 @@ class HarnessBase(Generic[AgentDepsT]):
 
         """
         return []
+
+    @cached_property
+    def tool_call_retry(self) -> ToolCallRetry:
+        return ToolCallRetry()
 
     @cached_property
     def notifications(self) -> Notifications:
@@ -582,6 +587,7 @@ class Harness(HarnessBase[AgentDepsT], Generic[AgentDepsT]):
         return strip_none(
             *self.capabilities,
             self.notifications,
+            self.tool_call_retry,
             # self.stuck_loop_detection,
             self.model_traffic_logger,
         )

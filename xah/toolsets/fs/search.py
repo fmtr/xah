@@ -74,13 +74,14 @@ class SearchOutput(Output):
 class SearchFilesOutput(SearchOutput):
     """
 
-    Matching files for a name/glob search.
+    Matching files and directories for a glob search.
 
     """
 
     path: Exposed[Path]
     root: Exposed[Path]
     files: Exposed[list[SearchFile]]
+    directories: Exposed[list[Path]]
 
     @property
     def title(self) -> str:
@@ -89,27 +90,31 @@ class SearchFilesOutput(SearchOutput):
         Projected title with the file-match count.
 
         """
-        count = strings.suffix_plural(len(self.files), "result")
+        count = strings.suffix_plural(len(self.files) + len(self.directories), "result")
         return f"{self.request.input.title} {Constants.ARROW_RIGHT} {count}"
 
     @property
     def summary(self) -> str:
         """
 
-        Matching files with their sizes, one pair per line.
+        Preview matching directories and files with file sizes.
 
         """
-        files = [file.model_dump(mode='json') for file in self.files[:self.PREVIEW_RESULTS]]
-        return yml.to_yaml({'total': len(self.files), 'files': files}).rstrip()
+        limit = max(self.PREVIEW_RESULTS // 2, self.PREVIEW_RESULTS - len(self.files))
+        directories = [str(path) for path in self.directories[:limit]]
+        remaining = self.PREVIEW_RESULTS - len(directories)
+        files = [file.model_dump(mode='json') for file in self.files[:remaining]]
+        total = len(self.files) + len(self.directories)
+        return yml.to_yaml({'total': total, 'directories': directories, 'files': files}).rstrip()
 
     @property
     def paths(self) -> Exposed[list[Path]]:
         """
 
-        Matching paths relative to the search root.
+        All matching file and directory paths relative to the working directory.
 
         """
-        return [file.path for file in self.files]
+        return [file.path for file in self.files] + self.directories
 
     def largest(self, n: int = 10) -> Exposed[list[SearchFile]]:
         """
@@ -177,7 +182,7 @@ class SearchContentOutput(SearchOutput):
     def paths(self) -> Exposed[list[Path]]:
         """
 
-        Paths with matches, relative to the search root.
+        File paths with matching content, relative to the working directory.
 
         """
         return [group.path for group in self.groups]
@@ -225,6 +230,12 @@ class SearcherBase:
             return self.tool.path
         return self.tool.path.parent
 
+    @staticmethod
+    def pattern(glob: str) -> str:
+        if '/' not in glob:
+            return f'**/{glob}'
+        return glob.removeprefix('./')
+
     @cached_property
     def search_kwargs(self) -> dict[str, Any]:
         """
@@ -238,9 +249,9 @@ class SearcherBase:
         globs = []
         for prefix, patterns in [('', self.tool.include), ('!', self.tool.exclude)]:
             for pattern in patterns:
-                glob = pattern if '/' in pattern else f'**/{pattern}'
+                glob = self.pattern(pattern)
                 for base in roots:
-                    scoped = glob if base in ('', '.') else f'**/{base}/{glob}'
+                    scoped = f'/{glob}' if base in ('', '.') else f'**/{base}/{glob}'
                     globs.append(prefix + scoped)
         if globs:
             search_kwargs['globs'] = globs
@@ -311,7 +322,20 @@ class SearcherFiles(SearcherBase):
         Arguments for the file-name search.
 
         """
-        return self.search_kwargs
+        options = dict(self.search_kwargs, include_dirs=True)
+        patterns = [self.pattern(glob) for glob in self.tool.include]
+        if patterns and all('**' not in pattern for pattern in patterns):
+            options['max_depth'] = max(pattern.count('/') for pattern in patterns) + 1
+        return options
+
+    def matches_directory(self, entry: Path) -> bool:
+        # Ripgrep returns traversal directories even when they don't match an include.
+        relative = entry.relative_to(self.search_root)
+        if not relative.parts:
+            return False
+        if not self.tool.include:
+            return True
+        return any(relative.full_match(self.pattern(glob)) for glob in self.tool.include)
 
     def output(self, entries: ilist[Path]) -> SearchFilesOutput:
         """
@@ -320,12 +344,16 @@ class SearcherFiles(SearcherBase):
 
         """
         root = self.tool.cwd
-        files = [
-            SearchFile(path=entry.resolve().relative_to(root, walk_up=True), size=entry.stat().st_size)
-            for entry in entries
-        ]
+        files = []
+        directories = []
+        for entry in entries:
+            path = entry.resolve().relative_to(root, walk_up=True)
+            if not entry.is_dir():
+                files.append(SearchFile(path=path, size=entry.stat().st_size))
+            elif self.matches_directory(entry):
+                directories.append(path)
 
-        return SearchFilesOutput(path=self.tool.path, root=root, files=files)
+        return SearchFilesOutput(path=self.tool.path, root=root, files=files, directories=directories)
 
 
 class SearcherContent(SearcherBase):
@@ -394,15 +422,16 @@ class Input(InputBase):
     include: list[str] = Field(
         default_factory=list,
         description=strings.trim("""
-            Include files matching any of these globs (not regex). Omit for all files.
+            List files and directories recursively by default. Use ["./*"] for immediate children only.
             ["*.py", "*.pyi"] matches filenames at any depth. Globs with / start at the search path:
             src/*.py matches direct children, while src/**/*.py also searches subdirectories.
         """),
     )
     exclude: list[str] = Field(
-        default_factory=list,
+        default=['.*'],
         description=strings.trim("""
-            Exclude files matching any of these globs, even if included. Omit for no exclusions.
+            Omit to skip dotfiles and hidden directories at every depth. Pass [] to include them.
+            A supplied list replaces the default and takes precedence over include.
             Do not prefix with !. Use ["*.tmp", "build/**", "**/.venv/**"] to skip temporary files
             anywhere, the top-level build directory and virtual environments at any depth.
         """),
@@ -459,7 +488,7 @@ class Input(InputBase):
 class Search(Tool[FilesToolset], Input):
     """
 
-    Search for files or file contents.
+    List matching files and directories (including empty ones), or search file contents.
 
     """
 

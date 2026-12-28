@@ -3,7 +3,7 @@ from functools import cached_property
 import pytest
 from acp.schema import ToolCallProgress, ToolCallStart
 from cached_classproperty import cached_classproperty
-from corio import jsn
+from corio import Path, jsn
 from pydantic import Field
 from pydantic_acp import BlackBoxHarness, MemorySessionStore
 from pydantic_ai.messages import ToolReturnPart
@@ -19,6 +19,11 @@ from xah.toolsets.base.output import Output
 from xah.toolsets.base.tool import Tool, ToolState
 from xah.toolsets.base.toolset import Toolset
 from xah.toolsets.repl.expose import Exposed
+from xah.toolsets.fs.read import Read
+from xah.toolsets.fs.search import Search
+from xah.toolsets.fs.toolset import Files
+from xah.toolsets.repl.execute import Execute
+from xah.toolsets.repl.toolset import Repl
 
 
 class VaultOutput(Output):
@@ -101,7 +106,7 @@ class CellSession:
             yield str(returns[-1].content)
             return
         code = self.codes.pop(0)
-        call = DeltaToolCall(name='execute', json_args=jsn.to_json({'code': code}))
+        call = DeltaToolCall(name=Repl.get_name(Execute), json_args=jsn.to_json({'code': code}))
         yield {0: call}
 
     async def start(self, cwd) -> None:
@@ -143,6 +148,52 @@ class CellSession:
         failed = {update.tool_call_id for update in updates if update.status == 'failed'}
         starts = self.client.updates_of_type(ToolCallStart)
         return [start.raw_input or {} for start in starts if start.tool_call_id in failed]
+
+
+@pytest.mark.asyncio
+async def test_acp_budget_renewal(tmp_path, monkeypatch):
+    from xah.toolsets.repl.kernel import LIMITS, MAX_CALLS
+
+    monkeypatch.setattr('sys.argv', ['workshop'])
+    monkeypatch.setitem(LIMITS, 'max_suspensions', MAX_CALLS + 1)
+    (Path(tmp_path) / 'sample').write_text('violet')
+    read = Files.get_name(Read)
+    session = CellSession([
+        f"saved = tool.{read}('sample')",
+        'saved.text',
+        f"tool.{read}('sample').text",
+    ], [Files])
+    await session.start(tmp_path)
+    try:
+        await session.prompt('Store a result.')
+        assert 'NameError' in await session.prompt('Check the expired binding.')
+        assert 'violet' in await session.prompt('Read again.')
+    finally:
+        await session.client.close_session()
+
+
+@pytest.mark.asyncio
+async def test_search_paths_across_acp_cells(tmp_path, monkeypatch):
+    monkeypatch.setattr('sys.argv', ['workshop'])
+    root = Path(tmp_path) / 'basket'
+    root.mkdir()
+    (root / 'empty').mkdir()
+    (root / 'apple').write_text('crimson')
+    (root / '.pear').write_text('gold')
+    search = Files.get_name(Search)
+    read = Files.get_name(Read)
+    session = CellSession([
+        f"found = tool.{search}(path='basket', include=['./*'])\nfound.paths",
+        f"tool.{read}(path=found.files[0].path).text",
+        f"tool.{search}(path='basket', exclude=[], regex='gold').paths",
+    ], [Files])
+    await session.start(tmp_path)
+    try:
+        assert 'basket/empty' in await session.prompt('List folders.')
+        assert 'crimson' in await session.prompt('Read the visible file.')
+        assert 'basket/.pear' in await session.prompt('Find the hidden match.')
+    finally:
+        await session.client.close_session()
 
 
 @pytest.mark.asyncio

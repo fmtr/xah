@@ -19,6 +19,7 @@ from xah.toolsets.repl.expose import wrap
 type Dispatch = Callable[[str, dict], Awaitable[dm.Base | str]]
 
 LIMITS: ResourceLimits = dict(
+    max_suspensions=Threshold.REPL_SUSPENSIONS,
     max_feed_duration_secs=Threshold.CELL_COMPUTE_SECONDS,
     max_memory=Threshold.REPL_MEMORY_BYTES,
     max_recursion_depth=Threshold.REPL_RECURSION_DEPTH,
@@ -67,6 +68,7 @@ class Kernel:
         self._lock = asyncio.Lock()
         self._stack = AsyncExitStack()
         self._session: AsyncMontySession | None = None
+        self._remaining = LIMITS['max_suspensions']
         self._pending_notice = ''
 
     def _response(self, output: str) -> str:
@@ -89,6 +91,7 @@ class Kernel:
 
         """
         self._session = None
+        self._remaining = LIMITS['max_suspensions']
         await self._stack.aclose()
 
     async def execute(self, code: str, dispatch: Dispatch, *, catalog: Catalog | None = None) -> str:
@@ -128,6 +131,12 @@ class Kernel:
                     _with_display(code), print_callback=capture, external_lookup=lookup,
                 )
                 while not isinstance(step, MontyComplete):
+                    # Monty charges every host suspension, including lazy attributes.
+                    self._remaining -= 1
+                    if not self._remaining:
+                        await self.aclose()
+                        self._pending_notice = f'Cell stopped: suspension budget reached. {RESET_NOTICE}'
+                        return self._response(output)
                     if not isinstance(step, AsyncFunctionSnapshot) or step.object_id or step.is_os_function:
                         step = await step.resume_auto()
                         continue
@@ -170,4 +179,13 @@ class Kernel:
             finally:
                 scope.reset(token)
 
+            # A dump omits host objects. Never silently restore a partial namespace.
+            if self._remaining <= MAX_CALLS:
+                await self.aclose()
+                self._pending_notice = f'REPL suspension budget reached. {RESET_NOTICE}'
+            elif self._remaining <= 4 * MAX_CALLS:
+                self._pending_notice = (
+                    f'REPL checkout: {self._remaining} suspensions left. '
+                    f'Checkpoint now; variables reset after a cell with {MAX_CALLS} or fewer remaining.'
+                )
             return self._response(output)

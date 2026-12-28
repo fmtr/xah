@@ -208,7 +208,7 @@ def test_empty_file_search_outputs_render_nonempty_content():
     output = SearchContentOutput(root=Path("/tmp"), pattern="missing", groups=[])
     output.request = request
 
-    listing = SearchFilesOutput(path=Path("/tmp"), root=Path("/tmp"), files=[])
+    listing = SearchFilesOutput(path=Path("/tmp"), root=Path("/tmp"), files=[], directories=[])
     listing.request = request
 
     assert output.groups == []

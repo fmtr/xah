@@ -60,6 +60,7 @@ def search_tree(tmp_path):
     [
         pytest.param(None, ALL_FILES | {"docs/notes.txt"}, id="no-glob"),
         pytest.param("*", ALL_FILES | {"docs/notes.txt"}, id="star-glob"),
+        pytest.param("./*.md", {"root.md"}, id="root-only"),
         pytest.param("*.md", MARKDOWN_FILES, id="basename-glob-recurses"),
         pytest.param("docs/*.md", {"docs/index.md"}, id="anchored-direct-children"),
         pytest.param("docs/**/*.md", DOCS_FILES, id="anchored-recursive-glob"),
@@ -149,6 +150,37 @@ async def test_full_search_results_outlive_acp_preview(tmp_path):
     assert len(hits.locations) == 100
     assert set(hits.paths) == set(listing.paths) == {Path(f'{i}.txt') for i in range(125)}
     assert all(group.matches[0].line_text.rstrip() == 'needle: ```' + 'x' * 300 for group in hits.groups)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize('regex', [None, 'needle'])
+async def test_hidden_paths_and_direct_children(search_tree, regex):
+    hidden = {'.root', 'docs/.note', '.cache/item', 'docs/.cache/item'}
+    for name in hidden:
+        path = search_tree / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text('needle')
+    (search_tree / 'empty').mkdir()
+    ctx = context(search_tree)
+    args = dict(ctx=ctx, toolset=ctx.deps.toolsets.cls[Files], path=search_tree, regex=regex)
+    visible = await Search(**args).run()
+    complete = await Search(**args, exclude=[]).run()
+    direct = await Search(**args, include=['./*']).run()
+    expected = ALL_FILES | {'docs/notes.txt'}
+    immediate = {'root.md', 'notes.txt'}
+    if regex is None:
+        folders = {'docs', 'nested', 'empty'}
+        immediate |= folders
+        expected |= folders | {'docs/tutorials', 'nested/docs'}
+        hidden |= {'.cache', 'docs/.cache'}
+    assert {str(path) for path in visible.paths} == expected
+    assert {str(path) for path in complete.paths} == expected | hidden
+    assert {str(path) for path in direct.paths} == immediate
+    if regex is None:
+        assert set(direct.directories) == {Path('docs'), Path('nested'), Path('empty')}
+        assert Path('docs/tutorials') in visible.directories
+        assert Path('docs/.cache') not in visible.directories
+        assert Path('docs/.cache') in complete.directories
 
 
 def test_search_title_includes_path_glob_and_regex(search_tree):

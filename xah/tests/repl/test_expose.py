@@ -120,6 +120,7 @@ def outputs() -> dict[str, dm.Base]:
         'listing': SearchFilesOutput(
             path=Path('notes'),
             root=Path('root'),
+            directories=[Path('empty')],
             files=[SearchFile(path=Path('a'), size=7), SearchFile(path=Path('b'), size=99)],
         ),
         'hits': SearchContentOutput(
@@ -157,7 +158,7 @@ def probe(code: str):
     ('read.path', 'notes/a'),
     ('read.text', 'alpha\nbeta'),
     ('read.lines[1].number', 12),
-    ('listing.paths', ['a', 'b']),
+    ('listing.paths', ['a', 'b', 'empty']),
     ('listing.largest(n=1)[0].size', 99),
     ('listing.files[0].path', 'a'),
     ('hits.paths', ['a']),

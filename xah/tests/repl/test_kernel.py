@@ -1,4 +1,5 @@
 from unittest import IsolatedAsyncioTestCase
+from unittest.mock import patch
 
 from corio import dm
 
@@ -10,15 +11,20 @@ from xah.toolsets.utils.time import Time
 from xah.toolsets.utils.toolset import Utils
 from xah.toolsets.repl.catalog import Catalog
 from xah.toolsets.repl.expose import Exposed
-from xah.toolsets.repl.kernel import Kernel, MAX_OUTPUT, MAX_CALLS, MAX_CODE
+from xah.toolsets.repl.kernel import Kernel, LIMITS, MAX_OUTPUT, MAX_CALLS, MAX_CODE
 
 
 NESTED = [Read, ReadLine, Search, Time]
+READ = f"tool.{Files.get_name(Read)}"
 
 
 class Result(dm.Base):
     path: Exposed[str]
     hidden: str = 'private-marker'
+
+    @property
+    def name(self) -> Exposed[str]:
+        return self.path.upper()
 
 
 class TestKernel(IsolatedAsyncioTestCase):
@@ -35,6 +41,42 @@ class TestKernel(IsolatedAsyncioTestCase):
 
     async def execute(self, code):
         return await self.kernel.execute(code, self.dispatch)
+
+    async def test_long_session_retains_values_and_dispatches_each_call_once(self):
+        await self.execute(f'seen = []; first = {READ}("first")')
+        for batch in range(34):
+            result = await self.execute(
+                f'for i in range(30): seen.append({READ}(str(len(seen))).path)'
+            )
+            assert not result, (batch, result)
+        assert await self.execute('first.name') == 'SAMPLE.TXT'
+        assert await self.execute('len(seen), first.path') == "(1020, 'sample.txt')"
+        assert await self.execute(f'{READ}("verify").path') == 'sample.txt'
+        assert [args['path'] for _, args in self.calls] == ['first', *map(str, range(1020)), 'verify']
+
+    async def test_checkout_warns_then_resets_between_cells_without_replaying(self):
+        with patch.dict(LIMITS, max_suspensions=70):
+            kernel = Kernel(self.kernel.catalog)
+            self.addAsyncCleanup(kernel.aclose)
+            cell = f'for i in range(20): {READ}("once")'
+            warning = await kernel.execute('saved = 41\n' + cell, self.dispatch)
+            assert '50' in warning
+            result = await kernel.execute(cell + '\nsaved + 1', self.dispatch)
+            assert result.endswith('42')
+            assert 'NameError' in await kernel.execute('saved', self.dispatch)
+            assert (await kernel.execute(f'{READ}("verify").path', self.dispatch)).endswith('sample.txt')
+            assert [args['path'] for _, args in self.calls] == ['once'] * 40 + ['verify']
+
+    async def test_lazy_access_can_exhaust_checkout_mid_cell(self):
+        with patch.dict(LIMITS, max_suspensions=40):
+            kernel = Kernel(self.kernel.catalog)
+            self.addAsyncCleanup(kernel.aclose)
+            result = await kernel.execute(
+                f'item = {READ}("once")\nfor i in range(50): value = item.name', self.dispatch,
+            )
+            assert 'Cell stopped: suspension budget reached' in result
+            assert (await kernel.execute('6 * 7', self.dispatch)).endswith('42')
+            assert len(self.calls) == 1
 
     async def test_discovery(self):
         assert await self.execute('tool.list()') == "['files', 'utils']"
@@ -54,11 +96,11 @@ class TestKernel(IsolatedAsyncioTestCase):
         assert not self.calls
 
     async def test_persistence(self):
-        assert await self.execute("s = tool.files.search(include=['*.txt'], regex='a')") == ''
-        assert await self.execute('tool.files.read(s.path, -3, limit=3).path') == 'sample.txt'
+        assert await self.execute(f"s = tool.{Files.get_name(Search)}(include=['*.txt'], regex='a')") == ''
+        assert await self.execute(f'{READ}(s.path, -3, limit=3).path') == 'sample.txt'
         assert self.calls == [
-            ('files.search', dict(include=['*.txt'], exclude=[], regex='a', path=None)),
-            ('files.read', dict(path='sample.txt', offset=-3, limit=3)),
+            (Files.get_name(Search), dict(include=['*.txt'], exclude=['.*'], regex='a', path=None)),
+            (Files.get_name(Read), dict(path='sample.txt', offset=-3, limit=3)),
         ]
         assert 'AttributeError' in await self.execute('s.hidden')
         for expression in ('s', '[s]', 'print(s)'):
