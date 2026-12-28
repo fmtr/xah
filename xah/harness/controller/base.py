@@ -10,11 +10,9 @@ from corio.hash import get_hash_readable
 from pydantic import JsonValue
 from pydantic_ai import ModelRetry
 
-from xah.options.path import PathCwd
 from xah.server.acp.client import InteractiveClient, Options
 from xah.harness.controller.activity import Activity
 from xah.harness.controller.status import Status
-from xah.toolsets.fs.permissions import Permissions
 
 
 @dataclass
@@ -38,6 +36,8 @@ class Controller[T](InteractiveClient):
     Manage one ACP session and publish results only after a turn finishes.
 
     """
+
+    FIXED_OPTIONS: tuple[str, ...] = ()
 
     def __init__(self) -> None:
         """
@@ -111,7 +111,7 @@ class Controller[T](InteractiveClient):
         advertised = {option.id: option for option in self.config}
         for key, value in options.items():
             option = advertised.get(key)
-            if option is None or key in {Permissions.Read.__name__, Permissions.Write.__name__, PathCwd.__name__}:
+            if option is None or key in self.FIXED_OPTIONS:
                 raise ModelRetry(f'Cannot set {key}. Use Inspect with view=config for available options.')
             if option.type == 'select':
                 choices = [choice.value for choice in option.options]

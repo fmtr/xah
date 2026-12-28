@@ -52,6 +52,8 @@ class LocalController[T](Controller[T]):
 
     """
 
+    FIXED_OPTIONS = (Permissions.Read.__name__, Permissions.Write.__name__, PathCwd.__name__)
+
     @classmethod
     async def start(cls, runtime: type[HarnessAcp], parent: HarnessAgentDeps, *,
                     read: Path | None = None, write: Path | None = None, call_id: str | None = None,

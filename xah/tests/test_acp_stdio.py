@@ -8,6 +8,7 @@ from pydantic_ai import RunContext, RunUsage
 from xah.harness.deps import HarnessAgentDeps
 from xah.harness.controller.external import ExternalController
 from xah.harness.controller.status import Status
+from xah.options.path import PathRead, PathWrite
 from xah.toolsets.subagent.approve import Approve
 from xah.toolsets.subagent.close import Close
 from xah.toolsets.subagent.inspect import Inspect
@@ -72,6 +73,10 @@ async def test_stdio_session(tmp_path, caplog):
         assert (await Result(**args, turn=1).run()).output == 'one'
         assert (await Inspect(**args).run()).total == 2
         (workspace / 'note.md').write_text('violet')
+        paths = {PathRead.__name__: '.', PathWrite.__name__: '.'}
+        await agent.configure(paths)
+        current = {option.id: option.current_value for option in agent.config}
+        assert paths.items() <= current.items()
         await agent.configure({'Files/Policy': 'approval'})
         for kind in ('reject_once', 'allow_once'):
             notices.clear()
