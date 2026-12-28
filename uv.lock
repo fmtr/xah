@@ -3180,6 +3180,32 @@ wheels = [
 ]
 
 [[package]]
+name = "mpatch"
+version = "1.8.1"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/aa/8f/1354b3c2a3e39a6b5aa21d43bf3fa7271d65bb5ad0c0d6080dd8c32e44ac/mpatch-1.8.1.tar.gz", hash = "sha256:b0132d2f4faf73d6a472b5b30ebded43e4825aa0c5067737e22f342362e2bb7a", size = 303120, upload-time = "2026-10-24T09:29:19.533Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/0a/73/870ec57401674482142f4b38eaef52115d066fdc15bc99c6f28c8238b330/mpatch-1.8.1-cp314-cp314t-macosx_10_12_x86_64.macosx_11_0_arm64.macosx_10_12_universal2.whl", hash = "sha256:a9dd3a98b4fe3f56af0e564623f889afa66da070c9fde375444971f050e4a70e", size = 1634392, upload-time = "2026-10-24T09:28:48.857Z" },
+    { url = "https://files.pythonhosted.org/packages/81/c0/b2c9a661a8fb255c0296cd6a0f9f08764d6a17cc87f950fc3dad60945496/mpatch-1.8.1-cp314-cp314t-macosx_10_12_x86_64.whl", hash = "sha256:ee3ee521ff14006ad6802f13e4183884985102055e1791511f09ffe085feb1ed", size = 877577, upload-time = "2026-10-24T09:28:51.59Z" },
+    { url = "https://files.pythonhosted.org/packages/e1/45/be78f302b38acb91cd324a446d47d7cf33b00956b35707bad2ff87ebe862/mpatch-1.8.1-cp314-cp314t-macosx_11_0_arm64.whl", hash = "sha256:981e642fb9ee7dc7c47c76d2d988f86d72220e27b793acb09d12c048c076ff03", size = 780404, upload-time = "2026-10-24T09:28:53.105Z" },
+    { url = "https://files.pythonhosted.org/packages/56/3d/ef8d04435f588d64cfd20eb105f2576bb26198d82eaa067a6144af794825/mpatch-1.8.1-cp314-cp314t-manylinux_2_17_aarch64.manylinux2014_aarch64.whl", hash = "sha256:b43d755bb3d54415019598fb1d9b95956b9967b3c863399af1d0ad152a40ac6d", size = 830528, upload-time = "2026-10-24T09:28:54.982Z" },
+    { url = "https://files.pythonhosted.org/packages/4b/9b/dea05d187a77b812a4b80acad3c88d73ae586e379fddcf30f5202373287f/mpatch-1.8.1-cp314-cp314t-manylinux_2_17_x86_64.manylinux2014_x86_64.whl", hash = "sha256:403cdbb5ad642f047fc25ed94764be6da37b6a301bf72158b928e890cded190f", size = 921832, upload-time = "2026-10-24T09:28:56.508Z" },
+    { url = "https://files.pythonhosted.org/packages/0c/c4/5bf1ab375198ea296a81e305590b6a2bf34cb7eb0221811627cbf3ccdcc3/mpatch-1.8.1-cp314-cp314t-musllinux_1_2_aarch64.whl", hash = "sha256:0065f47a70862fc0bad4fcff34c05a2553d9484cc05e5f003e17b4bd3b59579c", size = 1010604, upload-time = "2026-10-24T09:28:58.037Z" },
+    { url = "https://files.pythonhosted.org/packages/03/f2/a14156cd780f0e10797e9ced3ccd6103ad984e7183ee2fad9c8b554c8449/mpatch-1.8.1-cp314-cp314t-musllinux_1_2_x86_64.whl", hash = "sha256:957b4c6de2830fc0166b992255715acf2e81f1fb5496273d75da7a0525a7b53e", size = 1137646, upload-time = "2026-10-24T09:28:59.604Z" },
+    { url = "https://files.pythonhosted.org/packages/3f/c7/3ae7f06fe37548c9edcb7c72c35e2c47f46fb0941eb03f52007e620a79fd/mpatch-1.8.1-cp314-cp314t-win_amd64.whl", hash = "sha256:90e85d9bf28005a5aa14d58a5e236e61d2047e00775ed05c7adae44ddb67029b", size = 790605, upload-time = "2026-10-24T09:29:01.061Z" },
+    { url = "https://files.pythonhosted.org/packages/8f/86/7f3be768501c7e40dc8d7b0d096fad6b07524997247a1a37e836f8fdcd37/mpatch-1.8.1-cp314-cp314t-win_arm64.whl", hash = "sha256:f51436c9bf2670d38175ea9b7b8702a18247f1e484d6d4972392d71315b57793", size = 720803, upload-time = "2026-10-24T09:29:02.834Z" },
+    { url = "https://files.pythonhosted.org/packages/2e/c4/09207cba56da26be505bb440ef29d8aae284a90e57c1117ae171327b635e/mpatch-1.8.1-cp38-abi3-macosx_10_12_x86_64.macosx_11_0_arm64.macosx_10_12_universal2.whl", hash = "sha256:4aff57f46533f1b71ce197ca3d69c16244918bbeef10175e23c7a303f83b7d45", size = 1649047, upload-time = "2026-10-24T09:29:04.756Z" },
+    { url = "https://files.pythonhosted.org/packages/bc/7b/8c1c044a2c03c66fbd359e4ad36464db36f0f3a69c0120b34464a2ccafe1/mpatch-1.8.1-cp38-abi3-macosx_10_12_x86_64.whl", hash = "sha256:59d1c848903d175c41aab3dfcd66c9068cf2b19ef98402502ec0cfec9be517ed", size = 884828, upload-time = "2026-10-24T09:29:06.453Z" },
+    { url = "https://files.pythonhosted.org/packages/7e/8d/9f09dd25aea143b4487d7155d517b9aba1502233b69487c5bbe7de26fe9f/mpatch-1.8.1-cp38-abi3-macosx_11_0_arm64.whl", hash = "sha256:6dae518c3cce9d8594dd3f5aef4f834ebb1409df49696d7ec30848497cda4949", size = 787089, upload-time = "2026-10-24T09:29:07.864Z" },
+    { url = "https://files.pythonhosted.org/packages/e7/75/4a72d864dc8cd96646458d86ac9369acf5135310b4f0a213514d1a7e037c/mpatch-1.8.1-cp38-abi3-manylinux_2_17_aarch64.manylinux2014_aarch64.whl", hash = "sha256:88fa8cd5bade8eaa90f626df1da39ba03a050bc988d7580b00895f45b60ab4ff", size = 835702, upload-time = "2026-10-24T09:29:09.389Z" },
+    { url = "https://files.pythonhosted.org/packages/3b/a8/105933206b0e1cf0041e771acf96c197e5c47d0a5684b258715c8fe25127/mpatch-1.8.1-cp38-abi3-manylinux_2_17_x86_64.manylinux2014_x86_64.whl", hash = "sha256:7c1f95c7e9a82c9f32789968f05813950c2db80c59c73d8c6a860e32db566f42", size = 929590, upload-time = "2026-10-24T09:29:11.145Z" },
+    { url = "https://files.pythonhosted.org/packages/c4/09/ac81b13425d7075bbfaab44171ddefb36993c8a11d7e887f3a1cf29a18a6/mpatch-1.8.1-cp38-abi3-musllinux_1_2_aarch64.whl", hash = "sha256:bc5bc1a09fcdedbe903faed24b2ff7e7f65f167348f6ef031607b4ffeb261f6f", size = 1015640, upload-time = "2026-10-24T09:29:12.644Z" },
+    { url = "https://files.pythonhosted.org/packages/4a/de/d391af7d3bcc667397a378c04b79e065944defe2ac56b3358b532561f656/mpatch-1.8.1-cp38-abi3-musllinux_1_2_x86_64.whl", hash = "sha256:aae917fc6ba00ca52a3690c3e0b7353d57248c047a87a727559b886c1c67b33f", size = 1144844, upload-time = "2026-10-24T09:29:14.39Z" },
+    { url = "https://files.pythonhosted.org/packages/75/16/d74085efa7c91d079a8298d41fc62e7a96736e2f519936cc1ab404db3e26/mpatch-1.8.1-cp38-abi3-win_amd64.whl", hash = "sha256:16eae1bf446a652039494fe0617e3d568dfe7a0ff30d19093f6e696cfcec88e7", size = 795345, upload-time = "2026-10-24T09:29:16.11Z" },
+    { url = "https://files.pythonhosted.org/packages/53/d9/2d654f950c90eca9e58e4fa57157363dbb77df8d52d2934f842c15b1144b/mpatch-1.8.1-cp38-abi3-win_arm64.whl", hash = "sha256:3a35532b0c85052197dc93b48d34ff536b22d5ccda2bbed84eba95afd4d88e99", size = 726675, upload-time = "2026-10-24T09:29:17.886Z" },
+]
+
+[[package]]
 name = "msgpack"
 version = "1.2.4"
 source = { registry = "https://pypi.org/simple" }
@@ -6003,6 +6029,7 @@ dependencies = [
     { name = "httpx2" },
     { name = "humanize" },
     { name = "jedi" },
+    { name = "mpatch" },
     { name = "pydantic-acp" },
     { name = "pydantic-ai-slim", extra = ["logfire", "mcp", "openai"] },
     { name = "pydantic-deep", extra = ["all"] },
@@ -6041,6 +6068,7 @@ requires-dist = [
     { name = "httpx2" },
     { name = "humanize" },
     { name = "jedi", specifier = ">=0.20.0,<0.21" },
+    { name = "mpatch", specifier = "~=1.8.1" },
     { name = "pydantic-acp", specifier = ">=1.13,<2" },
     { name = "pydantic-ai-slim", extras = ["logfire", "mcp", "openai"] },
     { name = "pydantic-deep", extras = ["all"] },

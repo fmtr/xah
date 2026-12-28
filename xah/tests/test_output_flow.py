@@ -89,9 +89,9 @@ def test_projection_errors_preserve_call_and_status():
 
 def test_invalid_input_projection_is_not_replaced_by_progress_validation():
     args = {'path': 'broken.py'}
-    start = Files.project_start('files.write', raw_input=args)
+    start = Files.project_start('files.patch', raw_input=args)
     progress = Files.project_progress(
-        'files.write', raw_input=args, raw_output=ExampleOutput(value='unused'),
+        'files.patch', raw_input=args, raw_output=ExampleOutput(value='unused'),
         serialized_output='', status='failed',
     )
     assert 'broken.py' in start.content[0].content.text
@@ -99,7 +99,7 @@ def test_invalid_input_projection_is_not_replaced_by_progress_validation():
 
 
 @pytest.mark.asyncio
-async def test_acp_write_start_and_progress_preserve_supplied_content(tmp_path, monkeypatch):
+async def test_acp_patch_projects_input_diff_and_changed_file(tmp_path, monkeypatch):
     monkeypatch.setattr('sys.argv', ['xah'])
     session = SimpleNamespace(cwd=Path(tmp_path), session_id='test', emit_update=AsyncMock())
     harness = HarnessAcp(session=session, usage_reporters=UsageReporterRegistry())
@@ -107,12 +107,18 @@ async def test_acp_write_start_and_progress_preserve_supplied_content(tmp_path, 
     manager.all.cls[Files].options.cls[Policy].current_value = Policies.FULL
     ctx = RunContext(deps=harness.deps, model=TestModel(), usage=RunUsage(), tool_call_id='cell')
     tools = await manager.combined.get_tools(ctx)
-    args = {'code': "tool.files.write(path='item.txt', text='alpha')"}
+    patch = """--- /dev/null
++++ b/item.txt
+@@ -0,0 +1 @@
++alpha
+"""
+    args = {'code': f"tool.files.patch(patch={patch!r})"}
     await manager.combined.call_tool('execute', args, ctx, tools['execute'])
-    assert (tmp_path / 'item.txt').read_text() == 'alpha'
+    assert (tmp_path / 'item.txt').read_text() == 'alpha\n'
     start, progress = [call.args[0] for call in session.emit_update.await_args_list]
     assert isinstance(start, ToolCallStart)
     assert isinstance(progress, ToolCallProgress)
     assert start.tool_call_id == progress.tool_call_id != ctx.tool_call_id
-    assert start.content[0].new_text == progress.content[0].new_text == 'alpha'
+    assert patch.strip() in start.content[0].content.text
+    assert [location.path for location in progress.locations] == [str(tmp_path / 'item.txt')]
     assert progress.status == 'completed'

@@ -556,10 +556,10 @@ class Harness(HarnessBase[AgentDepsT], Generic[AgentDepsT]):
     def stuck_loop_detection(self) -> StuckLoopDetection:
         """
 
-        Detect repeated calls, ignoring edit and sleep tools.
+        Detect repeated calls, ignoring patch and sleep tools.
 
         """
-        from xah.toolsets.fs.edit import Edit
+        from xah.toolsets.fs.patch import Patch
         from xah.toolsets.fs.toolset import Files
         from xah.toolsets.utils.sleep import Sleep
         from xah.toolsets.utils.toolset import Utils
@@ -567,7 +567,7 @@ class Harness(HarnessBase[AgentDepsT], Generic[AgentDepsT]):
         return StuckLoopDetection(
             max_repeated=self.stuck_loop_max_repeated,
             ignore_tools={
-                Files.get_name(Edit),
+                Files.get_name(Patch),
                 Utils.get_name(Sleep),
             },
         )

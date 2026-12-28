@@ -69,7 +69,7 @@ def test_permission_request_displays_approval_messages():
     context = PermissionRequestContextMetadata(
         session=SimpleNamespace(session_id="session", cwd=Path.cwd()),
         tool_call=ToolCallPart(
-            tool_name="Files-Write",
+            tool_name="files.read",
             args={"path": "secret.txt"},
             tool_call_id="call-1",
         ),

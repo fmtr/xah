@@ -9,19 +9,19 @@ from pydantic_ai.usage import RunUsage
 
 from corio import Path
 from corio.iterator import ilist
+from xah.class_collections import classes
 from xah.options.path import PathCwd, PathRead, PathWrite
 from xah.toolsets.base.threshold import Threshold
-from xah.toolsets.base.tool import Messages, Tool, Validation, ValidationAbort
-from xah.toolsets.fs.edit import Edit, EditWarnings, ValidEdit
+from xah.toolsets.base.tool import Tool, Validation, ValidationAbort
 from xah.toolsets.fs.metadata import FileType, Metadata
+from xah.toolsets.fs.mkdir import Mkdir
 from xah.toolsets.fs.move import Move
-from xah.toolsets.fs.write import FileWriteOutput
+from xah.toolsets.fs.patch import FilePatchOutput, Patch
 from xah.toolsets.fs.read import Read
 from xah.toolsets.fs.remove import Remove
 from xah.toolsets.fs.search import Search
 from xah.toolsets.fs.permissions import Permissions
 from xah.toolsets.fs.toolset import Files
-from xah.toolsets.fs.write import Write
 
 
 def context(tmp_path):
@@ -73,7 +73,7 @@ def test_project_paths_resolve_from_project_and_allow_selectors(tmp_path):
 
 def test_path_metadata_drives_resolution_and_permissions(tmp_path):
     ctx = context(tmp_path)
-    tool = make(Edit, ctx, path="note.txt", old_text="a", new_text="b")
+    tool = make(Mkdir, ctx, path="note.txt")
     metadata = next(metadata for metadata in type(tool).model_fields["path"].metadata if isinstance(metadata, Permissions))
 
     assert tool.path == Path(tmp_path / "note.txt").resolve()
@@ -103,83 +103,115 @@ def test_search_defaults_to_the_current_working_directory(tmp_path):
     assert tool.path == Path(tmp_path)
 
 
-def test_ctx_is_validated_but_absent_from_schema_and_dump(tmp_path):
-    ctx = context(tmp_path)
-    tool = make(Write, ctx, path="note.txt", text="hello")
+@pytest.mark.parametrize("message", ["VALIDATION-ABORT-6C", ""])
+def test_validation_abort_stops_remaining_validators(tmp_path, message):
+    class Abort(Tool):
+        async def validate(self):
+            raise ValidationAbort(message)
 
-    schema = Write.model_json_schema()
-    assert "ctx" not in schema["properties"]
-    assert "validation" not in schema["properties"]
-    assert "text" in schema["properties"]
-    assert "content" not in schema["properties"]
-    assert "ctx" not in tool.model_dump()
-    assert "validation" not in tool.model_dump()
-    assert schema["properties"]["path"]["type"] == "string"
+    class Later(Tool):
+        async def validate(self):
+            pytest.fail("Validator called after abort")
 
+    class Checked(Tool):
+        @classes
+        def Validators(cls):
+            return [Abort, Later]
 
-def test_write_validate_and_run(tmp_path):
-    ctx = context(tmp_path)
-    tool = make(Write, ctx, path="nested/note.txt", text="hello\n")
-
-    tool.validation = Validation()
+    tool = make(Checked, context(tmp_path))
+    for validator in Checked.Validators:
+        tool.toolset.states[Checked, validator] = validator.State()
     asyncio.run(tool.validate())
-    assert tool.validation.messages == Messages()
+
+    assert tool.validation.abort
+    assert tool.validation.messages.errors == ([message] if message else [])
+
+
+def test_patch_applies_aider_blocks_to_multiple_files(tmp_path):
+    root = Path(tmp_path).resolve()
+    first = root / "z.txt"
+    second = root / "a.txt"
+    first.write_text("header\na+b\n")
+    second.write_text("東京\n")
+    patch = """z.txt
+<<<<<<< SEARCH
+a+b
+=======
+a*b
+>>>>>>> REPLACE
+a.txt
+<<<<<<< SEARCH
+東京
+=======
+大阪
+>>>>>>> REPLACE
+"""
+    tool = make(Patch, context(root), patch=patch)
+    assert tool.model_dump() == {"patch": patch}
+    assert tool.paths == [first, second]
+    assert all(isinstance(path, Path) for path in tool.paths)
+    assert first.read_text() == "header\na+b\n"
+    assert second.read_text() == "東京\n"
+
     result = asyncio.run(tool.run())
 
-    assert Path(tmp_path / "nested/note.txt").read_text() == "hello\n"
-    assert result.path == Path(tmp_path / "nested/note.txt").resolve()
-    assert result.line_count == 1
+    assert isinstance(result, FilePatchOutput)
+    assert result.paths == [first, second]
+    assert first.read_text() == "header\na*b\n"
+    assert second.read_text() == "大阪\n"
 
 
-def test_validation_abort_records_message_and_skips_remaining_validators(
-    tmp_path,
-    monkeypatch,
-):
-    message = "VALIDATION-ABORT-6C"
+def test_patch_unified_diff_creates_and_deletes_files(tmp_path):
+    root = Path(tmp_path).resolve()
+    created = root / "new.txt"
+    deleted = root / "old.txt"
+    deleted.write_text("obsolete\n")
+    patch = """--- /dev/null
++++ b/new.txt
+@@ -0,0 +1,2 @@
++one
++two
+--- a/old.txt
++++ /dev/null
+@@ -1 +0,0 @@
+-obsolete
+"""
+    tool = make(Patch, context(root), patch=patch)
+    assert tool.paths == [created, deleted]
+    assert not created.exists()
+    assert deleted.exists()
 
-    async def abort(self):
-        raise ValidationAbort(message)
+    result = asyncio.run(tool.run())
 
-    later_validator_calls = []
-
-    async def later(self):
-        later_validator_calls.append(self)
-
-    monkeypatch.setattr(ValidEdit, "validate", abort)
-    monkeypatch.setattr(EditWarnings, "validate", later)
-    tool = make(Edit, context(tmp_path), path="note.txt", old_text="a", new_text="b")
-
-    asyncio.run(tool.validate())
-
-    assert tool.validation.abort
-    assert tool.validation.messages.errors == [message]
-    assert later_validator_calls == []
-
-
-def test_empty_validation_abort_stops_validation_without_adding_an_error(
-    tmp_path,
-    monkeypatch,
-):
-    async def abort(self):
-        raise ValidationAbort()
-
-    monkeypatch.setattr(ValidEdit, "validate", abort)
-    tool = make(Edit, context(tmp_path), path="note.txt", old_text="a", new_text="b")
-
-    asyncio.run(tool.validate())
-
-    assert tool.validation.abort
-    assert tool.validation.messages.errors == []
+    assert result.paths == [created, deleted]
+    assert created.read_text() == "one\ntwo\n"
+    assert not deleted.exists()
 
 
-def test_permission_failure_occurs_during_model_validation(tmp_path):
-    ctx = context(tmp_path)
-    outside_path = tmp_path.parent / f"{tmp_path.name}-escape.txt"
+def test_patch_unmatched_second_hunk_leaves_both_files_unchanged(tmp_path):
+    first = Path(tmp_path) / "first.txt"
+    second = Path(tmp_path) / "second.txt"
+    first.write_text("before\n")
+    second.write_text("unrelated\n")
+    patch = """--- a/first.txt
++++ b/first.txt
+@@ -1 +1 @@
+-before
++after
+--- a/second.txt
++++ b/second.txt
+@@ -1 +1 @@
+-missing
++replacement
+"""
+    tool = make(Patch, context(tmp_path), patch=patch)
+    with pytest.raises(ModelRetry) as error:
+        asyncio.run(tool.run())
 
-    with pytest.raises(ValidationError):
-        make(Write, ctx, path=f"../{tmp_path.name}-escape.txt", text="no")
-
-    assert not outside_path.exists()
+    assert second.name in error.value.message
+    assert first.name not in error.value.message
+    assert first.read_text() == "before\n"
+    assert second.read_text() == "unrelated\n"
 
 
 def test_env_file_requires_approval(tmp_path):
@@ -259,12 +291,13 @@ def test_toolset_publishes_class_model_schemas(tmp_path):
     ctx = context(tmp_path)
     toolset = ctx.deps.toolsets.cls[Files]
     tools = asyncio.run(toolset.get_tools(ctx))
-    schema = Write.model_json_schema()
-    write_name = toolset.get_name(Write)
+    schema = Patch.model_json_schema()
+    patch_name = toolset.get_name(Patch)
 
     assert set(tools) == {toolset.get_name(tool) for tool in type(toolset).Tools}
-    assert tools[write_name].tool_def.parameters_json_schema == schema
-    assert schema["properties"]["path"]["type"] == "string"
+    assert tools[patch_name].tool_def.parameters_json_schema == schema
+    assert schema["required"] == ["patch"]
+    assert schema["properties"]["patch"]["type"] == "string"
 
 
 def test_read_rejects_offset_beyond_file_length(tmp_path):
@@ -375,65 +408,3 @@ def test_read_numbers_align_to_the_widest_line_number(tmp_path):
     result = asyncio.run(make(Read, ctx, path="wide.txt", offset=9, limit=2).run())
 
     assert result.numbered == "10:row 10\n11:row 11"
-
-
-def test_edit_rejects_files_over_the_loaded_file_limit(tmp_path):
-    path = Path(tmp_path / "huge.txt")
-    path.write_text("a" * (Threshold.LOADED_FILE_BYTES + 1))
-    ctx = context(tmp_path)
-    tool = make(Edit, ctx, path="huge.txt", old_text="aaa", new_text="bbb")
-    tool.validation = Validation()
-
-    asyncio.run(tool.validate())
-
-    assert tool.validation.abort
-    assert "edit limit" in tool.validation.messages.errors[0]
-
-
-def test_edit_rechecks_byte_limit_after_validation(tmp_path):
-    path = Path(tmp_path / 'growing.txt')
-    path.write_text('abc')
-    tool = make(Edit, context(tmp_path), path='growing.txt', old_text='abc', new_text='xyz')
-    tool.validation = Validation()
-    asyncio.run(tool.validate())
-    assert not tool.validation.abort
-    grown = 'abc' + 'é' * (Threshold.LOADED_FILE_BYTES // 2)
-    path.write_text(grown)
-    with pytest.raises(ModelRetry):
-        asyncio.run(tool.run())
-    assert path.read_text() == grown
-
-
-def test_write_warnings_skip_files_over_the_loaded_file_limit(tmp_path):
-    body = "a" * (Threshold.LOADED_FILE_BYTES + 1)
-    path = Path(tmp_path / "huge.txt")
-    path.write_text(body)
-    ctx = context(tmp_path)
-    tool = make(Write, ctx, path="huge.txt", text=f"{body}extra")
-    tool.validation = Validation()
-
-    asyncio.run(tool.validate())
-
-    assert tool.validation.messages == Messages()
-
-
-def test_edit_output_projects_a_note_for_oversized_diffs(tmp_path):
-    path = Path(tmp_path / "note.txt")
-    path.write_text("old\n")
-    ctx = context(tmp_path)
-    tool = make(Edit, ctx, path="note.txt", old_text="old", new_text="n" * (Threshold.DIFF_CHARS + 1))
-
-    result = asyncio.run(tool.run())
-
-    assert result.content[0].type == "content"
-    assert "projection limit" in result.content[0].content.text
-
-
-def test_write_output_projects_a_note_for_oversized_diffs(tmp_path):
-    ctx = context(tmp_path)
-    tool = make(Write, ctx, path="big.txt", text="m" * (Threshold.DIFF_CHARS + 1))
-
-    result = asyncio.run(tool.run())
-
-    assert result.content[0].type == "content"
-    assert "big.txt" in result.content[0].content.text

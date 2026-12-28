@@ -6,7 +6,7 @@ from xah.toolsets.base.input import Input
 from xah.toolsets.base.output import Output, OutputString
 from xah.toolsets.base.projection.base import InputOutputBase
 from xah.toolsets.base.threshold import Threshold
-from xah.toolsets.fs.edit import Edit, FileEditOutput
+from xah.toolsets.fs.patch import FilePatchOutput, Patch
 from xah.toolsets.fs.read import FileReadOutput, Read, ReadLineData
 from xah.toolsets.fs.read_line import ReadLine, ReadLineOutput
 from xah.toolsets.fs.search import Search, SearchContentOutput, SearchFilesOutput, SearchMatch, SearchMatchGroup
@@ -101,30 +101,28 @@ def test_search_retains_only_navigable_matches(tmp_path):
     assert [(loc.path, loc.line) for loc in output.projection.locations] == [(str(root / "small"), 2)]
 
 
-def test_file_edit_output_projects_absolute_diff_and_location():
-    input_model = Edit.input.model_validate(
-        {"path": "file.txt", "old_text": "old", "new_text": "new"}
-    )
-    request = projection_request(input_model, "files.edit", cwd="/tmp")
-    output = FileEditOutput(
-        path=Path("file.txt"),
-        old_text="old",
-        new_text="new",
-        occurrence_count=1,
-        location_line=2,
-    )
+def test_patch_projects_all_input_and_output_locations():
+    patch = """--- a/first.txt
++++ b/first.txt
+@@ -1 +1 @@
+-before
++after
+--- a/second.txt
++++ b/second.txt
+@@ -1 +1 @@
+-old
++new
+"""
+    model = Patch.input.model_validate({"patch": patch})
+    request = projection_request(model, "files.patch", cwd="/tmp")
+    paths = ["/tmp/first.txt", "/tmp/second.txt"]
+    output = FilePatchOutput(paths=[Path(path) for path in paths])
     output.request = request
 
-    result = output.projection
-
-    assert result.content == output.content
-    assert result.status == "completed"
-    assert result.content[0].type == "diff"
-    assert result.content[0].old_text == "old"
-    assert result.content[0].new_text == "new"
-    assert result.content[0].path == "/tmp/file.txt"
-    assert result.locations[0].path == "/tmp/file.txt"
-    assert result.locations[0].line == 2
+    assert patch.strip() in model.projection.content[0].content.text
+    assert [location.path for location in model.projection.locations] == paths
+    assert [location.path for location in output.projection.locations] == paths
+    assert output.projection.status == "completed"
 
 
 def test_file_read_output_projects_diff_and_zero_based_line_location():

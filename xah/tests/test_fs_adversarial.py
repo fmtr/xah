@@ -13,16 +13,15 @@ from corio import Path, jsn, strings, toml
 from corio.iterator import ilist
 from xah.harness.deps import Feedback
 from xah.options.path import PathCwd, PathRead, PathWrite
-from xah.toolsets.fs.edit import Edit
 from xah.toolsets.fs.metadata import FileType
 from xah.toolsets.fs.mkdir import Mkdir
 from xah.toolsets.fs.move import Move
+from xah.toolsets.fs.patch import Patch
 from xah.toolsets.fs.read import Read
 from xah.toolsets.fs.read_line import ReadLine
 from xah.toolsets.fs.remove import Remove
 from xah.toolsets.fs.search import Search
 from xah.toolsets.fs.toolset import Files
-from xah.toolsets.fs.write import Write
 
 
 EVENT_RECORDS = [
@@ -185,11 +184,38 @@ def make(tool_class, ctx, **kwargs):
     return tool_class(ctx=ctx, toolset=ctx.deps.toolsets.cls[Files], **kwargs)
 
 
+@pytest.mark.parametrize("target", ["private", "reports/linked", "reports/../private"])
+def test_patch_checks_write_permission_for_every_target(filesystem_tree, target):
+    allowed = filesystem_tree / "reports"
+    allowed.mkdir(exist_ok=True)
+    private = filesystem_tree / "private"
+    private.mkdir(exist_ok=True)
+    (allowed / "linked").symlink_to(private, target_is_directory=True)
+    protected = private / "keep.txt"
+    protected.write_text("keep\n")
+    ctx = context(filesystem_tree, write_root="reports")
+    patch = f"""--- /dev/null
++++ b/reports/new.txt
+@@ -0,0 +1 @@
++allowed
+--- a/{target}/keep.txt
++++ /dev/null
+@@ -1 +0,0 @@
+-keep
+"""
+    unrestricted = make(Patch, context(filesystem_tree), patch=patch)
+    assert unrestricted.paths == [allowed / "new.txt", protected]
+
+    with pytest.raises(ValidationError):
+        make(Patch, ctx, patch=patch)
+
+    assert not (allowed / "new.txt").exists()
+    assert protected.read_text() == "keep\n"
+
+
 FILE_TOOLS = [
     pytest.param(Read, "path", {}, id="read"),
     pytest.param(ReadLine, "path", {"line_number": 1}, id="read-line"),
-    pytest.param(Write, "path", {"text": "attacker-controlled write"}, id="write"),
-    pytest.param(Edit, "path", {"old_text": "service", "new_text": "changed"}, id="edit"),
     pytest.param(Move, "source", {"target": "reports/moved.json", "is_copy": True}, id="copy"),
     pytest.param(Search, "path", {"regex": "service"}, id="search"),
     pytest.param(Mkdir, "path", {}, id="mkdir"),
@@ -259,8 +285,6 @@ def test_every_file_tool_rejects_a_symlink_that_resolves_outside_the_workspace(
 @pytest.mark.parametrize(
     ("tool_class", "path_field", "extra_fields"),
     [
-        pytest.param(Write, "path", {"text": "stolen"}, id="write-target"),
-        pytest.param(Edit, "path", {"old_text": "service", "new_text": "changed"}, id="edit-target"),
         pytest.param(Mkdir, "path", {}, id="mkdir-target"),
         pytest.param(Remove, "path", {}, id="remove-target"),
         pytest.param(Move, "target", {"source": "docs/operations/runbook.md"}, id="move-target"),
@@ -292,8 +316,6 @@ def test_mutating_tool_destinations_cannot_escape_write_permission(
         pytest.param("docs", ".", "docs/operations/runbook.md", Read, {}, True, id="read-inside-read-root"),
         pytest.param("docs", ".", "docs/operations/runbook.md", Search, {"regex": "INCIDENT"}, True, id="search-inside-read-root"),
         pytest.param("reports", ".", "README.md", Read, {}, False, id="read-outside-narrow-read-root"),
-        pytest.param(".", "docs", "README.md", Write, {"text": "no"}, False, id="write-outside-narrow-write-root"),
-        pytest.param(".", "docs", "README.md", Edit, {"old_text": "Northstar", "new_text": "Other"}, False, id="edit-outside-narrow-write-root"),
         pytest.param(".", "reports", "docs/operations/runbook.md", Remove, {}, False, id="remove-outside-narrow-write-root"),
         pytest.param(".", "reports", "docs/operations/runbook.md", Move, {"target": "reports/runbook.md"}, False, id="move-source-outside-narrow-write-root"),
     ],
@@ -415,59 +437,6 @@ def test_read_line_rejects_invalid_numeric_bounds(filesystem_tree, kwargs, field
         make(ReadLine, context(filesystem_tree), **kwargs)
 
     assert error.value.errors()[0]["loc"] == (field,)
-
-
-@pytest.mark.parametrize(
-    ("text", "relative_path"),
-    [
-        pytest.param("", "reports/empty export.txt", id="empty-content"),
-        pytest.param("東京; Montréal; Reykjavík\n", "reports/locale roster.csv", id="unicode-and-spaces"),
-        pytest.param("first\r\nsecond\r\n", "reports/windows-export.csv", id="crlf"),
-        pytest.param("header\x00payload\n", "reports/binary-marker.log", id="embedded-nul-content"),
-    ],
-)
-def test_write_preserves_unusual_but_valid_file_contents(filesystem_tree, text, relative_path):
-    tool = make(Write, context(filesystem_tree), path=relative_path, text=text)
-
-    asyncio.run(tool.run())
-
-    assert (filesystem_tree / relative_path).read_bytes() == text.encode("utf-8")
-
-
-@pytest.mark.parametrize(
-    ("old_text", "new_text", "replace_all", "initial_text", "expected", "occurrence_count"),
-    [
-        pytest.param("north", "south", False, "The north depot; north depot.\n", "The south depot; north depot.\n", 1, id="first-literal-occurrence"),
-        pytest.param("north", "south", True, "The north depot; north depot.\n", "The south depot; south depot.\n", 2, id="all-occurrences"),
-        pytest.param("a+b", "a*b", False, "Regex-like token a+b is literal.\n", "Regex-like token a*b is literal.\n", 1, id="regex-metacharacters-are-literal"),
-        pytest.param("東京", "大阪", False, "配送先は東京です。\n", "配送先は大阪です。\n", 1, id="unicode-edit"),
-    ],
-)
-def test_edit_uses_exact_literal_replacements(
-    filesystem_tree,
-    old_text,
-    new_text,
-    replace_all,
-    initial_text,
-    expected,
-    occurrence_count,
-):
-    target = filesystem_tree / "reports" / "edit-cases.txt"
-    target.parent.mkdir(parents=True, exist_ok=True)
-    target.write_text(initial_text, encoding="utf-8")
-    tool = make(
-        Edit,
-        context(filesystem_tree),
-        path="reports/edit-cases.txt",
-        old_text=old_text,
-        new_text=new_text,
-        replace_all=replace_all,
-    )
-
-    result = asyncio.run(tool.run())
-
-    assert target.read_text(encoding="utf-8") == expected
-    assert result.occurrence_count == occurrence_count
 
 
 @pytest.mark.parametrize(
@@ -602,10 +571,6 @@ def test_invalid_regular_expressions_are_reported_as_model_retries(filesystem_tr
 @pytest.mark.parametrize(
     ("tool_class", "kwargs"),
     [
-        pytest.param(Write, {"path": None, "text": "x"}, id="null-path"),
-        pytest.param(Write, {"path": 42, "text": "x"}, id="integer-path"),
-        pytest.param(Write, {"path": ["reports", "x.txt"], "text": "x"}, id="list-path"),
-        pytest.param(Write, {"path": {"name": "x"}, "text": "x"}, id="mapping-path"),
         pytest.param(Mkdir, {"path": None}, id="null-directory-path"),
         pytest.param(Mkdir, {"path": 3.14}, id="float-directory-path"),
         pytest.param(Mkdir, {"path": ["reports"]}, id="list-directory-path"),

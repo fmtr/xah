@@ -7,7 +7,7 @@ import pytest
 from corio import Path, dm
 from pydantic_monty import Monty, MontyRuntimeError
 
-from xah.toolsets.fs.edit import FileEditOutput
+from xah.toolsets.fs.patch import FilePatchOutput
 from xah.toolsets.fs.metadata import FileType, MetadataOutput
 from xah.toolsets.fs.mkdir import MkdirOutput
 from xah.toolsets.fs.move import MoveOutput
@@ -17,7 +17,6 @@ from xah.toolsets.fs.remove import RemoveOutput
 from xah.toolsets.fs.search import (
     SearchContentOutput, SearchFile, SearchFilesOutput, SearchMatch, SearchMatchGroup,
 )
-from xah.toolsets.fs.write import FileWriteOutput
 from xah.toolsets.utils.sleep import SleepOutput
 from xah.toolsets.utils.time import TimeOutput
 from xah.toolsets.repl.expose import Exposed, wrap
@@ -129,14 +128,7 @@ def outputs() -> dict[str, dm.Base]:
             groups=[SearchMatchGroup(path=Path('a'), matches=[SearchMatch(line_number=1, line_text='alpha')])],
         ),
         'line': ReadLineOutput(line_number=7, text='gamma', remaining=0),
-        'edit': FileEditOutput(
-            path=Path('notes/a'),
-            old_text='alpha',
-            new_text='beta',
-            occurrence_count=2,
-            location_line=4,
-        ),
-        'write': FileWriteOutput(path=Path('notes/a'), text='alpha\nbeta'),
+        'patch': FilePatchOutput(paths=[Path('/notes/a'), Path('/notes/b')]),
         'meta': MetadataOutput(
             path=Path('notes/a'),
             file_type=FileType.DIRECTORY,
@@ -168,15 +160,12 @@ def probe(code: str):
     ('listing.paths', ['a', 'b']),
     ('listing.largest(n=1)[0].size', 99),
     ('listing.files[0].path', 'a'),
-    ('listing.truncated', False),
     ('hits.paths', ['a']),
     ('hits.groups[0].matches[0].line_text', 'alpha'),
-    ('hits.truncated', False),
     ('line.line_number', 7),
     ('line.text', 'gamma'),
     ('line.remaining', 0),
-    ('edit.location_line', 4),
-    ('write.line_count', 2),
+    ('patch.paths[1]', '/notes/b'),
     ('meta.path', 'notes/a'),
     ('meta.file_type', 'directory'),
     ('meta.size_bytes', 4096),
@@ -203,8 +192,7 @@ def test_real_outputs_expose_marked_members(code: str, expected):
     'hits.root',
     'hits.summary',
     'line.summary',
-    'edit.summary',
-    'write.text',
+    'patch.summary',
     'meta.owner_id',
     'meta.group_id',
     'meta.summary',

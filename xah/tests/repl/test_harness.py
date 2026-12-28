@@ -45,7 +45,8 @@ async def test_only_execute_visible_and_all_permitted_tools_callable(harness):
     catalog = manager.repl.catalog
     names = {name for owner in manager.permitted for name in owner.tools}
     assert set(catalog.names.values()) == names
-    assert 'files.write' in names
+    assert catalog.parameters['files.patch'] == {'patch'}
+    assert names.isdisjoint({'files.edit', 'files.write'})
     assert catalog.parameters['files.read_line'] == {'path', 'line_number', 'offset', 'limit'}
     assert manager.for_tool('files.read') is manager.all.cls[Files]
 

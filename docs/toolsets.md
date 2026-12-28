@@ -15,11 +15,11 @@ notes = tool.files.read(path='notes.txt')
 
 A later cell in the same session can use `notes.text` without reading the file again. That value is a snapshot, not a live view of the file. Print values or end the cell with an expression to display them. Display limits apply to the cell output; they don't shorten the values saved in the interpreter.
 
-Calls run synchronously. A cell can make several calls, each subject to its own [policy and approval](tutorials/tools/policy.md). For example, a read can succeed even if the user declines a subsequent edit. A disabled tool isn't offered for discovery, and a previously saved reference doesn't grant permission to use it.
+Calls run synchronously. A cell can make several calls, each subject to its own [policy and approval](tutorials/tools/policy.md). For example, a read can succeed even if the user declines a subsequent patch. A disabled tool isn't offered for discovery, and a previously saved reference doesn't grant permission to use it.
 
 ## Recover from an interrupted cell
 
-A cell isn't a transaction. Suppose you approve a write to `audit.txt` and decline a second write to `duplicate.txt` in the same cell. The first file remains, the second write doesn't run, and the interpreter loses its variables and definitions. Ask the agent to check the files before retrying so it doesn't repeat completed work.
+A cell isn't a transaction. Suppose you approve a patch to `audit.txt` and decline a separate patch to `duplicate.txt` in the same cell. The first change remains, the second patch doesn't run, and the interpreter loses its variables and definitions. Ask the agent to check the files before retrying so it doesn't repeat completed work.
 
 Cancelling a running cell or reaching the interpreter's time or memory limit also clears interpreter state. A shortened display is different: the model can still inspect a smaller slice of a saved result in another cell. For example, after saving `notes` above, it can display `notes.lines[:3]`.
 
@@ -28,6 +28,41 @@ Cancelling a running cell or reaching the interpreter's time or memory limit als
 The harness announces the working directory and read and write roots at session start, when selections change and after compaction. To check changing state, call `tool.todo.read()` or `tool.terminals.status()`. Use `tool.skills.load` to retrieve skill texts without changing the catalogue of summaries. `tool.utils.time()` reports local time; `tool.utils.sleep` waits for feedback or a timeout.
 
 When context usage reaches the configured threshold, the agent is prompted to write a continuation summary. `tool.context.compact` schedules replacement of older history at the request boundary. The harness archives the model messages at `<working-directory>/<agent-home-name>/compaction/<session-id>-<timestamp>.json` and includes that path in the handoff. Compaction preserves system instructions and the interpreter. The handoff identifies previously loaded skills and points to the task list if one exists.
+
+## Patch files
+
+Use `tool.files.remove(path=...)` to delete a file or directory by path without reading its contents. Use `tool.files.move` to rename, move or copy.
+
+To create or edit text files, pass one string to `tool.files.patch(patch=...)`. Use Aider SEARCH/REPLACE blocks for targeted changes or a unified diff if you already have one. For example, if `notes.txt` starts with `Deadline: Friday`, either cell moves the deadline to Monday:
+
+=== "Aider SEARCH/REPLACE"
+
+    ```python
+    result = tool.files.patch(patch="""notes.txt
+    <<<<<<< SEARCH
+    Deadline: Friday
+    =======
+    Deadline: Monday
+    >>>>>>> REPLACE
+    """)
+    result.paths
+    ```
+
+    Put the file path above each block and copy the search lines exactly, including indentation. To create a file, leave the SEARCH section empty and put the new contents in REPLACE.
+
+=== "Unified diff"
+
+    ```python
+    result = tool.files.patch(patch="""--- a/notes.txt
+    +++ b/notes.txt
+    @@ -1 +1 @@
+    -Deadline: Friday
+    +Deadline: Monday
+    """)
+    result.paths
+    ```
+
+The Python tool `xah.toolsets.fs.patch.Patch` exposes the target paths as `paths: list[corio.Path]`. Its `run()` method returns `FilePatchOutput(paths=...)`. Unlike search results, these paths are absolute.
 
 ## File search and metadata
 

@@ -21,7 +21,6 @@ class Files(Toolset):
         Filesystem tools exposed by this toolset.
 
         """
-        from xah.toolsets.fs.edit import Edit
         from xah.toolsets.fs.metadata import Metadata
         from xah.toolsets.fs.mkdir import Mkdir
         from xah.toolsets.fs.move import Move
@@ -29,6 +28,6 @@ class Files(Toolset):
         from xah.toolsets.fs.read_line import ReadLine
         from xah.toolsets.fs.remove import Remove
         from xah.toolsets.fs.search import Search
-        from xah.toolsets.fs.write import Write
+        from xah.toolsets.fs.patch import Patch
 
-        return [Read, ReadLine, Metadata, Write, Edit, Move, Search, Mkdir, Remove]
+        return [Read, ReadLine, Metadata, Patch, Move, Search, Mkdir, Remove]

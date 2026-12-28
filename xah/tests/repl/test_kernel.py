@@ -95,7 +95,7 @@ class TestKernel(IsolatedAsyncioTestCase):
         assert 'ZeroDivisionError' in await self.execute('1/0')
         assert 'bad-marker' in await self.execute("tool.files.read('bad')")
         assert await self.execute('x') == '8'
-        assert 'TypeError' in await self.execute('tool.files.write()')
+        assert 'TypeError' in await self.execute('tool.files.patch()')
         assert self.calls == [('files.read', dict(path='bad', offset=0, limit=50))]
 
     async def test_plain_text_results_stay_strings(self):

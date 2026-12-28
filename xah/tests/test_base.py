@@ -46,7 +46,6 @@ from pydantic_ai.capabilities import AbstractCapability
 from pydantic_ai.models.test import TestModel
 from pydantic_ai.usage import RunUsage
 from xah.toolsets.fs.toolset import Files
-from xah.toolsets.fs.write import Write
 from xah.toolsets.python.toolset import Python
 from xah.toolsets.shell.run import Run
 from xah.toolsets.shell.toolset import Shell
@@ -160,7 +159,7 @@ def harness(cwd=None):
 
 
 def test_harness_ignores_non_progress_tools_in_stuck_loop_detection():
-    assert harness().stuck_loop_detection.ignore_tools == {"files.edit", "utils.sleep"}
+    assert harness().stuck_loop_detection.ignore_tools == {"files.patch", "utils.sleep"}
 
 
 def test_harness_tools_have_semantic_kinds():
@@ -168,8 +167,7 @@ def test_harness_tools_have_semantic_kinds():
     expected_kinds = {
         "files.read": "read",
         "files.read_line": "read",
-        "files.write": "move",
-        "files.edit": "edit",
+        "files.patch": "edit",
         "files.move": "move",
         "files.search": "search",
         "files.mkdir": "move",
@@ -251,13 +249,6 @@ def test_optional_toolsets_have_semantic_kinds():
         assert classifier.classify(tool_name) == expected_kind
 
 
-def test_similarity_validator_has_shared_thresholds():
-    from xah.toolsets.fs.similarity import SimilarityValidator
-
-    assert SimilarityValidator.SIMILARITY_MIN_LENGTH == 250
-    assert SimilarityValidator.SIMILARITY_MIN_PERCENT == 80
-
-
 def test_toolset_name_suffix_and_lookup():
     class PreviewTool(Tool):
         args: list[str]
@@ -316,21 +307,23 @@ def test_harness_maps_are_available_without_deps_and_use_minimal_projections():
     assert Files in maps
     assert "deps" not in harness_instance.__dict__
     assert harness_instance.adapter_config.projection_maps == maps
-    assert harness_instance.adapter_config.tool_classifier.classify("files.write") == "move"
+    assert harness_instance.adapter_config.tool_classifier.classify("files.patch") == "edit"
 
     projection_map = compose_projection_maps(maps)
-    write_projection = projection_map.project_start(
-        "files.write",
-        raw_input={"path": "bad.py", "text": "bad"},
-    )
+    patch = """bad.py
+<<<<<<< SEARCH
+before
+=======
+after
+>>>>>>> REPLACE
+"""
+    patch_projection = projection_map.project_start("files.patch", raw_input={"patch": patch})
     shell_projection = projection_map.project_start(
         Shell.get_name(Run),
         raw_input={"script": "echo hello"},
     )
 
-    write_content = write_projection.content[0]
-    assert Path(write_content.path).name == "bad.py"
-    assert write_content.new_text == "bad"
+    assert patch.strip() in patch_projection.content[0].content.text
     assert "echo hello" in shell_projection.content[0].content.text
 
 

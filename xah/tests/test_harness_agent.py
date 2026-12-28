@@ -143,7 +143,7 @@ async def test_policy_change_updates_discovery_and_revokes_saved_reference(remot
 
 
 @pytest.mark.asyncio
-async def test_headless_cell_cannot_self_approve_write(tmp_path):
+async def test_headless_cell_cannot_self_approve_patch(tmp_path):
     deps = HarnessAgentDeps(settings=SimpleNamespace(is_stacktrace_private_default=False), cwd_default=Path(tmp_path), toolsets_classes=[Files])
     files = deps.toolsets.all.cls[Files]
     policy = files.options.cls[Policy]
@@ -151,14 +151,19 @@ async def test_headless_cell_cannot_self_approve_write(tmp_path):
     repl = deps.toolsets.repl
     ctx = RunContext(deps=deps, model=TestModel(), usage=RunUsage(), tool_call_id='outer', tool_call_approved=True)
     execute = (await repl.get_tools(ctx))['execute']
-    args = {'code': "tool.files.write(path='note.txt', text='sample')"}
+    patch = """--- /dev/null
++++ b/note.txt
+@@ -0,0 +1 @@
++sample
+"""
+    args = {'code': f"tool.files.patch(patch={patch!r})"}
     try:
         await repl.call_tool('execute', args, ctx, execute)
         assert not (tmp_path / 'note.txt').exists()
         assert not files.instances
         policy.current_value = Policies.FULL
         await repl.call_tool('execute', args, ctx, execute)
-        assert (tmp_path / 'note.txt').read_text() == 'sample'
+        assert (tmp_path / 'note.txt').read_text() == 'sample\n'
     finally:
         await repl.close_session()
 
