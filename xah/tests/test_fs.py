@@ -157,6 +157,9 @@ a.txt
 
     assert isinstance(result, FilePatchOutput)
     assert result.paths == [first, second]
+    assert [(item.old_text, item.new_text) for item in result.content if item.type == 'diff'] == [
+        ('header\na+b\n', 'header\na*b\n'), ('東京\n', '大阪\n'),
+    ]
     assert first.read_text() == "header\na*b\n"
     assert second.read_text() == "大阪\n"
 
@@ -249,6 +252,8 @@ def test_patch_sibling_and_local_batch(tmp_path):
     assert target.read_text() == 'new\n'
     result = asyncio.run(make(Patch, ctx, patch=batch.replace('-stale', '-new')).run())
     assert result.paths == [local, target]
+    # The sibling was writable but outside the read grant.
+    assert [item.path for item in result.content if item.type == 'diff'] == [str(local)]
     assert local.read_text() == 'two\n'
     assert target.read_text() == 'final\n'
 

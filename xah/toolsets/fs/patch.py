@@ -5,6 +5,7 @@ from typing import TYPE_CHECKING, Self
 
 import mpatch
 from pydantic import Field, model_validator
+from pydantic.json_schema import SkipJsonSchema
 from pydantic_ai import ModelRetry
 
 from corio import Path, strings
@@ -12,6 +13,7 @@ from xah.toolsets.base.exposure import Exposed
 from xah.toolsets.base.input import Input as InputBase
 from xah.toolsets.base.output import Output
 from xah.toolsets.base.tool import Kinds, Tool
+from xah.toolsets.fs.diff import Diff
 from xah.toolsets.fs.permissions import Permissions
 from xah.toolsets.fs.toolset import Files
 
@@ -29,6 +31,13 @@ class FilePatchOutput(Output):
     """
 
     paths: Exposed[list[Path]]
+    diffs: SkipJsonSchema[list[Diff]] = Field(default_factory=list, exclude=True, repr=False)
+
+    @property
+    def content(self) -> list[ProjectionContent]:
+        blocks = [diff.content for diff in self.diffs]
+        blocks.append(self.content_block(self.summary))
+        return blocks
 
     @property
     def summary(self) -> str:
@@ -117,6 +126,14 @@ class Patch(Tool[Files], Input):
             )
         return self
 
+    def snapshot(self, paths: list[Path]) -> dict[Path, str]:
+        read_root = self.deps.options.name[Permissions.Read.__name__].value
+        texts = {}
+        for path in dict.fromkeys(paths):
+            if path.is_relative_to(read_root) and path.resolve().is_relative_to(read_root):
+                texts[path] = path.read_text() if path.is_file() else ''
+        return texts
+
     async def run(self) -> FilePatchOutput:
         paths = self.paths
         root = self.deps.options.name[Permissions.Write.__name__].value
@@ -124,6 +141,7 @@ class Patch(Tool[Files], Input):
         patches = mpatch.parse_auto(self.patch)
         for item, path in zip(patches, paths, strict=True):
             item.file_path = path.relative_to(root)
+        before = self.snapshot(paths)
         batch = mpatch.apply_patches_to_dir_atomic(patches, root, fuzz_factor=1.0)
         if not batch.all_applied_cleanly:
             errors = []
@@ -134,4 +152,9 @@ class Patch(Tool[Files], Input):
                 for failure in result.report.failures:
                     errors.append(f"{path}, hunk {failure.hunk_index}: {failure.reason}")
             raise ModelRetry(strings.trim('Patch did not apply cleanly.', *errors))
-        return FilePatchOutput(paths=paths)
+        after = self.snapshot(paths)
+        diffs = [
+            Diff(path=str(path), old_text=text, new_text=after[path])
+            for path, text in before.items() if path in after
+        ]
+        return FilePatchOutput(paths=paths, diffs=diffs)

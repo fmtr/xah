@@ -151,6 +151,49 @@ class CellSession:
 
 
 @pytest.mark.asyncio
+async def test_patch_completion_projects_native_diffs(tmp_path, monkeypatch):
+    from xah.toolsets.fs.patch import Patch
+
+    monkeypatch.setattr('sys.argv', ['workshop'])
+    root = Path(tmp_path).resolve()
+    first = root / 'first.txt'
+    first.write_text('header\nbefore\n')
+    removed = root / 'removed.txt'
+    removed.write_text('obsolete\n')
+    patch = """--- a/first.txt
++++ b/first.txt
+@@ -2 +2 @@
+-before
++after
+--- /dev/null
++++ b/new.txt
+@@ -0,0 +1 @@
++created
+--- a/removed.txt
++++ /dev/null
+@@ -1 +0,0 @@
+-obsolete
+"""
+    code = f'tool.{Files.get_name(Patch)}(patch={patch!r})'
+    session = CellSession([code], [Files])
+    await session.start(root)
+    try:
+        await session.prompt('Apply changes.')
+        starts = session.client.updates_of_type(ToolCallStart)
+        start, = [call for call in starts if call.raw_input == {'patch': patch}]
+        updates = session.client.updates_of_type(ToolCallProgress)
+        end, = [call for call in updates if call.tool_call_id == start.tool_call_id and call.status == 'completed']
+        diffs = {item.path: (item.old_text, item.new_text) for item in end.content if item.type == 'diff'}
+        assert diffs == {
+            str(first): ('header\nbefore\n', 'header\nafter\n'),
+            str(root / 'new.txt'): ('', 'created\n'),
+            str(removed): ('obsolete\n', ''),
+        }
+    finally:
+        await session.client.close_session()
+
+
+@pytest.mark.asyncio
 async def test_acp_budget_renewal(tmp_path, monkeypatch):
     from xah.toolsets.repl.kernel import LIMITS, MAX_CALLS
 
