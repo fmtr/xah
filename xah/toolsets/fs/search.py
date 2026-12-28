@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING, Annotated, Any, ClassVar
 from pydantic import Field
 from pydantic_ai import ModelRetry
 
-from corio import Constants, Path, dm, strings
+from corio import Constants, Path, dm, strings, yml
 from xah.toolsets.base.exposure import Exposed
 from xah.toolsets.base.input import Input as InputBase
 from xah.toolsets.base.output import Output
@@ -64,28 +64,11 @@ class SearchOutput(Output):
 
     """
 
-    truncated: Exposed[bool] = Field(
-        default=False,
-        description="Whether the result cap cut off further results.",
-    )
-
-    @property
-    def summary(self) -> str:
-        """
-
-        Text rendering of the search results.
-
-        """
-        raise NotImplementedError
+    PREVIEW_RESULTS: ClassVar[int] = 100
 
     @property
     def content(self) -> list[ProjectionContent]:
-        """
-
-        Project the summary as a text block.
-
-        """
-        return [self.content_block(self.summary)]
+        return [self.content_block(self.code_block(self.summary, language='yaml'))]
 
 
 class SearchFilesOutput(SearchOutput):
@@ -116,13 +99,8 @@ class SearchFilesOutput(SearchOutput):
         Matching files with their sizes, one pair per line.
 
         """
-        if not self.files:
-            return f"No files found in {self.path}"
-
-        lines = []
-        for file in self.files:
-            lines.extend((str(file.path), f"{file.size}b"))
-        return strings.join(lines, sep="\n")
+        files = [file.model_dump(mode='json') for file in self.files[:self.PREVIEW_RESULTS]]
+        return yml.to_yaml({'total': len(self.files), 'files': files}).rstrip()
 
     @property
     def paths(self) -> Exposed[list[Path]]:
@@ -160,8 +138,7 @@ class SearchContentOutput(SearchOutput):
         Projected title with the content-match count.
 
         """
-        match_count = sum(len(group.matches) for group in self.groups)
-        count = strings.suffix_plural(match_count, "result")
+        count = strings.suffix_plural(self.match_count, "result")
         return f"{self.request.input.title} {Constants.ARROW_RIGHT} {count}"
 
     @property
@@ -171,18 +148,30 @@ class SearchContentOutput(SearchOutput):
         Matched lines grouped by file.
 
         """
-        if not self.groups:
-            return f"No matches for '{self.pattern}'"
+        groups = []
+        for group in self.preview_groups:
+            matches = [
+                {'line_number': match.line_number, 'line_text': self.preview(match.line_text, limit=240)}
+                for match in group.matches
+            ]
+            groups.append({'path': str(group.path), 'matches': matches})
+        return yml.to_yaml({'total': self.match_count, 'groups': groups}).rstrip()
 
+    @property
+    def match_count(self) -> int:
+        return sum(len(group.matches) for group in self.groups)
+
+    @property
+    def preview_groups(self) -> list[SearchMatchGroup]:
+        remaining = self.PREVIEW_RESULTS
         groups = []
         for group in self.groups:
-            lines = [str(group.path)]
-            lines.extend(
-                f"{match.line_number}:{match.line_text[:100]}"
-                for match in group.matches
-            )
-            groups.append(strings.join(lines, sep="\n"))
-        return strings.join(groups, sep="\n-\n")
+            matches = group.matches[:remaining]
+            groups.append(SearchMatchGroup(path=group.path, matches=matches))
+            remaining -= len(matches)
+            if not remaining:
+                break
+        return groups
 
     @property
     def paths(self) -> Exposed[list[Path]]:
@@ -197,11 +186,11 @@ class SearchContentOutput(SearchOutput):
     def locations(self) -> list[ToolCallLocation]:
         """
 
-        Locations of every matched line.
+        Locations of the previewed matches.
 
         """
         locations = []
-        for group in self.groups:
+        for group in self.preview_groups:
             path = self.root / group.path
             for match in group.matches:
                 locations.append(self.tool_location(path, line=match.line_number - 1))
@@ -215,7 +204,6 @@ class SearcherBase:
 
     """
 
-    MAX_RESULTS: ClassVar[int] = 100
     SEARCH_TIMEOUT: ClassVar[int] = 30
 
     def __init__(self, tool: Search) -> None:
@@ -257,17 +245,6 @@ class SearcherBase:
         if globs:
             search_kwargs['globs'] = globs
         return search_kwargs
-
-    def report_result_cap(self) -> None:
-        """
-
-        Tell the agent that results were truncated.
-
-        """
-        self.tool.feedback(strings.trim(f"""
-            Search hit the {self.MAX_RESULTS}-result cap; some results were omitted.
-            Use a more precise search. Use exclude globs to reduce unwanted results.
-        """))
 
     async def run(self) -> SearchOutput:
         """
@@ -334,25 +311,21 @@ class SearcherFiles(SearcherBase):
         Arguments for the file-name search.
 
         """
-        return {"max_count": self.MAX_RESULTS + 1, **self.search_kwargs}
+        return self.search_kwargs
 
     def output(self, entries: ilist[Path]) -> SearchFilesOutput:
         """
 
-        Build the file-list output with truncation reporting.
+        Build the file-list output.
 
         """
         root = self.tool.cwd
         files = [
             SearchFile(path=entry.resolve().relative_to(root, walk_up=True), size=entry.stat().st_size)
-            for entry in entries[:self.MAX_RESULTS]
+            for entry in entries
         ]
 
-        truncated = len(entries) > self.MAX_RESULTS
-        if truncated:
-            self.report_result_cap()
-
-        return SearchFilesOutput(path=self.tool.path, root=root, files=files, truncated=truncated)
+        return SearchFilesOutput(path=self.tool.path, root=root, files=files)
 
 
 class SearcherContent(SearcherBase):
@@ -380,26 +353,17 @@ class SearcherContent(SearcherBase):
         """
         return {
             "patterns": [self.tool.regex],
-            "max_total": self.MAX_RESULTS + 1,
             **self.search_kwargs,
         }
 
     def output(self, results: ilist[SearchResult]) -> SearchContentOutput:
         """
 
-        Group matches by file within the result cap.
+        Group all matches by file.
 
         """
         groups = []
-        displayed = 0
-        truncated = False
         for result in results:
-            remaining = self.MAX_RESULTS - displayed
-            if remaining == 0:
-                truncated = True
-                break
-
-            matches = result.matches[:remaining]
             groups.append(
                 SearchMatchGroup(
                     path=result.path.resolve().relative_to(self.tool.cwd, walk_up=True),
@@ -408,23 +372,15 @@ class SearcherContent(SearcherBase):
                             line_number=match.line_number,
                             line_text=match.line_text,
                         )
-                        for match in matches
+                        for match in result.matches
                     ],
                 )
             )
-            displayed += len(matches)
-            if len(result.matches) > remaining:
-                truncated = True
-                break
-
-        if truncated:
-            self.report_result_cap()
 
         return SearchContentOutput(
             root=self.tool.cwd,
             pattern=self.tool.regex,
             groups=groups,
-            truncated=truncated,
         )
 
 

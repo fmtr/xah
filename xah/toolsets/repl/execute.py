@@ -52,12 +52,13 @@ class ExecuteOutput(OutputString):
     def content(self) -> list[ProjectionContent]:
         """
 
-        Captured output as a text block, or nothing when empty.
+        Show the submitted cell followed by any captured output.
 
         """
-        if not self.output:
-            return []
-        return [self.content_block(self.code_block(self.output, language='text'))]
+        blocks = self.request.input.content
+        if self.output:
+            blocks.append(self.content_block(self.code_block(self.output, language='text')))
+        return blocks
 
 
 class Execute(Tool[Repl], Input):

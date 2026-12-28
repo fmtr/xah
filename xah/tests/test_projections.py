@@ -1,6 +1,6 @@
 from types import SimpleNamespace
 
-from corio import Path
+from corio import Path, yml
 from corio.shell import arg, ex
 from xah.toolsets.base.input import Input
 from xah.toolsets.base.output import Output, OutputString
@@ -191,10 +191,11 @@ def test_file_search_output_projects_match_line_locations():
     locations = output.projection.locations
 
     projected_text = output.projection.content[0].content.text
-    assert "file.py" in projected_text
-    assert "12:class A" in projected_text
-    assert "other.py" in projected_text
-    assert "4:class B" in projected_text
+    assert projected_text.startswith('```yaml\n') and projected_text.endswith('\n```')
+    assert yml.from_yaml(projected_text[8:-4]) == {
+        'total': 2,
+        'groups': [group.model_dump(mode='json') for group in output.groups],
+    }
     assert [(location.path, location.line) for location in locations] == [
         ("/tmp/src/file.py", 11),
         ("/tmp/src/other.py", 3),

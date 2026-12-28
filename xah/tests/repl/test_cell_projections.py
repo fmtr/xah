@@ -89,7 +89,8 @@ async def test_acp_projects_cell_source_and_skill_load_outcomes(tmp_path, monkey
         assert '\n' not in cell.title
         source, = cell.content
         assert source.content.text == fenced
-        output, = completed[cell.tool_call_id].content
+        completed_source, output = completed[cell.tool_call_id].content
+        assert completed_source == source
         assert output.content.text == f'````text\n{reply}\n````'
         assert "# CELL-FINISHED-2C13 **literal** ```" in reply
 

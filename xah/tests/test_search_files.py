@@ -135,6 +135,22 @@ def test_content_search_glob_is_root_relative(search_tree):
     assert {str(group.path) for group in result.groups} == DOCS_FILES
 
 
+@pytest.mark.asyncio
+async def test_full_search_results_outlive_acp_preview(tmp_path):
+    root = Path(tmp_path)
+    for i in range(125):
+        (root / f'{i}.txt').write_text('needle: ```' + 'x' * 300)
+    ctx = context(root)
+    tools = ctx.deps.toolsets.cls[Files]
+    listing = await Search(ctx=ctx, toolset=tools, path=root).run()
+    hits = await Search(ctx=ctx, toolset=tools, path=root, regex='needle').run()
+    assert listing.content[0].content.text.startswith('```yaml\n')
+    assert hits.content[0].content.text.startswith('````yaml\n')
+    assert len(hits.locations) == 100
+    assert set(hits.paths) == set(listing.paths) == {Path(f'{i}.txt') for i in range(125)}
+    assert all(group.matches[0].line_text.rstrip() == 'needle: ```' + 'x' * 300 for group in hits.groups)
+
+
 def test_search_title_includes_path_glob_and_regex(search_tree):
     ctx = context(search_tree)
     tool = Search(

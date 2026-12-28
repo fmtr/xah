@@ -121,15 +121,6 @@ class LaunchBase(AgentTool):
 
     KIND = Kinds.OTHER
 
-    @property
-    def approval(self) -> bool:
-        """
-
-        Always require approval to launch an external application.
-
-        """
-        return True
-
     async def run(self) -> Launched:
         """
 

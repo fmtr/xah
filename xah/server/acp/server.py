@@ -9,6 +9,7 @@ from acp.schema import ContentToolCallContent, TextContentBlock, ToolCallUpdate
 from corio import Path, Constants, strings
 from corio.iterator import ilist
 from xah.obs import logger
+from xah.server.acp.payload import ToolPayload
 from xah.server.acp.usage import UsageReporterRegistry
 from pydantic_ai.tools import DeferredToolRequests, DeferredToolResults, ToolDenied
 from pydantic_ai import Agent
@@ -148,20 +149,26 @@ class ApprovalBridgeMetadata(NativeApprovalBridge):
                     if option.option_id == 'allow_once':
                         option.name = 'Allow and switch this toolset to Auto'
 
+            context = PermissionRequestContextMetadata(
+                session=session,
+                tool_call=tool_call,
+                raw_input=dict(raw_input),
+                cwd=session.cwd,
+                classifier=classifier,
+                projection_map=projection_map,
+                metadata=metadata,
+            )
+            update = PermissionToolCallBuilderMetadata().build_tool_call_update(context)
+            if ToolPayload.oversized(update):
+                await self.after_decline(session, tool_call.tool_call_id, tool_call.tool_name, raw_input)
+                deferred_results.approvals[tool_call.tool_call_id] = ToolDenied(
+                    message='Approval request too large to display. Split the operation into smaller calls.',
+                )
+                continue
             permission_response = await client.request_permission(
                 options=options,
                 session_id=session.session_id,
-                tool_call=PermissionToolCallBuilderMetadata().build_tool_call_update(
-                    PermissionRequestContextMetadata(
-                        session=session,
-                        tool_call=tool_call,
-                        raw_input=dict(raw_input),
-                        cwd=session.cwd,
-                        classifier=classifier,
-                        projection_map=projection_map,
-                        metadata=metadata,
-                    ),
-                ),
+                tool_call=update,
             )
             outcome = permission_response.outcome
             if outcome.outcome == "cancelled":

@@ -146,6 +146,44 @@ class CellSession:
 
 
 @pytest.mark.asyncio
+async def test_large_nested_call_preserves_data_without_sending_large_frames(tmp_path, monkeypatch):
+    monkeypatch.setattr('sys.argv', ['workshop'])
+
+    class Archive(Vault):
+        POLICY = Policies.AUTO
+
+    session = CellSession([
+        "tool.archive.write_note(key='a', text='123456789abcdef\\n' * 499999)",
+        "data = tool.archive.read_note(key='a').text; print(len(data))",
+    ], [Archive])
+    await session.start(tmp_path)
+    try:
+        await session.prompt('Store the large note.')
+        assert str(5 + 16 * 499999) in await session.prompt('Measure the note.')
+        updates = session.client.tool_updates()
+        assert all(len(u.model_dump_json().encode()) < 1_048_576 for u in updates)
+    finally:
+        await session.client.close_session()
+
+
+@pytest.mark.asyncio
+async def test_oversized_permission_is_not_silently_approved(tmp_path, monkeypatch):
+    monkeypatch.setattr('sys.argv', ['workshop'])
+    session = CellSession([
+        "tool.vault.write_note(key='alpha', text='x' * 1100000)",
+        "print(tool.vault.read_note(key='alpha').text)",
+    ], [Vault])
+    await session.start(tmp_path)
+    try:
+        session.client.queue_permission_selected('allow_once')
+        await session.prompt('Request a large write.')
+        assert not session.prompted()
+        assert 'read violet' in await session.prompt('Check the original note.')
+    finally:
+        await session.client.close_session()
+
+
+@pytest.mark.asyncio
 async def test_cell_grant_covers_matching_calls_in_one_cell(tmp_path, monkeypatch):
     monkeypatch.setattr('sys.argv', ['workshop'])
     first = "print(tool.vault.read_note(key='alpha').text, tool.vault.read_note(key='beta').text)"

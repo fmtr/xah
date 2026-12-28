@@ -70,7 +70,7 @@ Give `xah` **one** command from the tabs below. It passes the first word as `exe
 
 !!! warning "Approve only trusted programs"
 
-    `tool.acp.launch` asks for approval to start a process with your OS privileges. A fresh workspace keeps the task files separate, **not** the process. It can still access files, credentials, and the network. Check which data you give each agent and provider.
+    `tool.acp.launch` starts a process with your OS privileges. The ACP toolset defaults to Approval. Selecting Auto permits launches without a prompt. A fresh workspace keeps the task files separate, **not** the process. It can still access files, credentials, and the network. Check which data you give each agent and provider.
 
 ## Try it with Codex
 

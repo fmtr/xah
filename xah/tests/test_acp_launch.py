@@ -6,11 +6,26 @@ from corio import Path
 from pydantic_ai import RunContext, RunUsage
 
 from xah import Harness
+from xah.options.base import Policies, Policy
 from xah.harness.deps import HarnessAgentDeps
 from xah.toolsets.acp.launch import Launch
 from xah.toolsets.acp.toolset import Acp
 from xah.toolsets.subagent.send import Send
 from xah.toolsets.subagent.toolset import Subagent
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize('policy, required', [
+    (Policies.APPROVAL, True), (Policies.REQUESTABLE, True), (Policies.AUTO, False),
+])
+async def test_launch_uses_selected_policy(tmp_path, policy, required):
+    deps = HarnessAgentDeps(cwd_default=Path(tmp_path), toolsets_classes=[Acp, Subagent])
+    tools = deps.toolsets.all.cls[Acp]
+    assert tools.options.cls[Policy].set_value(policy, deps)
+    ctx = RunContext(deps=deps, model=None, usage=RunUsage(), tool_call_id='launch')
+    launch = Launch(ctx=ctx, toolset=tools, executable='sample')
+    await launch.validate()
+    assert launch.validation.approval is required
 
 
 @pytest.mark.asyncio

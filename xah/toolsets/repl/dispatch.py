@@ -13,6 +13,7 @@ from pydantic_ai import RunContext
 
 from xah.options.base import Policies, Policy
 from xah.server.acp import metadata
+from xah.server.acp.payload import ToolPayload
 from xah.toolsets.base.output import Output
 from xah.toolsets.repl.approval import CellDeclined
 
@@ -52,7 +53,7 @@ class Dispatcher:
             raise CancelledError
         approved = decision.deferred_tool_results.approvals[ctx.tool_call_id]
         if not isinstance(approved, ToolApproved):
-            raise CellDeclined(f'{ctx.tool_name} {args!r}')
+            raise CellDeclined(f'{ctx.tool_name}: {approved.message}')
         if requestable:
             if policy.value != Policies.REQUESTABLE:
                 raise CellDeclined('Policy changed while awaiting approval')
@@ -71,11 +72,12 @@ class Dispatcher:
             raise PermissionError(ctx.tool_name)
         session = self.cell.toolset.session
         if session is not None:
-            await session.emit_update(ToolCallStart(
+            start = ToolCallStart(
                 session_update='tool_call', tool_call_id=ctx.tool_call_id,
                 title=ctx.tool_name, kind='other', status='in_progress', raw_input=args,
                 field_meta={metadata.TOOL_NAME: ctx.tool_name},
-            ))
+            )
+            await session.emit_update(ToolPayload.display(start))
         end = ToolCallProgress(session_update='tool_call_update', tool_call_id=ctx.tool_call_id, status='failed')
         try:
             inputs = tool.args_validator.validate_python(args)
@@ -89,7 +91,7 @@ class Dispatcher:
             return text
         finally:
             if session is not None:
-                await session.emit_update(end)
+                await session.emit_update(ToolPayload.display(end))
 
     async def call(self, name: str, args: dict) -> Output | str:
         """
@@ -131,7 +133,7 @@ class Dispatcher:
             field_meta={metadata.TOOL_NAME: name},
         )
         end = ToolCallProgress(session_update='tool_call_update', tool_call_id=call_id, status='failed')
-        await session.emit_update(start)
+        await session.emit_update(ToolPayload.display(start))
         try:
             try:
                 output = await wrapper.call_tool(name, args, ctx, tool)
@@ -166,4 +168,4 @@ class Dispatcher:
                 if call_id in owner.instances.call_id:
                     await owner.after_decline(call_id)
             finally:
-                await session.emit_update(end)
+                await session.emit_update(ToolPayload.display(end))
