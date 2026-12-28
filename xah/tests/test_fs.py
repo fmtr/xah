@@ -214,6 +214,61 @@ def test_patch_unmatched_second_hunk_leaves_both_files_unchanged(tmp_path):
     assert second.read_text() == "unrelated\n"
 
 
+def test_patch_sibling_and_local_batch(tmp_path):
+    root = Path(tmp_path).resolve()
+    cwd = root / 'app'
+    cwd.mkdir()
+    sibling = root / 'library'
+    sibling.mkdir()
+    target = sibling / 'note.txt'
+    target.write_text('old\n')
+    ctx = context(cwd)
+    ctx.deps.options.cls[PathWrite].current_value = str(root)
+    patch = '../library/note.txt\n<<<<<<< SEARCH\nold\n=======\nnew\n>>>>>>> REPLACE\n'
+    tool = make(Patch, ctx, patch=patch)
+    assert asyncio.run(tool.run()).paths == [target]
+    assert target.read_text() == 'new\n'
+    assert tool.paths == [target]
+
+    local = cwd / 'local.txt'
+    local.write_text('one\n')
+    batch = """--- a/local.txt
++++ b/local.txt
+@@ -1 +1 @@
+-one
++two
+--- a/../library/note.txt
++++ b/../library/note.txt
+@@ -1 +1 @@
+-stale
++final
+"""
+    with pytest.raises(ModelRetry):
+        asyncio.run(make(Patch, ctx, patch=batch).run())
+    assert local.read_text() == 'one\n'
+    assert target.read_text() == 'new\n'
+    result = asyncio.run(make(Patch, ctx, patch=batch.replace('-stale', '-new')).run())
+    assert result.paths == [local, target]
+    assert local.read_text() == 'two\n'
+    assert target.read_text() == 'final\n'
+
+
+@pytest.mark.parametrize('path', ['../../outside', '../link'])
+def test_patch_rejects_escape_from_write_root(tmp_path, path):
+    root = Path(tmp_path) / 'workspace'
+    cwd = root / 'app'
+    cwd.mkdir(parents=True)
+    outside = root.parent / 'outside'
+    outside.write_text('old\n')
+    (root / 'link').symlink_to(outside)
+    ctx = context(cwd)
+    ctx.deps.options.cls[PathWrite].current_value = str(root)
+    patch = f'{path}\n<<<<<<< SEARCH\nold\n=======\nnew\n>>>>>>> REPLACE\n'
+    with pytest.raises(ValidationError):
+        make(Patch, ctx, patch=patch)
+    assert outside.read_text() == 'old\n'
+
+
 def test_env_file_requires_approval(tmp_path):
     Path(tmp_path / ".env").write_text("KEY=value\n")
     ctx = context(tmp_path)

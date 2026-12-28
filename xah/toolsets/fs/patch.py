@@ -119,7 +119,12 @@ class Patch(Tool[Files], Input):
 
     async def run(self) -> FilePatchOutput:
         paths = self.paths
-        batch = mpatch.apply_patches_to_dir_atomic(self.patches, self.cwd, fuzz_factor=1.0)
+        root = self.deps.options.name[Permissions.Write.__name__].value
+        # Keep the cached input paths relative to the session for previews and retries.
+        patches = mpatch.parse_auto(self.patch)
+        for item, path in zip(patches, paths, strict=True):
+            item.file_path = path.relative_to(root)
+        batch = mpatch.apply_patches_to_dir_atomic(patches, root, fuzz_factor=1.0)
         if not batch.all_applied_cleanly:
             errors = []
             for path, result in batch.results.items():
