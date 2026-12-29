@@ -1,3 +1,7 @@
+---
+weight: -3
+---
+
 # Paths, instructions, and skills
 
 `xah` keeps user data separate from project instructions and skills. Its defaults are:

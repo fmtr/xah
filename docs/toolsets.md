@@ -1,3 +1,7 @@
+---
+weight: -4
+---
+
 # Built-in toolsets
 
 The model sees one tool, `execute`. It runs a Python cell in a persistent Monty interpreter. The harness's `Toolsets` collection determines which tools the cell can call. The stock harness registers Context, Files, Terminals, Shell, Python, Skills, Todo and Utils. A custom harness can add others, such as Web, Knowledgebase, [Acp and Subagent](agents.md).
@@ -101,6 +105,33 @@ Select a `project` relative to the working directory, or omit it to use that dir
 | `tool.python.references` | Dotted `symbol`, such as `garden.tools.Planter.fill` | Statically resolvable uses, with locations and excerpts |
 
 Workspace searches cover the project and readable editable checkouts registered in the virtualenv. Set `include_dependencies` to allow qualified lookups and resolution into installed dependencies; it does not scan all of site-packages for uses. References are best-effort: Jedi may miss dynamic dispatch and limits how many files it searches.
+
+## Optional toolsets
+
+The `Web` and `Knowledgebase` toolsets ship with `xah`, but the stock harness registers neither. Each has extra dependencies, so install the matching extra before adding the toolset to a custom harness.
+
+| Toolset | Purpose | Extra |
+| --- | --- | --- |
+| `Web` | Fetch readable page text, search the web, run research, make HTTP requests and hold WebSocket sessions | `tool.web` |
+| `Knowledgebase` | Search and retrieve web pages and fixed collections with `Query`, `Get` and `List` | `tool.kb` |
+
+=== "pip"
+
+    ```bash
+    pip install "xah[tool.web]"
+    pip install "xah[tool.kb]"
+    ```
+
+=== "uv"
+
+    ```bash
+    uv add "xah[tool.web]"
+    uv add "xah[tool.kb]"
+    ```
+
+`tool.web` adds the crawler, the browser support it needs, and the Tavily search client. Web search reads `TAVILY_API_KEY` from the environment. WebSocket sessions also need [websocat](https://github.com/vi/websocat) on the harness host, described below.
+
+`tool.kb` installs the search database behind the Knowledgebase tools. A deeper `Research` run stores its source pages there, so install both extras when you want to query what a researcher indexed. `Research` starts a subagent, so it also needs the Subagent toolset described in [Acp and Subagent](agents.md).
 
 ## WebSocket sessions
 
