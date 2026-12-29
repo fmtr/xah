@@ -13,6 +13,11 @@ resolution-markers = [
     "python_full_version < '3.13' and sys_platform != 'emscripten' and sys_platform != 'win32'",
 ]
 
+[options]
+
+[options.prerelease-package]
+corio = "if-necessary"
+
 [[package]]
 name = "acpremote"
 version = "1.12.0"
@@ -6039,7 +6044,7 @@ wheels = [
 
 [[package]]
 name = "xah"
-version = "0.3.0"
+version = "0.3.1a0"
 source = { editable = "." }
 dependencies = [
     { name = "acpremote" },
