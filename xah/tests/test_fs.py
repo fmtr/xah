@@ -127,24 +127,22 @@ def test_validation_abort_stops_remaining_validators(tmp_path, message):
     assert tool.validation.messages.errors == ([message] if message else [])
 
 
-def test_patch_applies_aider_blocks_to_multiple_files(tmp_path):
+def test_patch_applies_unified_diff_to_multiple_files(tmp_path):
     root = Path(tmp_path).resolve()
     first = root / "z.txt"
     second = root / "a.txt"
     first.write_text("header\na+b\n")
     second.write_text("東京\n")
-    patch = """z.txt
-<<<<<<< SEARCH
-a+b
-=======
-a*b
->>>>>>> REPLACE
-a.txt
-<<<<<<< SEARCH
-東京
-=======
-大阪
->>>>>>> REPLACE
+    patch = """--- a/z.txt
++++ b/z.txt
+@@ -2 +2 @@
+-a+b
++a*b
+--- a/a.txt
++++ b/a.txt
+@@ -1 +1 @@
+-東京
++大阪
 """
     tool = make(Patch, context(root), patch=patch)
     assert tool.model_dump() == {"patch": patch}
@@ -227,7 +225,7 @@ def test_patch_sibling_and_local_batch(tmp_path):
     target.write_text('old\n')
     ctx = context(cwd)
     ctx.deps.options.cls[PathWrite].current_value = str(root)
-    patch = '../library/note.txt\n<<<<<<< SEARCH\nold\n=======\nnew\n>>>>>>> REPLACE\n'
+    patch = '--- a/../library/note.txt\n+++ b/../library/note.txt\n@@ -1 +1 @@\n-old\n+new\n'
     tool = make(Patch, ctx, patch=patch)
     assert asyncio.run(tool.run()).paths == [target]
     assert target.read_text() == 'new\n'
@@ -268,7 +266,7 @@ def test_patch_rejects_escape_from_write_root(tmp_path, path):
     (root / 'link').symlink_to(outside)
     ctx = context(cwd)
     ctx.deps.options.cls[PathWrite].current_value = str(root)
-    patch = f'{path}\n<<<<<<< SEARCH\nold\n=======\nnew\n>>>>>>> REPLACE\n'
+    patch = f'--- a/{path}\n+++ b/{path}\n@@ -1 +1 @@\n-old\n+new\n'
     with pytest.raises(ValidationError):
         make(Patch, ctx, patch=patch)
     assert outside.read_text() == 'old\n'
@@ -290,7 +288,7 @@ def test_patch_rejects_skipped_hunk_even_with_a_nonempty_diff(tmp_path):
 """
     # The second hunk contains only context. The first makes the overall diff nonempty.
     preview = mpatch.apply_patches_to_dir_atomic(
-        mpatch.parse_auto(patch), tmp_path, fuzz_factor=1.0, dry_run=True,
+        mpatch.parse_patches(patch), tmp_path, fuzz_factor=0.0, dry_run=True,
     )
     result = preview.results[path.name]
     assert preview.all_applied_cleanly

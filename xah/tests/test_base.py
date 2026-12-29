@@ -310,12 +310,11 @@ def test_harness_maps_are_available_without_deps_and_use_minimal_projections():
     assert harness_instance.adapter_config.tool_classifier.classify("files.patch") == "edit"
 
     projection_map = compose_projection_maps(maps)
-    patch = """bad.py
-<<<<<<< SEARCH
-before
-=======
-after
->>>>>>> REPLACE
+    patch = """--- a/bad.py
++++ b/bad.py
+@@ -1 +1 @@
+-before
++after
 """
     patch_projection = projection_map.project_start("files.patch", raw_input={"patch": patch})
     shell_projection = projection_map.project_start(

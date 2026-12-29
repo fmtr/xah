@@ -37,34 +37,19 @@ When context usage reaches the configured threshold, the agent is prompted to wr
 
 Use `tool.files.remove(path=...)` to delete a file or directory by path without reading its contents. Use `tool.files.move` to rename, move or copy.
 
-To create or edit text files, pass one string to `tool.files.patch(patch=...)`. Use Aider SEARCH/REPLACE blocks for targeted changes or a unified diff if you already have one. For example, if `notes.txt` starts with `Deadline: Friday`, either cell moves the deadline to Monday:
+Pass a raw unified diff to `tool.files.patch(patch=...)`. Include both file headers and accurate hunk counts. Copy context and removed lines exactly, including whitespace. For example, to change the first line of `notes.txt`:
 
-=== "Aider SEARCH/REPLACE"
+```python
+result = tool.files.patch(patch="""--- a/notes.txt
++++ b/notes.txt
+@@ -1 +1 @@
+-Deadline: Friday
++Deadline: Monday
+""")
+result.paths
+```
 
-    ```python
-    result = tool.files.patch(patch="""notes.txt
-    <<<<<<< SEARCH
-    Deadline: Friday
-    =======
-    Deadline: Monday
-    >>>>>>> REPLACE
-    """)
-    result.paths
-    ```
-
-    Put the file path above each block and copy the search lines exactly, including indentation. To create a file, leave the SEARCH section empty and put the new contents in REPLACE.
-
-=== "Unified diff"
-
-    ```python
-    result = tool.files.patch(patch="""--- a/notes.txt
-    +++ b/notes.txt
-    @@ -1 +1 @@
-    -Deadline: Friday
-    +Deadline: Monday
-    """)
-    result.paths
-    ```
+For a new file, use `--- /dev/null`, `+++ b/notes.txt` and a header such as `@@ -0,0 +1,2 @@` for two added lines. Do not wrap the diff in Markdown fences.
 
 The Python tool `xah.toolsets.fs.patch.Patch` exposes the target paths as `paths: list[corio.Path]`. Its `run()` method returns `FilePatchOutput(paths=...)`. Unlike search results, these paths are absolute.
 
