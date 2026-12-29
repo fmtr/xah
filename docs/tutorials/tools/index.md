@@ -17,4 +17,5 @@ Work through these exercises to build a harness with a custom tool. Start with a
 - [Give a tool separate read and write directories](path-permissions.md)
 - [Adding user-configurable toolset options](options.md)
 - [Tool input and output projections](projections.md)
+- [Compose tools in one cell](composing.md)
 - [Connecting to MCP toolsets](mcp.md)

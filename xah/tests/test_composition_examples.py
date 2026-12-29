@@ -8,6 +8,7 @@ from pydantic_ai.models.function import DeltaToolCall, FunctionModel
 
 from xah import classes
 from xah.examples.m02.e08_projections import PreviewWorkshop
+from xah.examples.m02.e10_composing import ComparisonHarness
 from xah.examples.m05.e02_scope import ScopeChangeWorkshop
 from xah.examples.m05.e03_mcp import StationWorkshop
 from xah.examples.m05.e04_subharness import ReportWorkshop
@@ -196,3 +197,33 @@ async def test_decision_hooks_record_both_choices(tmp_path, monkeypatch):
     await client.prompt_text('/decisions')
     assert 'allowed, declined' in client.agent_messages()[-1]
     assert 'Latest: none.' in client.agent_messages()[-1]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize('ages, expected', [((50, 20), 'Maya'), ((15, 45), 'Leo'), ((30, 30), 'Tie')])
+async def test_compose_facts_over_acp(tmp_path, monkeypatch, ages, expected):
+    monkeypatch.setattr('sys.argv', ['workshop'])
+    values = iter(ages)
+    monkeypatch.setattr('xah.examples.m02.e01_tool.randint', lambda low, high: next(values))
+    pets = []
+    monkeypatch.setattr('xah.examples.m02.e04_subclassing.choice', lambda choices: pets.append('cat') or 'cat')
+
+    async def compare(messages, info):
+        for part in messages[-1].parts:
+            if isinstance(part, ToolReturnPart):
+                yield str(part.content)
+                return
+        yield cell("""facts = tool.facts
+maya = facts.age_tool(user='Maya')
+leo = facts.age_tool(user='Leo')
+if maya.age == leo.age:
+    print('Tie')
+else:
+    older = maya if maya.age > leo.age else leo
+    print(facts.pet_tool(user=older.user))""")
+
+    client = await connect(ComparisonHarness, tmp_path, FunctionModel(stream_function=compare))
+    await client.prompt_text('Who is older, Maya or Leo, and what pet do they have?')
+    reply = ''.join(client.agent_messages())
+    assert expected in reply
+    assert pets == ([] if expected == 'Tie' else ['cat'])

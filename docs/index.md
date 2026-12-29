@@ -2,10 +2,6 @@
 weight: -12
 ---
 
-!!! warning "Pre-release software"
-
-    This project is in a pre-release state. The API is subject to change, and breaking changes may occur without notice.
-
 --8<--
 README.md
 --8<--
@@ -13,6 +9,10 @@ README.md
 ## Get started
 
 New to `xah`? Start with the [quick start](quick.md), then work through the [tutorials](tutorials/).
+
+## Code Mode
+
+In [Code Mode](code-mode.md), the agent writes short Python cells to combine tools, filter results and reuse intermediate values. This is how every harness calls tools.
 
 ## Built-in toolsets
 
