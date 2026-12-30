@@ -157,7 +157,7 @@ async def test_patch_completion_projects_native_diffs(tmp_path, monkeypatch):
     monkeypatch.setattr('sys.argv', ['workshop'])
     root = Path(tmp_path).resolve()
     first = root / 'first.txt'
-    first.write_text('header\nbefore\n')
+    first.write_text('header\nbefore\ngap\nlast\n')
     large = root / 'large.txt'
     prefix = 'z' * 15_000 + '\n'
     large.write_text(prefix + 'old\n')
@@ -165,9 +165,14 @@ async def test_patch_completion_projects_native_diffs(tmp_path, monkeypatch):
     removed.write_text('obsolete\n')
     patch = """--- a/first.txt
 +++ b/first.txt
-@@ -2 +2 @@
+@@ -1,2 +1,3 @@
+ header
 -before
 +after
++extra
+@@ -4 +5 @@
+-last
++final
 --- /dev/null
 +++ b/new.txt
 @@ -0,0 +1 @@
@@ -191,15 +196,19 @@ async def test_patch_completion_projects_native_diffs(tmp_path, monkeypatch):
         start, = [call for call in starts if call.raw_input == {'patch': patch}]
         updates = session.client.updates_of_type(ToolCallProgress)
         end, = [call for call in updates if call.tool_call_id == start.tool_call_id and call.status == 'completed']
-        diffs = {item.path: (item.old_text, item.new_text) for item in end.content if item.type == 'diff'}
+        diffs = [(item.path, item.old_text, item.new_text) for item in end.content if item.type == 'diff']
         assert large.read_text() == prefix + 'saved\n'
-        notes = [item.content.text for item in end.content if item.type == 'content']
-        assert any(str(large) in note for note in notes)
-        assert diffs == {
-            str(first): ('header\nbefore\n', 'header\nafter\n'),
-            str(root / 'new.txt'): ('', 'created\n'),
-            str(removed): ('obsolete\n', ''),
-        }
+        assert [loc.line for loc in start.locations if loc.path == str(first)] == [1, 3]
+        assert [(loc.path, loc.line) for loc in end.locations] == [
+            (str(first), 1), (str(first), 4), (str(root / 'new.txt'), 0), (str(large), 1), (str(removed), 0),
+        ]
+        assert diffs == [
+            (str(first), 'header\nbefore\n', 'header\nafter\nextra\n'),
+            (str(first), 'last\n', 'final\n'),
+            (str(root / 'new.txt'), '', 'created\n'),
+            (str(large), 'old\n', 'saved\n'),
+            (str(removed), 'obsolete\n', ''),
+        ]
     finally:
         await session.client.close_session()
 

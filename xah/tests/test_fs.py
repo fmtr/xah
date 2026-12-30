@@ -156,7 +156,7 @@ def test_patch_applies_unified_diff_to_multiple_files(tmp_path):
     assert isinstance(result, FilePatchOutput)
     assert result.paths == [first, second]
     assert [(item.old_text, item.new_text) for item in result.content if item.type == 'diff'] == [
-        ('header\na+b\n', 'header\na*b\n'), ('東京\n', '大阪\n'),
+        ('a+b\n', 'a*b\n'), ('東京\n', '大阪\n'),
     ]
     assert first.read_text() == "header\na*b\n"
     assert second.read_text() == "大阪\n"
@@ -329,11 +329,13 @@ def test_patch_noop_rejects_entire_batch(tmp_path):
 @pytest.mark.parametrize('extra', [0, 1])
 def test_patch_preview_limit_does_not_affect_write(tmp_path, extra):
     path = Path(tmp_path) / 'sample.txt'
-    prefix = 'x' * (Threshold.DIFF_CHARS // 2 - 3 + extra) + '\n'
+    prefix_text = 'x' * (Threshold.DIFF_CHARS // 2 - 3 + extra)
+    prefix = prefix_text + '\n'
     path.write_text(prefix + 'a\n')
-    patch = """--- a/sample.txt
+    patch = f"""--- a/sample.txt
 +++ b/sample.txt
-@@ -2 +2 @@
+@@ -1,2 +1,2 @@
+ {prefix_text}
 -a
 +b
 """

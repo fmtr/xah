@@ -116,7 +116,7 @@ def test_patch_projects_all_input_and_output_locations():
     model = Patch.input.model_validate({"patch": patch})
     request = projection_request(model, "files.patch", cwd="/tmp")
     paths = ["/tmp/first.txt", "/tmp/second.txt"]
-    output = FilePatchOutput(paths=[Path(path) for path in paths])
+    output = FilePatchOutput(paths=[Path(path) for path in paths], location_lines=[[0], [0]])
     output.request = request
 
     assert patch.strip() in model.projection.content[0].content.text

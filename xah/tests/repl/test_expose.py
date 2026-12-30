@@ -129,7 +129,7 @@ def outputs() -> dict[str, dm.Base]:
             groups=[SearchMatchGroup(path=Path('a'), matches=[SearchMatch(line_number=1, line_text='alpha')])],
         ),
         'line': ReadLineOutput(line_number=7, text='gamma', remaining=0),
-        'patch': FilePatchOutput(paths=[Path('/notes/a'), Path('/notes/b')]),
+        'patch': FilePatchOutput(paths=[Path('/notes/a'), Path('/notes/b')], location_lines=[[0], [2]]),
         'meta': MetadataOutput(
             path=Path('notes/a'),
             file_type=FileType.DIRECTORY,

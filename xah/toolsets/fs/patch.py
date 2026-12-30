@@ -32,6 +32,7 @@ class FilePatchOutput(Output):
     """
 
     paths: Exposed[list[Path]]
+    location_lines: SkipJsonSchema[list[list[int]]] = Field(exclude=True, repr=False)
     diffs: SkipJsonSchema[list[Diff]] = Field(default_factory=list, exclude=True, repr=False)
 
     @property
@@ -50,7 +51,11 @@ class FilePatchOutput(Output):
 
     @property
     def locations(self) -> list[ToolCallLocation]:
-        return [self.tool_location(path) for path in self.paths]
+        return [
+            self.tool_location(path, line=line)
+            for path, lines in zip(self.paths, self.location_lines, strict=True)
+            for line in lines
+        ]
 
 
 class Input(InputBase):
@@ -83,7 +88,26 @@ class Input(InputBase):
 
     @property
     def locations(self) -> list[ToolCallLocation]:
-        return [self.tool_location(item.file_path) for item in self.patches]
+        return [
+            self.tool_location(item.file_path, line=self.preview_line(hunk))
+            for item in self.patches
+            for hunk in item.hunks
+        ]
+
+    @staticmethod
+    def leading_context(hunk: mpatch.Hunk) -> int:
+        for index, line in enumerate(hunk.lines):
+            if line.startswith(('+', '-')):
+                return index
+        return 0
+
+    @classmethod
+    def preview_line(cls, hunk: mpatch.Hunk) -> int:
+        # An insertion with no source lines starts after the header's line number.
+        start = hunk.old_start_line or 0
+        if not hunk.match_block:
+            return start
+        return max(0, start - 1) + cls.leading_context(hunk)
 
     @property
     def content(self) -> list[ProjectionContent]:
@@ -162,13 +186,11 @@ class Patch(Tool[Files], Input):
         if needs_hunk or not count or count != sum(len(item.hunks) for item in self.patches):
             raise ValueError('Not all requested hunks were parsed.')
 
-    def snapshot(self, paths: list[Path]) -> dict[Path, str]:
-        read_root = self.deps.options.name[Permissions.Read.__name__].value
-        texts = {}
-        for path in dict.fromkeys(paths):
-            if path.is_relative_to(read_root) and path.resolve().is_relative_to(read_root):
-                texts[path] = path.read_text() if path.is_file() else ''
-        return texts
+    @staticmethod
+    def hunk_diff(path: Path, hunk: mpatch.Hunk) -> Diff:
+        old_text = ''.join(f'{line}\n' for line in hunk.match_block)
+        new_text = ''.join(f'{line}\n' for line in hunk.replace_block)
+        return Diff(path=str(path), old_text=old_text, new_text=new_text)
 
     @staticmethod
     def check_batch(batch: mpatch.BatchResult, patches: list[mpatch.Patch]) -> None:
@@ -202,12 +224,18 @@ class Patch(Tool[Files], Input):
         # A clean batch can contain skipped hunks or identical replacements.
         preview = mpatch.apply_patches_to_dir_atomic(patches, root, fuzz_factor=0.0, dry_run=True)
         self.check_batch(preview, patches)
-        before = self.snapshot(paths)
+        read_root = self.deps.options.name[Permissions.Read.__name__].value
         batch = mpatch.apply_patches_to_dir_atomic(patches, root, fuzz_factor=0.0)
         self.check_batch(batch, patches)
-        after = self.snapshot(paths)
-        diffs = [
-            Diff(path=str(path), old_text=text, new_text=after[path])
-            for path, text in before.items() if path in after
-        ]
-        return FilePatchOutput(paths=paths, diffs=diffs)
+        diffs = []
+        location_lines = []
+        for item, path in zip(patches, paths, strict=True):
+            if path.is_relative_to(read_root) and path.resolve().is_relative_to(read_root):
+                diffs.extend(self.hunk_diff(path, hunk) for hunk in item.hunks)
+            result = batch.results[item.file_path.as_posix()]
+            lines = [
+                applied.location_start + self.leading_context(hunk)
+                for hunk, applied in zip(item.hunks, result.report.hunk_results, strict=True)
+            ]
+            location_lines.append(lines)
+        return FilePatchOutput(paths=paths, diffs=diffs, location_lines=location_lines)
