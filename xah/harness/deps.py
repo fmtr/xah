@@ -48,6 +48,7 @@ class Feedback(list[SystemPromptPart]):
         """
         super().__init__()
         self.ready = asyncio.Event()
+        self.actions: dict[int, str] = {}
         self.pending: dict[str, int] = {}
 
     def notify(self, message: str | SystemPromptPart, *, key: str | None = None) -> None:
@@ -68,6 +69,23 @@ class Feedback(list[SystemPromptPart]):
         elif message.content not in {part.content for part in self}:
             self.append(message)
 
+    def enqueue_action(self, message: str) -> None:
+        if message not in self.actions.values():
+            self.actions[len(self)] = message
+            self.append(SystemPromptPart(content=strings.trim(HARNESS_FEEDBACK, message)))
+
+    def take_actions(self) -> str:
+        messages = list(self.actions.values())
+        for index in reversed(self.actions):
+            del self[index]
+            for key, position in self.pending.items():
+                if position > index:
+                    self.pending[key] -= 1
+        self.actions.clear()
+        if not self:
+            self.ready.clear()
+        return strings.trim(*messages)
+
     def append(self, message: SystemPromptPart) -> None:
         """
 
@@ -85,6 +103,7 @@ class Feedback(list[SystemPromptPart]):
         """
         super().clear()
         self.pending.clear()
+        self.actions.clear()
         self.ready.clear()
 
 
@@ -251,8 +270,20 @@ class HarnessDeps(HarnessAgentDeps):
     """
 
     session: AcpSessionContext | None = None
+    _notify: Callable[[str], Awaitable[None]] | None = field(default=None, init=False, repr=False)
     models: ilist[AdapterModel] = field(default_factory=ilist)
     providers: ilist[Provider] = field(default_factory=ilist)
+
+    async def notify(self, message: str) -> None:
+        """
+
+        Deliver an action in the current ACP turn or start one when idle.
+        Use feedback.notify for passive updates that should never start work.
+
+        """
+        if self._notify is None:
+            raise RuntimeError('Notifications require a connected ACP session')
+        await self._notify(message)
 
     def __post_init__(self) -> None:
         """

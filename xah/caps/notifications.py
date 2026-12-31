@@ -1,10 +1,16 @@
+from contextvars import ContextVar
 from dataclasses import dataclass, replace
 
 from pydantic_ai import RunContext
 from pydantic_ai.capabilities import AbstractCapability, CapabilityOrdering
+from pydantic_ai.messages import SystemPromptPart, UserPromptPart
 from pydantic_ai.models import ModelRequestContext
 
 from xah.caps.context import AgentSummaryContextManager
+
+
+notification_prompt: ContextVar[str | None] = ContextVar('notification_prompt', default=None)
+
 
 
 @dataclass
@@ -41,7 +47,8 @@ class Notifications(AbstractCapability):
         Append queued feedback to the latest message of each message list.
 
         """
-        if not ctx.deps.feedback:
+        action = notification_prompt.get()
+        if not ctx.deps.feedback and action is None:
             return request_context
 
         parts = ctx.deps.feedback.copy()
@@ -49,7 +56,13 @@ class Notifications(AbstractCapability):
 
         for messages in (ctx.messages, request_context.messages):
             latest = messages[-1]
-            messages[-1] = replace(latest, parts=[*latest.parts, *parts])
+            existing = list(latest.parts)
+            if action is not None:
+                for index, part in enumerate(existing):
+                    if isinstance(part, UserPromptPart) and part.content == action:
+                        existing[index] = SystemPromptPart(content=action)
+                        break
+            messages[-1] = replace(latest, parts=[*existing, *parts])
             if ctx.messages is request_context.messages:
                 break
 

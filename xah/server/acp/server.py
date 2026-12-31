@@ -244,6 +244,7 @@ class SessionAgentSource(ilist[HarnessAcp[DepsT]], Generic[DepsT]):
         self.usage_reporters = usage_reporters
         self.client_info = None
         self.publish_config = None
+        self.notify = None
 
     def get_runtime(self, session: AcpSessionContext) -> HarnessAcp[DepsT]:
         """
@@ -278,6 +279,8 @@ class SessionAgentSource(ilist[HarnessAcp[DepsT]], Generic[DepsT]):
 
         """
         runtime = self.get_runtime(session)
+        if self.notify is not None:
+            runtime.deps._notify = partial(self.notify, session.session_id)
         # The first session response must include the models clients can restore defaults for.
         await runtime.provider_startup
         if self.publish_config is not None:
@@ -293,6 +296,7 @@ class SessionAgentSource(ilist[HarnessAcp[DepsT]], Generic[DepsT]):
         runtime = self.session_id.get(session.session_id)
         if runtime is None:
             return
+        runtime.deps._notify = None
         await runtime.deps.toolsets.repl.close_session()
         for toolset in runtime.deps.toolsets.all:
             await toolset.close_session()

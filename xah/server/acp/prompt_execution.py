@@ -5,7 +5,7 @@ from typing import TYPE_CHECKING, Any
 
 from xah.server.acp import metadata
 
-from acp import update_agent_thought_text
+from acp import text_block, update_agent_thought_text
 from acp.schema import (
     AgentMessageChunk,
     AgentThoughtChunk,
@@ -44,6 +44,9 @@ from pydantic_ai.messages import (
     ToolCallPart,
 )
 
+from corio import strings
+from xah.caps.notifications import notification_prompt
+from xah.constants import HARNESS_FEEDBACK
 from xah.server.acp.usage import UsageReporterRegistry
 from xah.obs import logger
 
@@ -371,8 +374,42 @@ class AgentAcp(PydanticAcpAgent):
         super().__init__(*args, **kwargs)
         self.usage_reporters = usage_reporters
         self._agent_source.publish_config = self.publish_config
+        self._agent_source.notify = self.notify
         self._prompt_runtime._execution = PromptExecution(self._prompt_runtime)
         self._adapter_prompt = _CancellationSnapshotPromptHandler(self)
+
+    async def notify(self, session_id: str, message: str) -> None:
+        if self._prompt_lock(session_id).locked():
+            self._agent_source.session_id[session_id].deps.feedback.enqueue_action(message)
+            return
+        response = await self._prompt_action(session_id, message)
+        await self._drain_actions(session_id, response)
+
+    async def _prompt_action(self, session_id: str, message: str) -> PromptResponse:
+        content = strings.trim(HARNESS_FEEDBACK, message)
+        token = notification_prompt.set(content)
+        try:
+            return await super().prompt(session_id, [text_block(content)])
+        finally:
+            notification_prompt.reset(token)
+
+    async def prompt(self, session_id: str, prompt: list[PromptBlock], **kwargs: Any) -> PromptResponse:
+        response = await super().prompt(session_id, prompt, **kwargs)
+        return await self._drain_actions(session_id, response)
+
+    async def _drain_actions(self, session_id: str, response: PromptResponse) -> PromptResponse:
+        from xah.server.acp.server import SessionAgentSource
+
+        if not isinstance(self._agent_source, SessionAgentSource):
+            return response
+        # An action can arrive after the last before_model_request hook.
+        while response.stop_reason == 'end_turn' and session_id not in self._closing_sessions:
+            runtime = self._agent_source.session_id.get(session_id)
+            if runtime is None or not runtime.deps.feedback.actions:
+                break
+            message = runtime.deps.feedback.take_actions()
+            response = await self._prompt_action(session_id, message)
+        return response
 
     async def cancel_descendants(self, session_id: str) -> None:
         """
